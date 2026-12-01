@@ -1,4 +1,4 @@
-// ProductionPaperworkStep.tsx — Step 10 "Production paperwork": the Director's approval email and the change plan PDF, only when needed.
+// ProductionPaperworkStep.tsx — the "Production paperwork" step: the Director's approval email and the change plan PDF, only when needed.
 //
 // Framework-first: the email is Toolbox's RCP approval template and prompt (rcpApprovalEmail), the plan page is
 // Toolbox's print-ready change plan (changePlanDocument) — saved through the browser's own "Save as PDF". When the
@@ -64,7 +64,7 @@ function ChangePlanButton({ crg, session, onOpened }: Pick<ChangeStepProps, 'crg
   );
 }
 
-/** Step 10: the approval email and change plan, or why they are not needed. */
+/** The Production paperwork step: the approval email and change plan, or why they are not needed. */
 export default function ProductionPaperworkStep({ crg, session, updateSession, paperworkNeed }: ProductionPaperworkStepProps) {
   const [emailText, setEmailText] = useState('');
   const evaluation = useMemo(() => evaluateDraftRcp(crg.state, readCentralTodayIso()), [crg.state]);

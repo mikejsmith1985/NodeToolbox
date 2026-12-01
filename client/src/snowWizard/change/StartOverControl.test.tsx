@@ -23,4 +23,13 @@ describe('StartOverControl', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
     expect(screen.getByText(/CHG1 and CHG2 stay in ServiceNow — starting over does not delete them/)).toBeTruthy();
   });
+
+  it('points to the screen that really reopens them — Modify, by number — never buttons that no longer exist', () => {
+    render(<StartOverControl createdChangeNumbers={['CHG1']} onStartOver={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    const hintText = screen.getByText(/stay in ServiceNow/).textContent ?? '';
+    expect(hintText).toContain('“Modify a change in ServiceNow”');
+    expect(hintText).toContain('look up CHG1');
+    expect(hintText).not.toMatch(/Finish one I started|Finish changes you already created/);
+  });
 });

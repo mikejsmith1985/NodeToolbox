@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **SNow Wizard: "Start over" now says how to really get back to a change it already created.** It told users to
+  choose "Finish one I started" and "Finish changes you already created", buttons that no longer exist. Starting
+  over also clears the job, so Home's "Finish it" banner no longer knows the change. The question now says to go
+  to "Modify a change in ServiceNow" and look the change up by number.
 - **The Enrollment dashboard build sheet narrows each gadget with a View, not a static filter.** In Rich Filters
   a View narrows one gadget, while a static filter is a controller toggle that narrows every gadget at once. The
   sheet had set gadgets up with static filters, which would have filtered the whole dashboard. The Kit now adds
