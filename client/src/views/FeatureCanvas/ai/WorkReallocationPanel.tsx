@@ -8,7 +8,7 @@
 
 import { useMemo, useState } from 'react';
 
-import { AiModePromptParts } from '../../../components/AiModePromptParts/index.tsx';
+import { AiPromptParts } from '../../../components/AiPromptParts/index.tsx';
 import { useAiAssistStore } from '../../../store/aiAssistStore.ts';
 import type { StandupRosterMember } from '../../SprintDashboard/hooks/useStandupRosterStore.ts';
 import type { CanvasNode } from '../logic/canvasTypes.ts';
@@ -148,8 +148,8 @@ export function WorkReallocationPanel({
             </p>
           ) : (
             <>
-              {/* AI Mode drops whatever is pasted past 2,048 characters, so a long prompt is also offered as a file (GH #499). */}
-              <AiModePromptParts promptText={prompt} />
+              {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
+              <AiPromptParts promptText={prompt} />
               <textarea readOnly aria-label="Re-allocation prompt"value={prompt} rows={8} style={{ width: '100%', fontSize: 11 }} />
               <button type="button" className={controlStyles.btn} onClick={() => copyToClipboard(prompt)} style={{ margin: '6px 0' }}>
                 📋 Copy prompt

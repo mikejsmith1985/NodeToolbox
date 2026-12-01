@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 
-import { AiModePromptParts } from '../../components/AiModePromptParts/index.tsx'
+import { AiPromptParts } from '../../components/AiPromptParts/index.tsx'
 import { useSettingsStore } from '../../store/settingsStore.ts'
 import { loadConfiguredFeatureLinkFieldId } from '../../utils/featureLink.ts'
 import styles from './AdminHubView.module.css'
@@ -338,8 +338,8 @@ export function MonthlyDeliveryPanel() {
                 {teamOutcome.message ? ` — ${teamOutcome.message}` : ''}
               </p>
             ))}
-            {/* AI Mode drops whatever is pasted past 2,048 characters, so a long prompt is also offered as a file (GH #499). */}
-            <AiModePromptParts promptText={lastRun.promptText || ''} />
+            {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
+            <AiPromptParts promptText={lastRun.promptText || ''} />
             <textarea
               aria-label="Generated prompt"
               readOnly

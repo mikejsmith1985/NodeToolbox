@@ -1,4 +1,4 @@
-/* AiModePromptParts.module.css — The one-part-at-a-time steps shown for a prompt too long for one AI Mode message. */
+/* AiPromptParts.module.css — The one-part-at-a-time steps shown for a prompt too long for one Copilot message. */
 
 .promptParts {
   display: flex;

@@ -9,7 +9,7 @@
 import { useRef, useState } from 'react';
 
 import { AiFollowUpPrompt } from '../../../../components/AiFollowUpPrompt/index.tsx';
-import { AiModePromptParts } from '../../../../components/AiModePromptParts/index.tsx';
+import { AiPromptParts } from '../../../../components/AiPromptParts/index.tsx';
 import { useCopyFeedback } from '../../../../hooks/useCopyFeedback.ts';
 import compositionStyles from '../../FeatureCompositionTab.module.css';
 import { buildClassifyRequests } from '../ai/intakeClassifyRound.ts';
@@ -129,9 +129,9 @@ function PromptStep({ prompt, promptNumber, onAnswer }: { prompt: LoopPrompt; pr
     <section className={compositionStyles.panel} aria-label={`Prompt ${promptNumber}`}>
       <h3 className={compositionStyles.panelTitle}>Prompt {promptNumber}{partNote}</h3>
       <p className={compositionStyles.panelSubtitle}>Copy this, paste it into your assistant, then paste the whole answer below.</p>
-      {/* AI Mode drops whatever is pasted past 2,048 characters, so a long prompt is also offered as a file (GH #499).
+      {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts).
           Each part here is its own self-contained request, answered on its own, so the on-screen part is the file. */}
-      <AiModePromptParts promptText={prompt.text} />
+      <AiPromptParts promptText={prompt.text} />
       <textarea aria-label="Prompt to copy"className={compositionStyles.textAreaTall} readOnly value={prompt.text} />
       <div className={styles.intakeActions}>
         <button type="button" className={compositionStyles.primaryButton} onClick={() => confirmCopy(prompt.text)}>{hasCopied ? '✓ Copied' : 'Copy prompt'}</button>

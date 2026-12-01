@@ -17,7 +17,7 @@
 import { useState } from 'react';
 
 import { AiFollowUpPrompt } from '../../components/AiFollowUpPrompt/index.tsx';
-import { AiModePromptParts } from '../../components/AiModePromptParts/index.tsx';
+import { AiPromptParts } from '../../components/AiPromptParts/index.tsx';
 import { useAiAssistStore } from '../../store/aiAssistStore.ts';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback.ts';
 import styles from './ReportsHubView.module.css';
@@ -81,8 +81,8 @@ export function ReportAiPanel({
         ⚡ {title}
         <span className={styles.aiPanelHint}>{hint}</span>
       </div>
-      {/* AI Mode drops whatever is pasted past 2,048 characters, so a long prompt is also offered as a file (GH #499). */}
-      <AiModePromptParts promptText={prompt} />
+      {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
+      <AiPromptParts promptText={prompt} />
       <textarea readOnly value={prompt} rows={5} className={styles.aiTextarea} aria-label={`${title} prompt`} />
       <div className={styles.aiPanelActions}>
         <button type="button" className={styles.actionButton} onClick={() => confirmPromptCopy(prompt)}>

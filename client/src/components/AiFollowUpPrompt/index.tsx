@@ -1,12 +1,12 @@
 // AiFollowUpPrompt — The follow-up an AI round offers when a pasted reply strayed from the asked-for form (GH #499).
 //
-// Google's AI Mode, the team's only assistant, answers in its own shape. Rather than a dead "could not read the reply",
-// every round shows a short follow-up to paste into the SAME AI chat — it asks for the form, or only the items left out,
-// so what the assistant already worked out is kept. Renders nothing when there is no follow-up to offer.
+// An assistant can answer in its own shape (Google AI Mode did, GH #499; Copilot sometimes does). Rather than a dead
+// "could not read the reply", every round shows a short follow-up to paste into the SAME AI chat — it asks for the
+// form, or only the items left out, so what the assistant already worked out is kept. Renders nothing when there is no follow-up to offer.
 
 import { CheckIcon, ClipboardIcon } from '../AppIcons/index.tsx';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback.ts';
-import { AiModePromptParts } from '../AiModePromptParts/index.tsx';
+import { AiPromptParts } from '../AiPromptParts/index.tsx';
 import styles from './AiFollowUpPrompt.module.css';
 
 interface AiFollowUpPromptProps {
@@ -26,7 +26,7 @@ export function AiFollowUpPrompt({ followUpPrompt, fieldId = 'ai-follow-up-promp
     <div className={styles.followUp}>
       <label className={styles.label} htmlFor={fieldId}>Follow-up for the same AI chat</label>
       <p className={styles.hint}>Paste this into the same AI chat, then paste its reply above.</p>
-      <AiModePromptParts promptText={followUpPrompt} />
+      <AiPromptParts promptText={followUpPrompt} />
       <textarea className={styles.textArea} id={fieldId} readOnly value={followUpPrompt} />
       <button className={styles.copyButton} onClick={() => confirmCopy(followUpPrompt)} type="button">
         {hasCopied ? <><CheckIcon /> Copied!</> : <><ClipboardIcon /> Copy the follow-up</>}

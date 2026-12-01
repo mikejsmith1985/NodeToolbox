@@ -14,7 +14,7 @@
 import { useState } from 'react';
 
 import { AiFollowUpPrompt } from '../../../components/AiFollowUpPrompt/index.tsx';
-import { AiModePromptParts } from '../../../components/AiModePromptParts/index.tsx';
+import { AiPromptParts } from '../../../components/AiPromptParts/index.tsx';
 import { useAiAssistStore } from '../../../store/aiAssistStore';
 import styles from './PoAiPanel.module.css';
 
@@ -112,8 +112,8 @@ export default function PoAiPanel({ title, buildPrompt, onIngest, helpText }: Po
           <label className={styles.fieldLabel} htmlFor="po-ai-prompt">
             Prompt — read it, then copy it into your assistant
           </label>
-          {/* AI Mode drops whatever is pasted past 2,048 characters, so a long prompt is also offered as a file (GH #499). */}
-          <AiModePromptParts promptText={promptText} />
+          {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
+          <AiPromptParts promptText={promptText} />
           <textarea className={styles.promptArea} id="po-ai-prompt" readOnly value={promptText} />
           <button className={styles.secondaryButton} type="button" onClick={handleCopyPrompt}>
             {hasCopiedPrompt ? '✓ Copied' : '📋 Copy prompt'}

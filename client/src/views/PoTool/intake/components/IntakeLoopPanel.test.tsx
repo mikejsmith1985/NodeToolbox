@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useAiAssistStore } from '../../../../store/aiAssistStore';
 import type { CreateIssueRequest, JiraIssue } from '../../../../types/jira.ts';
-import { AI_MODE_MESSAGE_CHARACTER_LIMIT } from '../../../../utils/aiModeParts.ts';
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT } from '../../../../utils/aiPromptParts.ts';
 import EpicIntakeWorkspace from '../EpicIntakeWorkspace.tsx';
 import type { IntakeJiraDeps } from './IntakeTurnPanel.tsx';
 
@@ -134,8 +134,8 @@ describe('the copy-and-paste loop', () => {
     await user.click(screen.getByRole('button', { name: 'Start intake' }));
 
     const promptText = (screen.getByLabelText('Prompt to copy') as HTMLTextAreaElement).value;
-    expect(promptText.length).toBeGreaterThan(AI_MODE_MESSAGE_CHARACTER_LIMIT);
-    expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeInTheDocument();
+    expect(promptText.length).toBeLessThanOrEqual(ASSISTANT_MESSAGE_CHARACTER_LIMIT);
+    expect(screen.queryByRole('button', { name: /^Copy part 1 of \d+$/ })).not.toBeInTheDocument();
   });
 
   it('asks again in the next prompt when an answer is unusable, instead of asking the PO', async () => {

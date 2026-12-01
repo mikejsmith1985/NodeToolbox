@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { writeFieldMappingOverride } from '../../../services/jiraFieldMapping.ts';
 import type { JiraIssue } from '../../../types/jira.ts';
-import { AI_MODE_MESSAGE_CHARACTER_LIMIT } from '../../../utils/aiModeParts.ts';
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT } from '../../../utils/aiPromptParts.ts';
 import { ReleasePriorityPanel } from './ReleasePriorityPanel.tsx';
 import { RELEASE_PRIORITY_REPLY_KIND } from './releasePriorityRank.ts';
 
@@ -109,7 +109,7 @@ describe('ReleasePriorityPanel', () => {
 
   it('offers a prompt too long for AI Mode\'s message box in parts that each fit AI Mode (GH #499)', async () => {
     installContextFixtures();
-    const longSummaryIssue = { ...ISSUES[0], fields: { ...ISSUES[0].fields, summary: 'x'.repeat(AI_MODE_MESSAGE_CHARACTER_LIMIT + 1) } } as JiraIssue;
+    const longSummaryIssue = { ...ISSUES[0], fields: { ...ISSUES[0].fields, summary: 'x'.repeat(ASSISTANT_MESSAGE_CHARACTER_LIMIT + 1) } } as JiraIssue;
     render(
       <ReleasePriorityPanel
         featureKeyByIssueKey={FEATURE_KEY_BY_ISSUE_KEY}

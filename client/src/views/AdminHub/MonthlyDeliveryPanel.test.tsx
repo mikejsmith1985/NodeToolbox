@@ -4,7 +4,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { AI_MODE_MESSAGE_CHARACTER_LIMIT } from '../../utils/aiModeParts.ts'
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT } from '../../utils/aiPromptParts.ts'
 import { MonthlyDeliveryPanel } from './MonthlyDeliveryPanel.tsx'
 
 // The panel snapshots Team Dashboard profiles from the settings store; the store is mocked so the
@@ -246,7 +246,7 @@ describe('MonthlyDeliveryPanel — Run Now, last-run display, Copy Prompt (US2)'
       'GET /api/monthly-delivery/status': () => noRunYet(),
       'POST /api/monthly-delivery/run-now': () => ({
         ok: true,
-        result: { ...completedRun(), promptText: 'x'.repeat(AI_MODE_MESSAGE_CHARACTER_LIMIT + 1) },
+        result: { ...completedRun(), promptText: 'x'.repeat(ASSISTANT_MESSAGE_CHARACTER_LIMIT + 1) },
       }),
     })
 

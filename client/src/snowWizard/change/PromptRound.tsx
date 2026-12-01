@@ -7,7 +7,7 @@ import { useId, useState, type ClipboardEvent } from 'react';
 
 import CopyButton from '../shell/CopyButton.tsx';
 import styles from './ChangeWizard.module.css';
-import { AiModePromptParts } from '../../components/AiModePromptParts/index.tsx';
+import { AiPromptParts } from '../../components/AiPromptParts/index.tsx';
 
 /** What a reader says about a reply, and — when the reply strayed from the asked-for form — a follow-up to send. */
 export interface PromptRoundOutcome {
@@ -93,8 +93,8 @@ export default function PromptRound({ promptText, copyLabel, readButtonLabel, on
 
   return (
     <div className={styles.card}>
-      {/* Past AI Mode's box, the parts are the way in; the whole prompt stays below to read or copy (GH #499). */}
-      <AiModePromptParts promptText={promptText} />
+      {/* Past one Copilot message, the parts are the way in; the whole prompt stays below to read or copy. */}
+      <AiPromptParts promptText={promptText} />
       <label className={styles.fieldLabel} htmlFor={promptFieldId}>1. Copy this and paste it into your AI assistant</label>
       <textarea id={promptFieldId} className={styles.textArea} readOnly value={promptText} />
       <div className={styles.buttonRow}><CopyButton text={promptText} label={copyLabel} fallbackTargetId={promptFieldId} /></div>

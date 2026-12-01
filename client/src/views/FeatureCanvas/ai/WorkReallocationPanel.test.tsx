@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setAiAssistUnlocked } from '../../../store/aiAssistStore.ts';
-import { AI_MODE_MESSAGE_CHARACTER_LIMIT } from '../../../utils/aiModeParts.ts';
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT } from '../../../utils/aiPromptParts.ts';
 import type { StandupRosterMember } from '../../SprintDashboard/hooks/useStandupRosterStore.ts';
 import type { CanvasNode } from '../logic/canvasTypes.ts';
 import type { CanvasContainer } from '../overlay/overlayModel.ts';
@@ -98,7 +98,7 @@ describe('WorkReallocationPanel', () => {
 
   it('offers a prompt too long for AI Mode\'s message box in parts that each fit AI Mode (GH #499)', () => {
     renderPanel();
-    fireEvent.change(screen.getByLabelText('Additional details'), { target: { value: 'x'.repeat(AI_MODE_MESSAGE_CHARACTER_LIMIT + 1) } });
+    fireEvent.change(screen.getByLabelText('Additional details'), { target: { value: 'x'.repeat(ASSISTANT_MESSAGE_CHARACTER_LIMIT + 1) } });
 
     expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeInTheDocument();
   });

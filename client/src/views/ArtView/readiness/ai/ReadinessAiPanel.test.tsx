@@ -13,7 +13,7 @@ import { ReadinessAiPanel } from './ReadinessAiPanel.tsx';
 import { useAiAssistStore } from '../../../../store/aiAssistStore.ts';
 import { saveFeatureReviewSimpleField } from '../../../SprintDashboard/featureReviewFixes.ts';
 import type { ReadinessLens } from '../readinessScan.ts';
-import { AI_MODE_MESSAGE_CHARACTER_LIMIT } from '../../../../utils/aiModeParts.ts';
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT } from '../../../../utils/aiPromptParts.ts';
 
 function buildLens(): ReadinessLens {
   return {
@@ -84,7 +84,7 @@ describe('ReadinessAiPanel', () => {
   it('offers a prompt too long for AI Mode\'s message box in parts that each fit AI Mode (GH #499)', () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: true });
     const longLens = buildLens();
-    longLens.features[0].summary = 'x'.repeat(AI_MODE_MESSAGE_CHARACTER_LIMIT + 1);
+    longLens.features[0].summary = 'x'.repeat(ASSISTANT_MESSAGE_CHARACTER_LIMIT + 1);
     render(<ReadinessAiPanel lens={longLens} writeFieldIds={WRITE_FIELD_IDS} onProposalWritten={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeInTheDocument();

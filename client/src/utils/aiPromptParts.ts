@@ -1,15 +1,19 @@
-// aiModeParts.ts — Splits an AI prompt too long for Google AI Mode's message box into messages that each fit (pure).
+// aiPromptParts.ts — Splits an AI prompt too long for one Copilot message into messages that each fit (pure).
 //
-// GH #499: AI Mode — the team's only assistant — takes 2,048 characters per message and silently drops the rest, and it
-// will not read an attached PDF or text file ("no response available"). It does keep a conversation, so a long prompt
-// goes in as several follow-ups in ONE AI Mode chat: every part but the last asks it to reply only "READY FOR PART n",
-// and the last tells it to answer using all of them. Parts are packed as full as the box allows (not halved), so the
-// count stays as low as possible, and joining the parts' bodies gives back the prompt exactly — nothing is cut.
+// The team's assistant is Microsoft 365 Copilot. (For a few weeks it was Google AI Mode, GH #499, whose 2,048-character
+// box this splitter was first built for.) Copilot takes a far longer message, so almost every prompt goes in whole. A
+// prompt past its box goes in as several follow-ups in ONE chat: every part but the last asks it to reply only
+// "READY FOR PART n", and the last tells it to answer using all of them. Parts are packed as full as the box allows, so
+// the count stays as low as possible, and joining the parts' bodies gives back the prompt exactly — nothing is cut.
 
 // ── Named constants ──
 
-/** The most Google's AI Mode message box takes; what is pasted past this is silently dropped. */
-export const AI_MODE_MESSAGE_CHARACTER_LIMIT = 2_048;
+/**
+ * The most one Copilot message takes. Microsoft 365 Copilot Chat (Teams, Outlook, microsoft365.com) caps a prompt at
+ * 16,000 characters; Microsoft's own feature page says 18,000. The lower figure fits every surface. If a tenant's box
+ * is smaller, lower it here — every AI surface in Toolbox and the SNow Wizard reads this one number.
+ */
+export const ASSISTANT_MESSAGE_CHARACTER_LIMIT = 16_000;
 // Room kept below the limit in case the box counts a character differently than JavaScript does.
 const SAFETY_MARGIN_CHARACTERS = 48;
 // A part this full or fuller may break at a space when no line break is near its end.
@@ -23,14 +27,14 @@ const MAXIMUM_PACKING_PASSES = 5;
  * A message's size as the box may count it: a text box can count a line break as two characters (CR + LF), so
  * every line break is counted twice. Over-counting only costs a few characters; under-counting would lose text.
  */
-export function measureAiModeMessage(messageText: string): number {
+export function measureAssistantMessage(messageText: string): number {
   const lineBreakCount = messageText.split('\n').length - 1;
   return messageText.length + lineBreakCount;
 }
 
-/** True when a prompt is longer than one AI Mode message takes, so it has to go in parts. */
-export function isPromptTooLongForAiMode(promptText: string): boolean {
-  return measureAiModeMessage(promptText) > AI_MODE_MESSAGE_CHARACTER_LIMIT;
+/** True when a prompt is longer than one Copilot message takes, so it has to go in parts. */
+export function isPromptTooLongForOneMessage(promptText: string): boolean {
+  return measureAssistantMessage(promptText) > ASSISTANT_MESSAGE_CHARACTER_LIMIT;
 }
 
 // ── Part wording ──
@@ -39,7 +43,7 @@ export function isPromptTooLongForAiMode(promptText: string): boolean {
 function buildPartHeading(partNumber: number, partCount: number): string {
   if (partNumber === 1) {
     return `PART 1 OF ${partCount}. My request is too long for one message, so I am sending it in ${partCount} parts. `
-      + 'Do not search and do not answer yet: after each part reply only "READY FOR PART n" (the next part\'s number). '
+      + 'Do not answer yet: after each part reply only "READY FOR PART n" (the next part\'s number). '
       + `Answer only after part ${partCount}.\n\n`;
   }
   if (partNumber === partCount) {
@@ -58,7 +62,7 @@ function buildPartClosing(partNumber: number, partCount: number): string {
 /** The most room any part's heading and closing take when there are this many parts. */
 function measureLargestFrame(partCount: number): number {
   const sampleNumbers = partCount === 1 ? [1] : [1, Math.max(2, partCount - 1), partCount];
-  return Math.max(...sampleNumbers.map((partNumber) => measureAiModeMessage(
+  return Math.max(...sampleNumbers.map((partNumber) => measureAssistantMessage(
     buildPartHeading(partNumber, partCount) + buildPartClosing(partNumber, partCount),
   )));
 }
@@ -100,18 +104,18 @@ function packIntoPieces(promptText: string, bodySize: number): string[] {
 }
 
 /** One finished part: its number, the message to paste, and the slice of the prompt it carries. */
-export interface AiModePromptPart {
+export interface AssistantPromptPart {
   partNumber: number;
   messageText: string;
   bodyText: string;
 }
 
 /**
- * The prompt as the AI Mode messages to paste, in order, into one AI Mode conversation. A prompt that fits is one part
+ * The prompt as the Copilot messages to paste, in order, into one Copilot conversation. A prompt that fits is one part
  * with no heading; a longer one becomes parts that each fit the box, every one but the last asking for "READY".
  */
-export function splitPromptForAiMode(promptText: string, messageLimit = AI_MODE_MESSAGE_CHARACTER_LIMIT): AiModePromptPart[] {
-  if (measureAiModeMessage(promptText) <= messageLimit) {
+export function splitPromptIntoParts(promptText: string, messageLimit = ASSISTANT_MESSAGE_CHARACTER_LIMIT): AssistantPromptPart[] {
+  if (measureAssistantMessage(promptText) <= messageLimit) {
     return [{ partNumber: 1, messageText: promptText, bodyText: promptText }];
   }
   const usableSize = messageLimit - SAFETY_MARGIN_CHARACTERS;
@@ -138,11 +142,11 @@ function padToTwoDigits(value: number): string {
 
 /**
  * The whole prompt as a plain-text file for the browser to download, named with the date and time so repeated saves
- * never overwrite one another. This is the escape hatch from AI Mode's box: a prompt saved this way can be handed to
- * an assistant that reads a file in one go, instead of being pasted part by part.
+ * never overwrite one another. Copilot reads an attached file, so a prompt saved this way can be attached whole
+ * instead of being pasted part by part.
  */
-export function buildAiModePromptFile(promptText: string, now: Date = new Date()): { fileName: string; blob: Blob } {
+export function buildAssistantPromptFile(promptText: string, now: Date = new Date()): { fileName: string; blob: Blob } {
   const datePart = `${now.getFullYear()}-${padToTwoDigits(now.getMonth() + 1)}-${padToTwoDigits(now.getDate())}`;
   const timePart = `${padToTwoDigits(now.getHours())}${padToTwoDigits(now.getMinutes())}`;
-  return { fileName: `ai-mode-prompt-${datePart}_${timePart}.txt`, blob: new Blob([promptText], { type: 'text/plain' }) };
+  return { fileName: `copilot-prompt-${datePart}_${timePart}.txt`, blob: new Blob([promptText], { type: 'text/plain' }) };
 }

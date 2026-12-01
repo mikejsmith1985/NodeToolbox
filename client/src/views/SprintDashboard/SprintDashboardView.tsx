@@ -128,7 +128,7 @@ import { useSprintData } from './hooks/useSprintData.ts';
 import type { DashboardScopeMode, DashboardTab } from './hooks/useSprintData.ts';
 import styles from './SprintDashboardView.module.css';
 import { AiFollowUpPrompt } from '../../components/AiFollowUpPrompt/index.tsx';
-import { AiModePromptParts } from '../../components/AiModePromptParts/index.tsx';
+import { AiPromptParts } from '../../components/AiPromptParts/index.tsx';
 import { buildPointingReplyFormLines, parsePointingAiReply } from './aiReply/pointingAiAssistReply.ts';
 
 // ── Named constants ──
@@ -4560,8 +4560,8 @@ function PointingTab({
                 <strong>Step 1</strong> — Copy this prompt into AI Assist. It includes the anchor story,
                 all queue issues, and their algorithm estimates as a starting point.
               </p>
-              {/* AI Mode drops whatever is pasted past 2,048 characters, so a long prompt is also offered as a file (GH #499). */}
-              <AiModePromptParts promptText={generatedAiAssistPromptText} />
+              {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
+              <AiPromptParts promptText={generatedAiAssistPromptText} />
               <textarea
                 aria-label="AI Assist pointing prompt"
                 className={styles.releasePromptTextArea}
@@ -6446,8 +6446,8 @@ function ReleasesTab({
             <p className={styles.releasePromptInstructions}>
               Copy this prompt into AI Assist, then paste the JSON response back into Toolbox to render the release-notes table.
             </p>
-            {/* AI Mode drops whatever is pasted past 2,048 characters, so a long prompt is also offered as a file (GH #499). */}
-            <AiModePromptParts promptText={releasePromptModalState.promptText} />
+            {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
+            <AiPromptParts promptText={releasePromptModalState.promptText} />
             <textarea
               aria-label="AI Assist release prompt"
               className={styles.releasePromptTextArea}
@@ -6488,7 +6488,7 @@ function ReleasesTab({
               Assesses the risk of skipping Dev-environment testing and promoting straight to Integration.
               Copy the prompt into AI Assist, then paste the Markdown report below — it renders under the release.
             </p>
-            <AiModePromptParts promptText={devSkipRiskPromptModalState.promptText} />
+            <AiPromptParts promptText={devSkipRiskPromptModalState.promptText} />
             <textarea
               aria-label="Dev-skip test risk prompt"
               className={styles.releasePromptTextArea}
