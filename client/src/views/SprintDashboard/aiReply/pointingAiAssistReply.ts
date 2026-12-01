@@ -43,7 +43,7 @@ export const POINTING_REPLY_SPEC: ReplyRecordSpec = {
   ],
 };
 
-const NO_PAYLOAD_MESSAGE = 'No JSON array found. Make sure AI Assist returned the array format described in the prompt.';
+const NO_PAYLOAD_MESSAGE = 'No JSON array found. Make sure Copilot returned the array format described in the prompt.';
 const INVALID_JSON_MESSAGE = 'The JSON in the response could not be parsed — check for missing commas or quotes.';
 const NOT_ARRAY_MESSAGE = 'Expected a JSON array but found a different type.';
 const NO_VALID_ESTIMATES_MESSAGE = 'No valid estimates matched the current queue. Check that issue keys are correct and '

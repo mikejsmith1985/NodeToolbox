@@ -125,7 +125,7 @@ describe('readReleaseAiAssistReply — other replies', () => {
     const reading = readReleaseAiAssistReply('This release improves exports and adds a generator.', EXPECTATION);
 
     expect(reading.document).toBeNull();
-    expect(reading.message).toBe('AI Assist response is not valid JSON.');
+    expect(reading.message).toBe('Copilot response is not valid JSON.');
     expect(reading.followUpPrompt).toContain('could not be read');
     expect(reading.followUpPrompt).toContain('TBX-101 | ___');
     expect(reading.followUpPrompt).toContain('TBX-1 | ___');

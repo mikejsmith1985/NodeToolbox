@@ -859,7 +859,7 @@ describe('CreateChgTab', () => {
     expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeInTheDocument();
   });
 
-  it('unlocks AI Assist and shows the hidden prompt button after correct passphrase on step 4', async () => {
+  it('unlocks Copilot and shows the hidden prompt button after correct passphrase on step 4', async () => {
     mockState.currentStep = 4;
     render(<CreateChgTab />);
 
@@ -883,7 +883,7 @@ describe('CreateChgTab', () => {
     await user.click(await screen.findByRole('button', { name: 'Enhance with prompt' }));
 
     // Prompt modal should appear
-    expect(await screen.findByText(/Copy this prompt and paste it into AI Assist/)).toBeInTheDocument();
+    expect(await screen.findByText(/Copy this prompt and paste it into Copilot/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copy to Clipboard' })).toBeInTheDocument();
   });
 
@@ -900,7 +900,7 @@ describe('CreateChgTab', () => {
     // Close prompt modal
     await user.click(await screen.findByRole('button', { name: 'Close' }));
 
-    expect(screen.queryByText(/Copy this prompt and paste it into AI Assist/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Copy this prompt and paste it into Copilot/)).not.toBeInTheDocument();
   });
 
   // ── Prompt modal paste-back (replaces the retired "Run via AI Assist (auto)" path) ──
@@ -927,11 +927,11 @@ describe('CreateChgTab', () => {
     expect(await screen.findByRole('button', { name: 'Copied!' })).toBeInTheDocument();
   });
 
-  it('no longer offers the retired Run via AI Assist (auto) button in the prompt modal', async () => {
+  it('no longer offers the retired Run via Copilot (auto) button in the prompt modal', async () => {
     const user = userEvent.setup();
     await openEnhancePromptModal(user);
 
-    expect(screen.queryByRole('button', { name: /Run via AI Assist \(auto\)/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Run via Copilot \(auto\)/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Apply reply to fields' })).toBeInTheDocument();
   });
 
@@ -948,7 +948,7 @@ describe('CreateChgTab', () => {
     expect(screen.getByRole('button', { name: 'Apply reply to fields' })).toBeEnabled();
   });
 
-  it('applies all seven CHG fields — the three plans included — from a pasted AI Assist reply (GH #395)', async () => {
+  it('applies all seven CHG fields — the three plans included — from a pasted Copilot reply (GH #395)', async () => {
     const user = userEvent.setup();
     await openEnhancePromptModal(user);
 
@@ -1489,14 +1489,14 @@ describe('CreateChgTab', () => {
 
   // ── Step 3: Draft with AI Assist (T012, US2, FR-004, SC-007) ──
 
-  it('hides Draft with AI Assist at step 3 when the gate is locked', () => {
+  it('hides Draft with Copilot at step 3 when the gate is locked', () => {
     mockState.currentStep = 3;
     render(<CreateChgTab />);
 
-    expect(screen.queryByRole('button', { name: /Draft with AI Assist/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Draft with Copilot/i })).not.toBeInTheDocument();
   });
 
-  it('shows Draft with AI Assist at step 3 after unlocking the gate', async () => {
+  it('shows Draft with Copilot at step 3 after unlocking the gate', async () => {
     mockState.currentStep = 3;
     render(<CreateChgTab />);
 
@@ -1504,10 +1504,10 @@ describe('CreateChgTab', () => {
     // shared store, so unlock it directly rather than driving a prompt this tab no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    expect(await screen.findByRole('button', { name: /Draft with AI Assist/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Draft with Copilot/i })).toBeInTheDocument();
   });
 
-  it('Draft with AI Assist opens the prompt modal and applies only the two draft fields from the pasted reply', async () => {
+  it('Draft with Copilot opens the prompt modal and applies only the two draft fields from the pasted reply', async () => {
     const user = userEvent.setup();
     mockState.currentStep = 3;
     mockState.fetchedIssues = [{ id: '10001', key: 'ABC-1', fields: { summary: 'Fix release blocker', status: { name: 'In Progress' } } }];
@@ -1518,10 +1518,10 @@ describe('CreateChgTab', () => {
     // shared store, so unlock it directly rather than driving a prompt this tab no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Draft with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Draft with Copilot/i }));
 
     // The draft prompt round trip uses the same paste-back modal as Enhance with prompt.
-    expect(await screen.findByText(/Copy this prompt and paste it into AI Assist/)).toBeInTheDocument();
+    expect(await screen.findByText(/Copy this prompt and paste it into Copilot/)).toBeInTheDocument();
 
     const pastedReply = [
       'SHORT_DESCRIPTION: Deploy ABC-1 fix',
@@ -1538,7 +1538,7 @@ describe('CreateChgTab', () => {
     expect(mockActions.updateGeneratedField).not.toHaveBeenCalledWith('justification', expect.anything());
   });
 
-  it('wizard proceeds from step 3 to step 4 without requiring Draft with AI Assist', () => {
+  it('wizard proceeds from step 3 to step 4 without requiring Draft with Copilot', () => {
     mockState.currentStep = 3;
     render(<CreateChgTab />);
 
@@ -1560,7 +1560,7 @@ describe('CreateChgTab', () => {
       expect(screen.getByText(/RCP rules met/)).toBeInTheDocument();
       expect(screen.getByText(/once the change is created/i)).toBeInTheDocument();
       // The PDF is ServiceNow's own Change Record export now, not an AI-written plan.
-      expect(screen.queryByText(/AI Assist writes the change plan PDF/)).toBeNull();
+      expect(screen.queryByText(/Copilot writes the change plan PDF/)).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -1581,14 +1581,14 @@ describe('CreateChgTab', () => {
 
   // ── Step 6: Risk check with AI Assist (T013, US2, FR-005, SC-007) ──
 
-  it('hides Risk check with AI Assist at step 6 when the gate is locked', () => {
+  it('hides Risk check with Copilot at step 6 when the gate is locked', () => {
     mockState.currentStep = 6;
     render(<CreateChgTab />);
 
-    expect(screen.queryByRole('button', { name: /Risk check with AI Assist/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Risk check with Copilot/i })).not.toBeInTheDocument();
   });
 
-  it('shows Risk check with AI Assist at step 6 after unlocking the gate', async () => {
+  it('shows Risk check with Copilot at step 6 after unlocking the gate', async () => {
     mockState.currentStep = 6;
     render(<CreateChgTab />);
 
@@ -1596,10 +1596,10 @@ describe('CreateChgTab', () => {
     // shared store, so unlock it directly rather than driving a prompt this tab no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    expect(await screen.findByRole('button', { name: /Risk check with AI Assist/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Risk check with Copilot/i })).toBeInTheDocument();
   });
 
-  it('Risk check with AI Assist renders the pasted review inline before submission', async () => {
+  it('Risk check with Copilot renders the pasted review inline before submission', async () => {
     const user = userEvent.setup();
     mockState.currentStep = 6;
     render(<CreateChgTab />);
@@ -1608,10 +1608,10 @@ describe('CreateChgTab', () => {
     // shared store, so unlock it directly rather than driving a prompt this tab no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
 
     // The risk check round trip uses the same paste-back modal as Enhance with prompt.
-    expect(await screen.findByText(/Copy this prompt and paste it into AI Assist/)).toBeInTheDocument();
+    expect(await screen.findByText(/Copy this prompt and paste it into Copilot/)).toBeInTheDocument();
     // It checks the whole change against the Release Manager's Formula Card (GH #395).
     // The prompt may come in parts past AI Mode's size (GH #499) — read every part.
     const promptText = screen.getAllByLabelText(/^Prompt( part \d+ of \d+)?$/)
@@ -1636,7 +1636,7 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
     fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: {
         value: [
@@ -1670,7 +1670,7 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
     fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: {
         value: 'GAP | Backout Plan — no trigger. — Fix: add triggers. VERDICT: NOT READY — 1 gap(s). '
@@ -1688,17 +1688,17 @@ describe('CreateChgTab', () => {
     mockState.currentStep = 6;
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
     fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'PASS | Short Description — Clear.\nINFO | Support Coverage — Who is on call?\nVERDICT: NOT READY — 0 gap(s).' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this review' }));
     await user.click(screen.getByRole('button', { name: 'Close' }));
 
-    expect(screen.getByRole('button', { name: /Fix with AI Assist — it will ask you 1 question/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Fix with Copilot — it will ask you 1 question/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Check again/ }));
 
-    const recheckPrompt = (screen.getByText(/Copy this prompt and paste it into AI Assist/).parentElement
+    const recheckPrompt = (screen.getByText(/Copy this prompt and paste it into Copilot/).parentElement
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(recheckPrompt).toContain('re-checking specific gaps');
     expect(recheckPrompt).toContain('Support Coverage');
@@ -1709,16 +1709,16 @@ describe('CreateChgTab', () => {
     mockState.currentStep = 6;
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
     fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'INFO | Support Coverage — Who is on call?\nVERDICT: NOT READY — no text gaps; 1 fact needed from you.' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this review' }));
     await user.click(screen.getByRole('button', { name: 'Close' }));
 
-    await user.click(screen.getByRole('button', { name: /Fix with AI Assist — it will ask you 1 question/ }));
+    await user.click(screen.getByRole('button', { name: /Fix with Copilot — it will ask you 1 question/ }));
 
-    const fixPrompt = (screen.getByText(/Copy this prompt and paste it into AI Assist/).parentElement
+    const fixPrompt = (screen.getByText(/Copy this prompt and paste it into Copilot/).parentElement
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(fixPrompt).toContain('Questions to settle with me first:\n- Support Coverage — Who is on call?');
   });
@@ -1731,9 +1731,9 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
 
-    const promptText = (screen.getByText(/Copy this prompt and paste it into AI Assist/).parentElement
+    const promptText = (screen.getByText(/Copy this prompt and paste it into Copilot/).parentElement
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(promptText).toContain('Impact: 3 - Low');
     expect(promptText).toContain('Category: Software');
@@ -1747,9 +1747,9 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
 
-    const promptText = (screen.getByText(/Copy this prompt and paste it into AI Assist/).parentElement
+    const promptText = (screen.getByText(/Copy this prompt and paste it into Copilot/).parentElement
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(promptText).toContain('[ENCUC-77] Fix recon totals');
     expect(promptText).toContain('Description: Affects 300 enrolled members.');
@@ -1761,7 +1761,7 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
     fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'INFO | Test Results — What are the REL results?\nINFO | Escalation Path — Who escalates?\nVERDICT: NOT READY — no text gaps.' },
     });
@@ -1784,9 +1784,9 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
 
-    const promptText = (screen.getByText(/Copy this prompt and paste it into AI Assist/).parentElement
+    const promptText = (screen.getByText(/Copy this prompt and paste it into Copilot/).parentElement
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     // No CTASK was staged, but the change still gets ServiceNow's Implementation and Technical Checkout tasks.
     expect(promptText).toMatch(/Change tasks:\n {2}[^\n]*Implementation[^\n]*created by ServiceNow/);
@@ -1802,9 +1802,9 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
 
-    const promptText = (screen.getByText(/Copy this prompt and paste it into AI Assist/).parentElement
+    const promptText = (screen.getByText(/Copy this prompt and paste it into Copilot/).parentElement
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(promptText).toContain('assigned to Jane Smith (group: Platform Team)');
     // Its instructions in full — the deployment facts a plan must quote rather than generalise.
@@ -1818,7 +1818,7 @@ describe('CreateChgTab', () => {
     act(() => setAiAssistUnlocked(true));
 
     // Round 1 — the review.
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
     fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'GAP | Backout Trigger — No trigger stated. — Fix: Add smoke-test failure.\nVERDICT: NOT READY — 1 gap(s).' },
     });
@@ -1826,8 +1826,8 @@ describe('CreateChgTab', () => {
     await user.click(screen.getByRole('button', { name: 'Close' }));
 
     // Round 2 — fix the gaps: the prompt carries them, and the reply rewrites the field.
-    await user.click(await screen.findByRole('button', { name: /Fix these gaps with AI Assist/ }));
-    const promptText = (screen.getByText(/Copy this prompt and paste it into AI Assist/).parentElement
+    await user.click(await screen.findByRole('button', { name: /Fix these gaps with Copilot/ }));
+    const promptText = (screen.getByText(/Copy this prompt and paste it into Copilot/).parentElement
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(promptText).toContain('Backout Trigger — No trigger stated. — Fix: Add smoke-test failure.');
 
@@ -1844,7 +1844,7 @@ describe('CreateChgTab', () => {
 
     // Round 3 — check again: only the open gap is re-checked, and the answer is merged into the review.
     await user.click(screen.getByRole('button', { name: /Check again/ }));
-    const recheckPrompt = (screen.getByText(/Copy this prompt and paste it into AI Assist/).parentElement
+    const recheckPrompt = (screen.getByText(/Copy this prompt and paste it into Copilot/).parentElement
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(recheckPrompt).toContain('Backout Trigger');
     expect(recheckPrompt).not.toContain('Blast Radius');
@@ -1860,7 +1860,7 @@ describe('CreateChgTab', () => {
     expect(screen.queryByText(/out of date/i)).not.toBeInTheDocument();
   });
 
-  it('Create CHG button remains available at step 6 after Risk check with AI Assist', async () => {
+  it('Create CHG button remains available at step 6 after Risk check with Copilot', async () => {
     const user = userEvent.setup();
     mockState.currentStep = 6;
     render(<CreateChgTab />);
@@ -1869,7 +1869,7 @@ describe('CreateChgTab', () => {
     // shared store, so unlock it directly rather than driving a prompt this tab no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
+    await user.click(await screen.findByRole('button', { name: /Risk check with Copilot/i }));
     fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'GAP: Missing test plan' },
     });
@@ -1965,7 +1965,7 @@ describe('CreateChgTab', () => {
       mockState.relEnvironment.isEnabled = true;
       renderRebuild();
 
-      expect(screen.queryByRole('button', { name: /AI Assist/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Copilot/i })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: new RegExp(`Update ${REBUILD_TARGET}`) })).toBeEnabled();
     });
 
@@ -1975,7 +1975,7 @@ describe('CreateChgTab', () => {
       renderRebuild();
       act(() => setAiAssistUnlocked(true));
 
-      expect(await screen.findByRole('button', { name: /Risk check with AI Assist/i })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /Risk check with Copilot/i })).toBeInTheDocument();
     });
 
     it('replaces Create CHG with an update targeting the loaded change', () => {

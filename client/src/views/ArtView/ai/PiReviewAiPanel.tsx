@@ -187,7 +187,7 @@ export function PiReviewAiPanel({ rows, columnAvailability, onApplySuggestion }:
       ingestLabel="Review suggestions"
       onIngest={applyResponse}
       prompt={promptText}
-      title="AI Assistance"
+      title="Copilotance"
     >
       {statusMessage !== null && <p className={styles.aiStatus}>{statusMessage}</p>}
       <AiFollowUpPrompt fieldId="pi-review-ai-follow-up" followUpPrompt={followUpPrompt} />

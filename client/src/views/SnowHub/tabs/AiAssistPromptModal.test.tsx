@@ -7,7 +7,7 @@ import { AiAssistPromptModal, type AiAssistPromptSession } from './AiAssistPromp
 
 function buildSession(overrides: Partial<AiAssistPromptSession> = {}): AiAssistPromptSession {
   return {
-    instructions: 'Copy this prompt into AI Assist.',
+    instructions: 'Copy this prompt into Copilot.',
     promptText: 'Review this change.',
     applyButtonLabel: 'Use this review',
     applyReply: vi.fn(() => ({ statusMessage: 'Review captured.', wasApplied: true })),
@@ -19,7 +19,7 @@ describe('AiAssistPromptModal', () => {
   it('shows the instructions and the prompt to copy', () => {
     render(<AiAssistPromptModal onClose={vi.fn()} session={buildSession()} />);
 
-    expect(screen.getByText('Copy this prompt into AI Assist.')).toBeInTheDocument();
+    expect(screen.getByText('Copy this prompt into Copilot.')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Review this change.')).toBeInTheDocument();
   });
 

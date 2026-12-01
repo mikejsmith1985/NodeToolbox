@@ -35,7 +35,7 @@ function pasteReply(replyText: string, shouldClose = true) {
 describe('RcpEmailDraft', () => {
   afterEach(() => localStorage.clear());
 
-  it('opens the prompt straight away — no form — with the rest of the change read in for AI Assist', async () => {
+  it('opens the prompt straight away — no form — with the rest of the change read in for Copilot', async () => {
     const loadFullEmailContext = vi.fn().mockResolvedValue({ ...EMAIL_CONTEXT, implementationPlan: 'Deploy v1.5 through the pipeline.' });
     render(<RcpEmailDraft emailContext={EMAIL_CONTEXT} loadFullEmailContext={loadFullEmailContext} />);
 
@@ -52,7 +52,7 @@ describe('RcpEmailDraft', () => {
     expect(screen.getByDisplayValue(/Change number and title: CHG0012345/)).toBeInTheDocument();
   });
 
-  it('includes the sender remembered from the last email, so AI Assist need not ask', async () => {
+  it('includes the sender remembered from the last email, so Copilot need not ask', async () => {
     writeRcpSenderDetails({ senderName: 'Smith, Mike', senderContact: 'ext 1234' });
     render(<RcpEmailDraft emailContext={EMAIL_CONTEXT} />);
 
@@ -62,22 +62,22 @@ describe('RcpEmailDraft', () => {
     expect(screen.getByDisplayValue(/Thank you, Smith, Mike ext 1234/)).toBeInTheDocument();
   });
 
-  it('sends AI Assist\'s question back to its chat rather than taking it as the email', async () => {
+  it('sends Copilot\'s question back to its chat rather than taking it as the email', async () => {
     render(<RcpEmailDraft emailContext={EMAIL_CONTEXT} />);
     await openDraft();
 
     pasteReply('1. Is Park, Alex the Director? (my guess: yes)', false);
 
-    expect(screen.getByText(/answer it in the AI chat/)).toBeInTheDocument();
+    expect(screen.getByText(/answer it in the Copilot chat/)).toBeInTheDocument();
   });
 
-  it('holds an email with a gap and builds the follow-up that has AI Assist finish it', async () => {
+  it('holds an email with a gap and builds the follow-up that has Copilot finish it', async () => {
     render(<RcpEmailDraft emailContext={EMAIL_CONTEXT} />);
     await openDraft();
     pasteReply(`${SAME_WINDOW}\n=== EMAIL ===\nSubject: RCP\n\nHello [CONFIRM: Director name],\nPlease approve.`);
 
     expect(screen.getByRole('button', { name: /Copy email/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: /Ask AI Assist to finish it/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ask Copilot to finish it/ }));
 
     expect(screen.getByDisplayValue(/still has gaps the Director must not see: - \[CONFIRM: Director name\]/)).toBeInTheDocument();
   });
@@ -124,13 +124,13 @@ ${FINISHED_EMAIL}`);
     expect(onApplyWindow).toHaveBeenCalledWith({ plannedStartUtc: '2026-10-17T00:00:00Z', plannedEndUtc: '2026-10-17T06:00:00Z' });
   });
 
-  it('treats a reply without the confirmed window as a gap, and asks AI Assist to confirm it with you', async () => {
+  it('treats a reply without the confirmed window as a gap, and asks Copilot to confirm it with you', async () => {
     render(<RcpEmailDraft emailContext={EMAIL_CONTEXT} />);
     await openDraft();
     pasteReply(FINISHED_EMAIL);
 
     expect(screen.getByRole('button', { name: /Copy email/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: /Ask AI Assist to finish it/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ask Copilot to finish it/ }));
 
     expect(screen.getByDisplayValue(/- \(window not confirmed\)/)).toBeInTheDocument();
   });

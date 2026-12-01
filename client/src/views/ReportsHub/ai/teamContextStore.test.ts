@@ -10,7 +10,7 @@ describe('teamContextStore', () => {
     vi.restoreAllMocks();
   });
 
-  it('remembers what was typed, so it survives AI Assist being toggled off', () => {
+  it('remembers what was typed, so it survives Copilot being toggled off', () => {
     // Held only in component state it vanished with the panel, and retyping three sentences on every
     // run is the kind of friction that stops a feature being used at all.
     writeTeamContext('Nine developers, one shift-left tester.');

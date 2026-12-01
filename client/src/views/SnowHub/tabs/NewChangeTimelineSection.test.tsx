@@ -29,7 +29,7 @@ describe('NewChangeTimelineSection', () => {
     const onSetPlan = vi.fn();
     render(<NewChangeTimelineSection isAiAssistUnlocked onSetPlan={onSetPlan} state={buildState()} />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Plan the CTASK timeline with AI Assist/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Plan the CTASK timeline with Copilot/ }));
     const promptText = (document.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(promptText).toContain('Implementation (created by ServiceNow)');
     expect(promptText).toContain('Review Business Checkout');
@@ -59,7 +59,7 @@ describe('NewChangeTimelineSection', () => {
     expect(screen.getByText(/Review Business Checkout \(30 min\)/)).toBeInTheDocument();
   });
 
-  it('shows nothing while AI Assist is locked', () => {
+  it('shows nothing while Copilot is locked', () => {
     const { container } = render(<NewChangeTimelineSection isAiAssistUnlocked={false} onSetPlan={vi.fn()} state={buildState()} />);
 
     expect(container).toBeEmptyDOMElement();

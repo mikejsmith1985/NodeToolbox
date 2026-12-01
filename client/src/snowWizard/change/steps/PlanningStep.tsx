@@ -51,7 +51,7 @@ export default function PlanningStep(props: PlanningStepProps) {
   const hasWrittenPlan = [plans.implementationPlan, plans.testPlan, plans.backoutPlan].some((planText) => planText.trim() !== '');
   return (
     <div>
-      <p className={styles.stepIntro}>Answer the questions below. The three plans can stay blank — AI writes them on “Let AI write it”, after you pick where and when.</p>
+      <p className={styles.stepIntro}>Answer the questions below. The three plans can stay blank — Copilot writes them on “Let Copilot write it”, after you pick where and when.</p>
       <AssessmentQuestions {...props} questions={MAIN_ASSESSMENT_QUESTIONS} />
       <details className={styles.moreOptions}>
         <summary>More options</summary>

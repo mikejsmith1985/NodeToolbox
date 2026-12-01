@@ -76,7 +76,7 @@ describe('RiskCheckReviewPanel', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Fix these gaps with AI Assist/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Fix these gaps with Copilot/ }));
     fireEvent.click(screen.getByRole('button', { name: /Check again/ }));
 
     expect(onFixGaps).toHaveBeenCalledTimes(1);
@@ -135,8 +135,8 @@ describe('RiskCheckReviewPanel — questions and record fields', () => {
   it('offers the AI fix round for questions too — the assistant asks them in its own chat', () => {
     render(<RiskCheckReviewPanel fieldValues={EMPTY_FIELDS} onCheckAgain={vi.fn()} onFixGaps={vi.fn()} reviewText={REVIEW_WITH_QUESTIONS} />);
 
-    expect(screen.getByRole('button', { name: /Fix with AI Assist — it will ask you 1 question/ })).toBeInTheDocument();
-    expect(screen.getByText(/AI Assist asks you these in its chat/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Fix with Copilot — it will ask you 1 question/ })).toBeInTheDocument();
+    expect(screen.getByText(/Copilot asks you these in its chat/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Check again/ })).toBeInTheDocument();
   });
 });
@@ -148,7 +148,7 @@ describe('RiskCheckReviewPanel — questions go to the assistant\'s chat', () =>
     render(<RiskCheckReviewPanel fieldValues={EMPTY_FIELDS} onFixGaps={onFixGaps} reviewText={reviewText} />);
 
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Fix with AI Assist — it will ask you 1 question/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Fix with Copilot — it will ask you 1 question/ }));
 
     expect(onFixGaps).toHaveBeenCalledTimes(1);
   });

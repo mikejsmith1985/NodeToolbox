@@ -43,7 +43,7 @@ describe('Today dashboard determinism guards', () => {
   it('depends on no AI-Assist capability (FR-002 / SC-004)', () => {
     for (const filePath of sourceFiles) {
       const fileContents = readFileSync(filePath, 'utf8');
-      expect(fileContents, `${filePath} must not reference AI Assist`).not.toMatch(/ai[-_]?assist/i);
+      expect(fileContents, `${filePath} must not reference Copilot`).not.toMatch(/ai[-_]?assist/i);
     }
   });
 

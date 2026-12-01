@@ -31,10 +31,10 @@ describe('PiDeliveryPlanTab', () => {
     // The generator is absent AND nothing instructs the user to unlock AI Assist (the gate stays hidden).
     expect(screen.queryByText(/Generate delivery-plan prompt/i)).toBeNull();
     expect(screen.queryByText(/2 · Generate the plan prompt/i)).toBeNull();
-    expect(screen.queryByText(/Unlock AI Assist/i)).toBeNull();
+    expect(screen.queryByText(/Unlock Copilot/i)).toBeNull();
   });
 
-  it('shows the prompt generator once AI Assist is unlocked', () => {
+  it('shows the prompt generator once Copilot is unlocked', () => {
     setAiAssistUnlocked(true);
     // Re-render after unlocking so the gate re-evaluates.
     render(<PiDeliveryPlanTab piName="26.4" />);

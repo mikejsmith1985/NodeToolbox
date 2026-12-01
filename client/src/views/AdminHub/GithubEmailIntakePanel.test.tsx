@@ -463,7 +463,7 @@ describe('GithubEmailIntakePanel', () => {
     expect(screen.queryByText(/Rule Assist \(AI\)/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Generate rule prompt/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Ctrl\+Alt\+Z/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Unlock AI Assist/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Unlock Copilot/i)).not.toBeInTheDocument();
   });
 
 });

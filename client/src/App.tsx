@@ -184,7 +184,7 @@ export default function App() {
 
   return (
     <ToastProvider>
-      {/* App-wide hidden AI Assist unlock (Ctrl+Alt+Z) — works from every screen. */}
+      {/* App-wide hidden Copilot unlock (Ctrl+Alt+Z) — works from every screen. */}
       <AiAssistUnlockGate />
       {/* App-wide F1 to-do quick-add — captures an item from every screen (list: My Issues → Today). */}
       <TodoQuickAddGate />

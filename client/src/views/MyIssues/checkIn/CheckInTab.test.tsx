@@ -94,7 +94,7 @@ describe('CheckInTab', () => {
     expect(await screen.findByText(/has no open assigned work/)).toBeInTheDocument();
   });
 
-  it('renders nothing of the AI round trip while AI Assist is locked', async () => {
+  it('renders nothing of the AI round trip while Copilot is locked', async () => {
     setAiAssistUnlocked(false);
     mockJiraGet.mockResolvedValue({ issues: [jiraIssue('ENCUC-1')] });
 

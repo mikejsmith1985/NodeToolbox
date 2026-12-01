@@ -160,7 +160,7 @@ describe('openChangePlanForPrinting', () => {
 });
 
 describe('enrichRcpEmailContextWithPlan', () => {
-  it('adds the plan text, the people and one line per task for AI Assist to work the email out from', () => {
+  it('adds the plan text, the people and one line per task for Copilot to work the email out from', () => {
     const emailContext = enrichRcpEmailContextWithPlan(buildRcpApprovalEmailContext(FACTS), PLAN);
 
     expect(emailContext).toEqual(expect.objectContaining({

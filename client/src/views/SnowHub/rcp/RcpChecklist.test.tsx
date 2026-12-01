@@ -35,13 +35,13 @@ describe('RcpChecklist', () => {
     expect(screen.getByText(/⚠️ Director listed as Requested By/)).toBeInTheDocument();
   });
 
-  it('offers no email draft while AI Assist is locked', () => {
+  it('offers no email draft while Copilot is locked', () => {
     render(<RcpChecklist emailContext={EMAIL_CONTEXT} results={RESULTS} />);
 
     expect(screen.queryByRole('button', { name: /Director approval email/ })).not.toBeInTheDocument();
   });
 
-  it('drafts the RCP approval request email through AI Assist from the template in one click', async () => {
+  it('drafts the RCP approval request email through Copilot from the template in one click', async () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: true });
     render(<RcpChecklist emailContext={EMAIL_CONTEXT} results={RESULTS} />);
 

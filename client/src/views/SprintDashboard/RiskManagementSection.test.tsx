@@ -33,7 +33,7 @@ function parseAiAssistRiskResponse(
 ): { items: AiAssistRiskItem[]; errorMessage: string | null } {
   const jsonMatch = responseText.match(/\[[\s\S]*\]/);
   if (!jsonMatch) {
-    return { items: [], errorMessage: 'No JSON array found in the response. Paste the full AI Assist output.' };
+    return { items: [], errorMessage: 'No JSON array found in the response. Paste the full Copilot output.' };
   }
 
   let parsedItems: unknown;
@@ -157,7 +157,7 @@ describe('parseAiAssistRiskResponse', () => {
 // top of the app-level AiAssistUnlockGate's — the "double lock screen" this feature removes. It must
 // now render none of its own, while still reading the shared unlock store for its AI affordance.
 
-describe('RiskManagementSection — AI Assist unlock', () => {
+describe('RiskManagementSection — Copilot unlock', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
@@ -220,10 +220,10 @@ describe('RiskManagementSection — AI Assist unlock', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '✦ Enhance with AI' }));
 
-    expect(await screen.findByLabelText('AI Assist risk refinement prompt')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Run via AI Assist \(auto\)/i })).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Copilot risk refinement prompt')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Run via Copilot \(auto\)/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Copy Prompt/i })).toBeInTheDocument();
-    expect(screen.getByLabelText('AI Assist risk refinement response')).toBeInTheDocument();
+    expect(screen.getByLabelText('Copilot risk refinement response')).toBeInTheDocument();
   });
 
   it('offers a prompt too long for AI Mode\'s message box in parts that each fit AI Mode (GH #499)', async () => {

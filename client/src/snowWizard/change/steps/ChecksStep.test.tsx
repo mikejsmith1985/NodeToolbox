@@ -34,18 +34,18 @@ describe('ChecksStep', () => {
   it('puts Toolbox\'s Risk Check first, and hands writing gaps to it instead of a second AI round', () => {
     const goToStep = vi.fn();
     render(<Harness items={[DONE_OWNER, BACKOUT_GAP]} session={createChangeWizardSession('create')} goToStep={goToStep} updateSession={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: '🛡️ AI Risk Check — on the real ticket' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
     expect(screen.getByText('Backout Plan is empty.')).toBeTruthy();
     expect(screen.getByText('The Risk Check above rewrites this.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Write the Backout Plan' })).toBeNull();
-    expect(screen.queryByText(/Fix all with AI/)).toBeNull();
+    expect(screen.queryByText(/Fix all with Copilot/)).toBeNull();
     expect(goToStep).not.toHaveBeenCalled();
   });
 
   it('gives a check that needs a value one button, which comes back here afterwards', () => {
     const goToStep = vi.fn();
     render(<Harness items={[DATES_GAP]} session={createChangeWizardSession('create')} goToStep={goToStep} updateSession={vi.fn()} />);
-    expect(screen.queryByRole('heading', { name: '✨ Fix all with AI' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '✨ Fix all with Copilot' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Set the task dates' }));
     expect(goToStep).toHaveBeenCalledWith('tasks', { shouldReturnHere: true });
   });

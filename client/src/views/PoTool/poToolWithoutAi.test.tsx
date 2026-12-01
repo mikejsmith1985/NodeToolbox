@@ -75,6 +75,8 @@ function findAnyAiAffordance(): HTMLElement[] {
     ...screen.queryAllByLabelText(/^Draft this Feature$/),
     ...screen.queryAllByText(/⚡/),
     ...screen.queryAllByText(/\bAI\b/),
+    // The assistant is named Copilot on screen, so a locked session must not show that name either.
+    ...screen.queryAllByText(/copilot/i),
     ...screen.queryAllByText(/assistant/i),
     ...screen.queryAllByText(/unlock/i),
     ...screen.queryAllByRole('button', { name: /prompt|reply/i }),

@@ -59,7 +59,7 @@ function SuggestionComparison({ suggestion }: { suggestion: AiDraftReply['sugges
   return (
     <div className={styles.compareGrid}>
       <div><p className={styles.hint}>Now</p><p className={styles.compareText}>{suggestion.currentText}</p></div>
-      <div><p className={styles.hint}>AI suggests</p><p className={styles.compareText}>{suggestion.suggestedText}</p></div>
+      <div><p className={styles.hint}>Copilot suggests</p><p className={styles.compareText}>{suggestion.suggestedText}</p></div>
     </div>
   );
 }
@@ -79,7 +79,7 @@ function SuggestionPicker({ draftReply, applyVerb, onFill }: { draftReply: AiDra
 
   return (
     <div className={styles.card}>
-      <ul className={styles.itemList} aria-label="What the AI will fill in">
+      <ul className={styles.itemList} aria-label="What Copilot will fill in">
         {draftReply.suggestions.map((suggestion) => (
           <li key={suggestion.suggestionId}>
             <label className={styles.checkboxRow}>

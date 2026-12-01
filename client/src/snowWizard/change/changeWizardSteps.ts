@@ -59,7 +59,7 @@ const MODIFY_STEP_IDS: readonly ChangeWizardStepId[] = [
 // The steps as three stages, so eleven chips read as "where am I" at a glance.
 const CREATE_PHASES: readonly GuidedFlowPhase[] = [
   { label: '① Pick', stepIds: ['scope', 'details', 'planning', 'environments', 'tasks'] },
-  { label: '② AI writes it', stepIds: ['aiDraft'] },
+  { label: '② Copilot writes it', stepIds: ['aiDraft'] },
   { label: '③ Create in ServiceNow', stepIds: ['createChanges'] },
   { label: '④ Risk check & save', stepIds: ['checks', 'paperwork', 'finish'] },
 ];
@@ -78,7 +78,7 @@ export function listChangeWizardPhases(mode: ChangeWizardMode): GuidedFlowPhase[
 export const CHANGE_WIZARD_STEP_TITLES: Readonly<Record<ChangeWizardStepId, string>> = {
   whichChange: 'Which change?',
   scope: 'What\'s in this change?',
-  aiDraft: 'AI Assist: let AI write it',
+  aiDraft: 'Copilot writes it',
   details: 'Tell us about the change',
   planning: 'How will it go?',
   environments: 'Where and when?',

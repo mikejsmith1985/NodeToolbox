@@ -12,8 +12,8 @@ describe('NlToJqlControl', () => {
     act(() => setAiAssistUnlocked(false));
   });
 
-  it('renders nothing when AI Assist is locked (manual parity)', () => {
-    act(() => setAiAssistUnlocked(false)); // AI Assist is on by default now — lock it for the locked case.
+  it('renders nothing when Copilot is locked (manual parity)', () => {
+    act(() => setAiAssistUnlocked(false)); // Copilot is on by default now — lock it for the locked case.
     const { container } = render(<NlToJqlControl projectKey="ENCUC" piName="PI 26.3" onAcceptJql={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
   });

@@ -211,7 +211,7 @@ describe('SprintDashboardView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
-    setAiAssistUnlocked(false); // reset the shared AI Assist unlock singleton between tests
+    setAiAssistUnlocked(false); // reset the shared Copilot unlock singleton between tests
     useSettingsStore.setState({
       sprintDashboardTeamProfiles: [],
       sprintDashboardActiveTeamProfileId: '',
@@ -868,7 +868,7 @@ describe('SprintDashboardView', () => {
     expect(screen.getByText('Katkar, Rahul (CTR)')).toBeInTheDocument();
   });
 
-  it('unlocks the hidden AI Assist release prompt flow and builds a structured prompt', async () => {
+  it('unlocks the hidden Copilot release prompt flow and builds a structured prompt', async () => {
     mockState.activeTab = 'releases';
     mockJiraGet.mockImplementation((path: string) => {
       if (path === '/rest/api/2/project/TBX/versions') {
@@ -907,10 +907,10 @@ describe('SprintDashboardView', () => {
     // shared store, so unlock it directly rather than driving a prompt this view no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    const buildPromptButton = await screen.findByRole('button', { name: /build ai assist prompt/i });
+    const buildPromptButton = await screen.findByRole('button', { name: /build copilot prompt/i });
     fireEvent.click(buildPromptButton);
 
-    const promptTextArea = await screen.findByLabelText('AI Assist release prompt');
+    const promptTextArea = await screen.findByLabelText('Copilot release prompt');
     // The reply form is a pre-filled table, not JSON — Google's AI Mode ignores reply syntax (GH #499).
     expect((promptTextArea as HTMLTextAreaElement).value).toContain('RELEASE_NOTES_TABLE:');
     expect((promptTextArea as HTMLTextAreaElement).value).toMatch(/TBX-99 \| ___/);
@@ -977,7 +977,7 @@ describe('SprintDashboardView', () => {
     expect(screen.queryByText(/unlock protected tools/i)).not.toBeInTheDocument();
   });
 
-  it('renders a release-notes table from a pasted AI Assist response', async () => {
+  it('renders a release-notes table from a pasted Copilot response', async () => {
     mockState.activeTab = 'releases';
     mockJiraGet.mockImplementation((path: string) => {
       if (path === '/rest/api/2/project/TBX/versions') {
@@ -1016,18 +1016,18 @@ describe('SprintDashboardView', () => {
     // shared store, so unlock it directly rather than driving a prompt this view no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    fireEvent.click(await screen.findByRole('button', { name: /paste ai assist response/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /paste copilot response/i }));
 
-    const responseTextArea = await screen.findByLabelText('AI Assist release response');
+    const responseTextArea = await screen.findByLabelText('Copilot release response');
     fireEvent.change(responseTextArea, {
       target: {
         value: JSON.stringify({
           releaseName: 'Release 24.1',
-          releaseSummary: 'Delivers the hidden AI Assist workflow for release notes.',
+          releaseSummary: 'Delivers the hidden Copilot workflow for release notes.',
           items: [
             {
               issueKey: 'TBX-99',
-              title: 'AI Assist release note workflow',
+              title: 'Copilot release note workflow',
               releaseNote: 'Adds a prompt-and-import workflow for release notes.',
               customerImpact: 'Release managers can draft release notes faster.',
               technicalDetails: 'Toolbox parses the JSON response and renders a table.',
@@ -1041,8 +1041,8 @@ describe('SprintDashboardView', () => {
     fireEvent.click(screen.getByRole('button', { name: /render release notes table/i }));
 
     expect(await screen.findByRole('heading', { name: 'Release 24.1 Release Notes' })).toBeInTheDocument();
-    expect(screen.getByText('Delivers the hidden AI Assist workflow for release notes.')).toBeInTheDocument();
-    expect(screen.getByText('AI Assist release note workflow')).toBeInTheDocument();
+    expect(screen.getByText('Delivers the hidden Copilot workflow for release notes.')).toBeInTheDocument();
+    expect(screen.getByText('Copilot release note workflow')).toBeInTheDocument();
     expect(screen.getByText('Release managers can draft release notes faster.')).toBeInTheDocument();
     expect(screen.getByText('Alice Johnson')).toBeInTheDocument();
 
@@ -1051,9 +1051,9 @@ describe('SprintDashboardView', () => {
     mockState.activeTab = 'releases';
     rerender(<SprintDashboardView />);
 
-    expect(await screen.findByRole('button', { name: /paste ai assist response/i })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /paste copilot response/i })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Release 24.1 Release Notes' })).toBeInTheDocument();
-    expect(screen.getByText('Delivers the hidden AI Assist workflow for release notes.')).toBeInTheDocument();
+    expect(screen.getByText('Delivers the hidden Copilot workflow for release notes.')).toBeInTheDocument();
   });
 
   // ── The automated AI Assist exchange is retired: every prompt modal is copy-out / paste-back only ──
@@ -1088,10 +1088,10 @@ describe('SprintDashboardView', () => {
     // shared store, so unlock it directly rather than driving a prompt this view no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    fireEvent.click(await screen.findByRole('button', { name: /Build AI Assist Prompt/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Build Copilot Prompt/i }));
 
-    expect(await screen.findByLabelText('AI Assist release prompt')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Run via AI Assist \(auto\)/i })).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Copilot release prompt')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Run via Copilot \(auto\)/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Copy Prompt/i })).toBeInTheDocument();
   });
 
@@ -1115,7 +1115,7 @@ describe('SprintDashboardView', () => {
     expect(await screen.findByText('Release 24.1')).toBeInTheDocument();
     act(() => setAiAssistUnlocked(true));
 
-    fireEvent.click(await screen.findByRole('button', { name: /Build AI Assist Prompt/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Build Copilot Prompt/i }));
 
     expect(await screen.findByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeInTheDocument();
   });
@@ -1141,9 +1141,9 @@ describe('SprintDashboardView', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /Enhance with AI/i }));
 
-    expect(await screen.findByLabelText('AI Assist pointing prompt')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Run via AI Assist \(auto\)/i })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('AI Assist pointing response')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Copilot pointing prompt')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Run via Copilot \(auto\)/i })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Copilot pointing response')).toBeInTheDocument();
   });
 
   it('release and dev-skip prompt modals confirm a copy with ✓ Copied!', async () => {
@@ -1162,7 +1162,7 @@ describe('SprintDashboardView', () => {
     // shared store, so unlock it directly rather than driving a prompt this view no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    fireEvent.click(await screen.findByRole('button', { name: /Build AI Assist Prompt/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Build Copilot Prompt/i }));
     fireEvent.click(screen.getByRole('button', { name: '📋 Copy Prompt' }));
     expect(await screen.findByRole('button', { name: '✓ Copied!' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -1172,7 +1172,7 @@ describe('SprintDashboardView', () => {
     expect(await screen.findByRole('button', { name: '✓ Copied!' })).toBeInTheDocument();
   });
 
-  it('offers Prioritise Release once AI Assist is unlocked, and opens its prompt for that release', async () => {
+  it('offers Prioritise Release once Copilot is unlocked, and opens its prompt for that release', async () => {
     mockState.activeTab = 'releases';
     installSingleReleaseFixtures();
 
@@ -1188,13 +1188,13 @@ describe('SprintDashboardView', () => {
     expect(await screen.findByRole('heading', { name: 'Prioritise release Release 24.1' })).toBeInTheDocument();
     const promptField = await screen.findByLabelText('Release priority prompt') as HTMLTextAreaElement;
     await waitFor(() => expect(promptField.value).toContain('Issue keys you must rank: TBX-99'));
-    expect(screen.queryByRole('button', { name: /Run via AI Assist \(auto\)/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Run via Copilot \(auto\)/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByLabelText('Release priority prompt')).not.toBeInTheDocument();
   });
 
-  it('renders the dev-skip risk report from a pasted AI Assist reply', async () => {
+  it('renders the dev-skip risk report from a pasted Copilot reply', async () => {
     mockState.activeTab = 'releases';
     installSingleReleaseFixtures();
 
@@ -1208,7 +1208,7 @@ describe('SprintDashboardView', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Assess Dev-Skip Risk/i }));
 
     expect(await screen.findByLabelText('Dev-skip test risk prompt')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Run via AI Assist \(auto\)/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Run via Copilot \(auto\)/i })).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Dev-skip test risk report reply'), {
       target: { value: '## Dev-Skip Risk: LOW\n\nAll changes are covered by integration tests.' },
@@ -1258,18 +1258,18 @@ describe('SprintDashboardView', () => {
     // shared store, so unlock it directly rather than driving a prompt this view no longer renders.
     act(() => setAiAssistUnlocked(true));
 
-    fireEvent.click(await screen.findByRole('button', { name: /paste ai assist response/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /paste copilot response/i }));
 
-    const responseTextArea = await screen.findByLabelText('AI Assist release response');
+    const responseTextArea = await screen.findByLabelText('Copilot release response');
     fireEvent.change(responseTextArea, {
       target: {
         value: JSON.stringify({
           releaseName: 'Release 24.1',
-          releaseSummary: 'Delivers the hidden AI Assist workflow for release notes.',
+          releaseSummary: 'Delivers the hidden Copilot workflow for release notes.',
           items: [
             {
               issueKey: 'TBX-99',
-              title: 'AI Assist release note workflow',
+              title: 'Copilot release note workflow',
               releaseNote: 'Adds a prompt-and-import workflow for release notes.',
               customerImpact: 'Release managers can draft release notes faster.',
               technicalDetails: 'Toolbox parses the JSON response and renders a table.',

@@ -69,7 +69,7 @@ const RULE_GUIDE: Record<ReadinessItemId, () => GuideText> = {
   }),
   riskCheck: () => ({
     label: RECORD_ITEM_LABELS.riskCheck, appliesTo: 'Changes made or modified in the Wizard.',
-    passesWhen: 'The AI Risk Check, run on the real ticket in this session, found the change ready.',
+    passesWhen: 'The Copilot Risk Check, run on the real ticket in this session, found the change ready.',
     whyItMatters: 'It reads the change and every task together, the way a reviewer would.',
   }),
   rcp: () => ({

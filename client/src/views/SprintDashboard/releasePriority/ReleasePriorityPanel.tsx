@@ -44,7 +44,7 @@ const CONTEXT_FAILED_MESSAGE =
   'Could not read ages, due dates or Feature dates — the prompt below ranks on Priority and status alone.';
 const UNRANKED_ROW_NOTE = 'not ranked by the assistant — appended in its original order';
 const INSTRUCTIONS =
-  'Copy this prompt into AI Assist, paste its reply (the filled-in table) below, review the order, then write it. '
+  'Copy this prompt into Copilot, paste its reply (the filled-in table) below, review the order, then write it. '
   + 'Status Summary "01" is the most important item; the last number is the least.';
 
 /** An empty context: every signal unknown. What the prompt uses when the reads fail. */

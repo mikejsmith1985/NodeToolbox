@@ -287,7 +287,7 @@ const WALKTHROUGH_SECTIONS: WalkthroughSection[] = [
       + 'days, unpointed warning), update management with rollback, and diagnostics. Further tabs manage the '
       + 'server automations: GitHub Email Intake, Reports Config (Scope Change, Feature Change, and Hygiene Monitor '
       + 'digests), Standup briefing, PI Review Sync, Monthly Delivery, and Sprint Release. Two extra tabs appear '
-      + 'only when their unlocks are held: the Dev Panel (admin unlock) and AI Assist automation (AI unlock).',
+      + 'only when their unlocks are held: the Dev Panel (admin unlock) and Copilot automation (AI unlock).',
     workflowPlaybooks: [
       {
         title: 'Admin safety backup',
@@ -323,10 +323,10 @@ const WALKTHROUGH_SECTIONS: WalkthroughSection[] = [
   },
   {
     id: 'ai-assist-model',
-    title: 'AI Assist Model',
+    title: 'Copilot Model',
     emoji: '⚡',
     summary:
-      'Every AI surface in NodeToolbox is propose-only and session-gated. Ctrl+Alt+Z unlocks AI Assist for the '
+      'Every AI surface in NodeToolbox is propose-only and session-gated. Ctrl+Alt+Z unlocks Copilot for the '
       + 'current tab (press again to re-lock); until then no AI affordance is visible. The pattern is identical '
       + 'everywhere: the tool builds one prompt covering the work in scope, the reply comes back as structured '
       + 'JSON keyed by issue, and every proposed change is listed for individual accept or decline — nothing is '
@@ -360,7 +360,7 @@ const WALKTHROUGH_SECTIONS: WalkthroughSection[] = [
       + 'entirely. The React app only ever calls localhost proxy routes; the Express server injects credentials '
       + 'server-side before forwarding upstream, so raw tokens never enter the client bundle. Capability gates '
       + 'are session-scoped and honest: the Admin Hub unlock (a username/password check against the server) '
-      + 'lives in this tab’s session and gates the SNow Hub plus admin-only panels; the AI Assist unlock '
+      + 'lives in this tab’s session and gates the SNow Hub plus admin-only panels; the Copilot unlock '
       + '(Ctrl+Alt+Z) gates every AI surface. Tool Visibility gates apply on route entry only — a mid-task '
       + 'state change never unmounts an open workspace. Hidden or gated tools are absent, never greyed out, so '
       + 'the UI never advertises capabilities it will refuse.',

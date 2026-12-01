@@ -81,7 +81,7 @@ export function RiskCheckReviewPanel({
 
   return (
     <div className={styles.riskCheckResult}>
-      <p className={styles.riskCheckHeading}>AI Assist risk review</p>
+      <p className={styles.riskCheckHeading}>Copilot risk review</p>
       {isOutOfDate ? (
         <p className={styles.riskConfirmSummary}>
           This review is out of date — the fields changed after it was taken. Check again to see what is left.
@@ -119,7 +119,7 @@ export function RiskCheckReviewPanel({
       ) : null}
       {infoFindings.length > 0 ? (
         <>
-          <p className={styles.fieldLabel}>Questions for you — AI Assist asks you these in its chat when you fix the gaps:</p>
+          <p className={styles.fieldLabel}>Questions for you — Copilot asks you these in its chat when you fix the gaps:</p>
           <ul aria-label="Questions for you" className={styles.riskFindingList}>
             {infoFindings.map((finding) => <FindingItem finding={finding} key={`info-${finding.field}`} />)}
           </ul>
@@ -127,7 +127,7 @@ export function RiskCheckReviewPanel({
       ) : null}
       {recordFindings.length > 0 ? (
         <>
-          <p className={styles.fieldLabel}>Fix in the change form — record fields AI Assist cannot rewrite:</p>
+          <p className={styles.fieldLabel}>Fix in the change form — record fields Copilot cannot rewrite:</p>
           <ul aria-label="Fix in the change form" className={styles.riskFindingList}>
             {recordFindings.map((finding) => <FindingItem finding={finding} key={`record-${finding.field}`} />)}
           </ul>
@@ -138,8 +138,8 @@ export function RiskCheckReviewPanel({
           {onFixGaps !== undefined && canFix ? (
             <button className={styles.aiAssistButton} onClick={onFixGaps} type="button">
               {infoFindings.length > 0
-                ? `✦ Fix with AI Assist — it will ask you ${pluralise(infoFindings.length, 'question', 'questions')}`
-                : '✦ Fix these gaps with AI Assist'}
+                ? `✦ Fix with Copilot — it will ask you ${pluralise(infoFindings.length, 'question', 'questions')}`
+                : '✦ Fix these gaps with Copilot'}
             </button>
           ) : null}
           {onCheckAgain !== undefined ? (

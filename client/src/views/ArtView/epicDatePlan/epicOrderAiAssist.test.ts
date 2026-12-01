@@ -74,7 +74,7 @@ describe('parseEpicOrderReply', () => {
     expect(parseEpicOrderReply('{"kind":"epicDatePlan","maxParallelEpics":40,"order":[]}', ['DENP-1']).maxParallelEpics).toBeNull();
   });
 
-  it('refuses a reply meant for another AI Assist round', () => {
+  it('refuses a reply meant for another Copilot round', () => {
     expect(() => parseEpicOrderReply('{"kind":"piReview","items":[]}', ['DENP-1'])).toThrow(/epicDatePlan/);
   });
 });

@@ -58,9 +58,9 @@ export function AiAssistUnlockGate(): React.JSX.Element | null {
   }
 
   return (
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label="Unlock AI Assist">
+    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label="Unlock Copilot">
       <div className={styles.modal}>
-        <h2 className={styles.title}>🔒 AI Assist</h2>
+        <h2 className={styles.title}>🔒 Copilot</h2>
         <label className={styles.label}>
           Passphrase
           <input
@@ -78,7 +78,7 @@ export function AiAssistUnlockGate(): React.JSX.Element | null {
         </label>
         {error !== null && <p className={styles.error}>{error}</p>}
         <div className={styles.actions}>
-          <button type="button" className={styles.primary} onClick={() => void handleSubmit()}>Unlock AI Assist</button>
+          <button type="button" className={styles.primary} onClick={() => void handleSubmit()}>Unlock Copilot</button>
           <button type="button" className={styles.secondary} onClick={() => setIsPromptVisible(false)}>Cancel</button>
         </div>
       </div>

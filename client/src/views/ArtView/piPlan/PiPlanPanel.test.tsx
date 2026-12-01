@@ -39,7 +39,7 @@ const REPLY = JSON.stringify({ kind: 'piPlan', items: [{ featureKey: 'ABC-1', st
 afterEach(() => useAiAssistStore.setState({ isAiAssistUnlocked: false }));
 
 describe('PiPlanPanel', () => {
-  it('renders nothing while AI Assist is locked (gate — analyze C1)', () => {
+  it('renders nothing while Copilot is locked (gate — analyze C1)', () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: false });
     render(<PiPlanPanel {...props()} />);
     expect(screen.queryByText(/PI Planner/)).not.toBeInTheDocument();

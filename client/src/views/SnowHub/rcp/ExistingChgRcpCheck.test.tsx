@@ -107,11 +107,11 @@ describe('ExistingChgRcpCheck fixes', () => {
     expect(onFixSaved).toHaveBeenCalledWith({ requestedBy: { sysId: 'user-dir', displayName: 'Lee, Jordan' } });
   });
 
-  it('rewrites the justification through AI Assist and saves it', async () => {
+  it('rewrites the justification through Copilot and saves it', async () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: true });
     const onFixSaved = renderFixable();
 
-    fireEvent.click(await screen.findByRole('button', { name: /Fix the justification with AI Assist/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Fix the justification with Copilot/ }));
     fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'JUSTIFICATION:\nMust ship during RCP.' } });
     fireEvent.click(screen.getByRole('button', { name: /Save this justification/ }));
 
@@ -123,7 +123,7 @@ describe('ExistingChgRcpCheck fixes', () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: true });
     renderFixable();
 
-    fireEvent.click(await screen.findByRole('button', { name: /Fix the justification with AI Assist/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Fix the justification with Copilot/ }));
     fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'This change is important for the business.' } });
     fireEvent.click(screen.getByRole('button', { name: /Save this justification/ }));
 

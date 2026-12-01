@@ -71,7 +71,7 @@ describe('AiDraftStep', () => {
     const crg = buildCrg();
     renderStep(crg);
     pasteReply('hello');
-    expect(screen.getByText(/does not look like the AI draft/)).toBeTruthy();
+    expect(screen.getByText(/does not look like the Copilot draft/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Fill in/ })).toBeNull();
   });
 });

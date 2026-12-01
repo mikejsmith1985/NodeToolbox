@@ -8,6 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **AI feature names now say Copilot.** "AI Assist" is now "Copilot" everywhere it is shown: buttons, headings,
+  the unlock panel, the risk check ("Copilot Risk Check") and the task timing card ("Time the tasks with
+  Copilot"). The SNow Wizard's writing step is now "Copilot writes it". Only on-screen wording changed; the
+  passphrase gate and Ctrl+Alt+Z work as before. The PO Tool's "never unlocked" test now also fails if "Copilot"
+  shows in a locked session.
 - **Every AI step names Copilot, not a generic "AI assistant".** In the SNow Wizard and in Toolbox, the instructions
   now say "paste it into Copilot", "Paste Copilot's whole reply here", "Follow-up for the same Copilot chat",
   "Talk it through with Copilot" and "Use Copilot's note". Only wording changed; feature names such as "AI Assist"

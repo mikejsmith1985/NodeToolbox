@@ -264,13 +264,13 @@ function readJsonReplyPayload(responseText: string): string {
   try {
     return extractJsonPayload(responseText);
   } catch {
-    throw new Error('AI Assist response is not valid JSON.');
+    throw new Error('Copilot response is not valid JSON.');
   }
 }
 
 function readRequiredString(value: unknown, fieldName: string): string {
   if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(`AI Assist response is missing ${fieldName}.`);
+    throw new Error(`Copilot response is missing ${fieldName}.`);
   }
   return value.trim();
 }
@@ -304,7 +304,7 @@ function readFeatureNarratives(value: unknown): ReleaseAiAssistFeatureNarrative[
 
 function readReleaseRow(value: unknown, rowIndex: number): ReleaseAiAssistTableRow {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`AI Assist response item ${rowIndex + 1} is not a valid object.`);
+    throw new Error(`Copilot response item ${rowIndex + 1} is not a valid object.`);
   }
 
   const rowRecord = value as Record<string, unknown>;
@@ -330,16 +330,16 @@ export function parseReleaseAiAssistResponse(responseText: string): ReleaseAiAss
   try {
     parsedPayload = JSON.parse(payloadText);
   } catch {
-    throw new Error('AI Assist response is not valid JSON.');
+    throw new Error('Copilot response is not valid JSON.');
   }
 
   if (!parsedPayload || typeof parsedPayload !== 'object' || Array.isArray(parsedPayload)) {
-    throw new Error('AI Assist response must be a JSON object.');
+    throw new Error('Copilot response must be a JSON object.');
   }
 
   const payloadRecord = parsedPayload as Record<string, unknown>;
   if (!Array.isArray(payloadRecord.items)) {
-    throw new Error('AI Assist response must include an items array.');
+    throw new Error('Copilot response must include an items array.');
   }
 
   return {
@@ -391,7 +391,7 @@ export function readReleaseAiAssistReply(responseText: string, expectation: Rele
   try {
     return { document: parseReleaseAiAssistResponse(responseText), message: null, followUpPrompt: '' };
   } catch (caughtError) {
-    const message = caughtError instanceof Error ? caughtError.message : 'Unable to parse the AI Assist response.';
+    const message = caughtError instanceof Error ? caughtError.message : 'Unable to parse the Copilot response.';
     return { document: null, message, followUpPrompt: buildReleaseReplyFormatFixPrompt(expectation) };
   }
 }

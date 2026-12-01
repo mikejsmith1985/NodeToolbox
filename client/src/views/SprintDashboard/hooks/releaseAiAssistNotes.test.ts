@@ -53,7 +53,7 @@ const SAMPLE_PROMPT_INPUT: ReleaseAiAssistPromptInput = {
         content: [
           {
             type: 'paragraph',
-            content: [{ type: 'text', text: 'Given a pasted AI Assist response, render a release table.' }],
+            content: [{ type: 'text', text: 'Given a pasted Copilot response, render a release table.' }],
           },
         ],
       },
@@ -69,7 +69,7 @@ describe('releaseAiAssistNotes', () => {
     expect(promptText).toContain('Release Name: Release 26.3');
     expect(promptText).toContain('Issue Key: TBX-101');
     expect(promptText).toContain('Description: Generate the release note payload.');
-    expect(promptText).toContain('Acceptance Criteria: Given a pasted AI Assist response, render a release table.');
+    expect(promptText).toContain('Acceptance Criteria: Given a pasted Copilot response, render a release table.');
     expect(promptText).toContain('RELEASE_SUMMARY: ___ (2-4 sentences on what this release delivers)');
   });
 
@@ -81,7 +81,7 @@ describe('releaseAiAssistNotes', () => {
         {
           issueKey: 'TBX-101',
           title: 'Release note generator',
-          releaseNote: 'Adds an AI Assist-driven release-note authoring flow.',
+          releaseNote: 'Adds an Copilot-driven release-note authoring flow.',
           customerImpact: 'Release managers can draft release notes faster.',
           technicalDetails: 'Toolbox now parses a structured JSON response.',
           risks: 'None.',
@@ -195,7 +195,7 @@ describe('releaseAiAssistNotes', () => {
     expect(buildReleaseNotesHeading('  Transformers  ', '  06/23/2026  ')).toBe('Transformers 06/23/2026 Release Notes');
   });
 
-  it('never mentions how the notes were drafted (no AI/AI Assist wording)', () => {
+  it('never mentions how the notes were drafted (no AI/Copilot wording)', () => {
     const heading = buildReleaseNotesHeading('Transformers', '06/23/2026');
     expect(heading).not.toMatch(/rovo|\bai\b|assistant|draft/i);
   });
@@ -240,7 +240,7 @@ describe('releaseAiAssistNotes', () => {
     expect(() => parseReleaseAiAssistResponse(JSON.stringify({
       releaseName: 'Release 26.3',
       releaseSummary: 'Missing items array.',
-    }))).toThrow('AI Assist response must include an items array.');
+    }))).toThrow('Copilot response must include an items array.');
   });
 });
 

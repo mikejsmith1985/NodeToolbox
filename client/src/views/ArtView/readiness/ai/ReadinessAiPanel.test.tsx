@@ -65,7 +65,7 @@ beforeEach(() => {
 });
 
 describe('ReadinessAiPanel', () => {
-  it('renders nothing while AI Assist is locked', () => {
+  it('renders nothing while Copilot is locked', () => {
     const { container } = render(
       <ReadinessAiPanel lens={buildLens()} writeFieldIds={WRITE_FIELD_IDS} onProposalWritten={vi.fn()} />,
     );

@@ -784,14 +784,14 @@ describe('ArtView', () => {
     expect(screen.getByLabelText(/sme \/ point of contact \(po\)/i)).toBeInTheDocument();
   });
 
-  it('does not show AI suggestions on the monthly report until AI Assist is unlocked', () => {
+  it('does not show AI suggestions on the monthly report until Copilot is unlocked', () => {
     mockState.activeTab = 'monthly';
     setAiAssistUnlocked(false);
     renderArtView();
     expect(screen.queryByRole('button', { name: /AI suggestions/i })).not.toBeInTheDocument();
   });
 
-  it('splits a pasted Copilot reply into one form per pillar (AI Assist unlocked)', () => {
+  it('splits a pasted Copilot reply into one form per pillar (Copilot unlocked)', () => {
     mockState.activeTab = 'monthly';
     setAiAssistUnlocked(true);
     renderArtView();

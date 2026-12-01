@@ -326,7 +326,7 @@ export function ExistingChgRiskCheck({
     // Every reply in this round is kept, so a follow-up's answers for the rows left blank add to the first (GH #499).
     let roundReplies = '';
     setPromptSession({
-      instructions: 'Copy this prompt into AI Assist to check the change AND every CTASK against the Release Manager\'s '
+      instructions: 'Copy this prompt into Copilot to check the change AND every CTASK against the Release Manager\'s '
         + 'rules, then paste the reply below — one review covers them all.',
       promptText: buildChgRiskCheckPrompt(withTaskLines(promptContext, checkedTasks, jiraStories, attachmentFileNames), fieldValues, checkPart),
       applyButtonLabel: 'Use this review',
@@ -361,7 +361,7 @@ export function ExistingChgRiskCheck({
     }
     const askedNumbers = backoutGaps.map((gap) => readCtaskFindingTarget(gap.field)?.ctaskNumber ?? '');
     setPromptSession({
-      instructions: 'Copy this prompt into AI Assist. Answer any questions it asks in its chat, then paste only its final '
+      instructions: 'Copy this prompt into Copilot. Answer any questions it asks in its chat, then paste only its final '
         + 'reply (the fields) below — change fields go into this form, CTASK backout plans are written on Check again.',
       promptText: buildChgGapFixPrompt(withTaskLines(promptContext, ctasks, jiraStories, attachmentFileNames), fieldValues, changeGaps,
         backoutGaps.length > 0 ? buildCtaskFixPart(ctasks, backoutGaps) : undefined),
@@ -433,13 +433,13 @@ export function ExistingChgRiskCheck({
     if (changeGaps.length === 0 && backoutGaps.length === 0) {
       setReviewText(baseReview);
       setIsReviewOutOfDate(false);
-      setStatusMessage('Re-checked the CTASK rules — nothing is left for AI Assist to judge.');
+      setStatusMessage('Re-checked the CTASK rules — nothing is left for Copilot to judge.');
       return;
     }
     const askedItems = [...changeGaps, ...backoutGaps].map((finding) => finding.field);
     let roundReplies = '';
     setPromptSession({
-      instructions: 'Copy this prompt into AI Assist to re-check just the open gaps, then paste the reply below.',
+      instructions: 'Copy this prompt into Copilot to re-check just the open gaps, then paste the reply below.',
       promptText: buildGapRecheckPrompt(withTaskLines(promptContext, freshTasks, jiraStories, attachmentFileNames), fieldValues, changeGaps,
         backoutGaps.length > 0 ? buildCtaskRecheckPart(freshTasks, backoutGaps) : undefined),
       applyButtonLabel: 'Use this re-check',
@@ -488,7 +488,7 @@ export function ExistingChgRiskCheck({
           ) : null}
           {isUnlocked ? (
             <button className={styles.aiAssistButton} disabled={isWriting} onClick={() => { void handleOpenRiskCheck(); }} type="button">
-              Risk check CHG + CTASKs with AI Assist
+              Risk check CHG + CTASKs with Copilot
             </button>
           ) : null}
           <button className={styles.secondaryButton} disabled={isWriting} onClick={() => void reloadCtasks()} type="button">

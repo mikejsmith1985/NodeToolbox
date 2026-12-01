@@ -124,8 +124,8 @@ export default function TaskTimelineSection({ crg }: { crg: CrgHook }) {
   }
 
   return (
-    <section className={styles.card} aria-label="Time the tasks with AI">
-      <h3 className={styles.cardTitle}>⏱️ Time the tasks with AI</h3>
+    <section className={styles.card} aria-label="Time the tasks with Copilot">
+      <h3 className={styles.cardTitle}>⏱️ Time the tasks with Copilot</h3>
       <p className={styles.hint}>
         Every task needs how long it takes to do, to check, and to back out. The AI works it out from the tasks, the Jira
         work and what you have told us, and says which tasks run at the same time, which are only on stand-by, and which

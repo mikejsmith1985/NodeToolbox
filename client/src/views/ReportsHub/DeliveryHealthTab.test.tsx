@@ -241,7 +241,7 @@ describe('DeliveryHealthTab constraint and plan', () => {
     expect(await screen.findByLabelText('Explain this, and propose a plan prompt')).toBeInTheDocument();
   });
 
-  it('renders nothing of the plan round trip while AI Assist is locked', async () => {
+  it('renders nothing of the plan round trip while Copilot is locked', async () => {
     setAiAssistUnlocked(false);
     mockJiraGet.mockResolvedValue({ issues: [stuckInTesting('SL-1')] });
 

@@ -68,7 +68,7 @@ describe('WorkReallocationPanel', () => {
     act(() => setAiAssistUnlocked(false));
   });
 
-  it('renders nothing when AI Assist is locked (manual parity)', () => {
+  it('renders nothing when Copilot is locked (manual parity)', () => {
     act(() => setAiAssistUnlocked(false));
     const { container } = renderPanel();
     expect(container).toBeEmptyDOMElement();

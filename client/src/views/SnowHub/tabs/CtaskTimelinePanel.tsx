@@ -121,7 +121,7 @@ export function CtaskTimelinePanel({ changeSysId, changeWindow }: CtaskTimelineP
     // Every usable reply in this round is kept, so a follow-up's answer for the tasks left out adds to the first (GH #499).
     let roundReplies = '';
     setPromptSession({
-      instructions: 'Copy this prompt into AI Assist to plan the order of operations, then paste its reply below — '
+      instructions: 'Copy this prompt into Copilot to plan the order of operations, then paste its reply below — '
         + 'Toolbox dates each CTASK back to back from the change\'s planned start.',
       promptText: buildCtaskTimelinePrompt(loadedTasks, changeWindow),
       applyButtonLabel: 'Use this timeline',
@@ -167,11 +167,11 @@ export function CtaskTimelinePanel({ changeSysId, changeWindow }: CtaskTimelineP
         → Review Business Checkout, back to back from the change&apos;s planned start.
       </p>
       {!hasWindow ? <p className={styles.errorText}>Set the change&apos;s planned start and end first — the timeline is dated within them.</p> : null}
-      {hasWindow && !isUnlocked ? <p className={styles.panelHint}>Unlock AI Assist to plan the timeline.</p> : null}
+      {hasWindow && !isUnlocked ? <p className={styles.panelHint}>Unlock Copilot to plan the timeline.</p> : null}
       {hasWindow && isUnlocked ? (
         <div className={styles.buttonRow}>
           <button className={styles.aiAssistButton} onClick={() => void handleOpenPlanning()} type="button">
-            ✦ Plan the CTASK timeline with AI Assist
+            ✦ Plan the CTASK timeline with Copilot
           </button>
         </div>
       ) : null}

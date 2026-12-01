@@ -55,7 +55,7 @@ export const RISK_REPLY_SPEC: ReplyRecordSpec = {
   ],
 };
 
-const NO_PAYLOAD_MESSAGE = 'No JSON array found in the response. Paste the full AI Assist output.';
+const NO_PAYLOAD_MESSAGE = 'No JSON array found in the response. Paste the full Copilot output.';
 const INVALID_JSON_MESSAGE = 'Response contains invalid JSON. Check the pasted text.';
 const NOT_ARRAY_MESSAGE = 'Expected a JSON array at the top level.';
 const NO_VALID_UPDATES_MESSAGE = 'No valid risk updates found. Check that the issue keys match this PI.';
