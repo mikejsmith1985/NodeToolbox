@@ -149,7 +149,7 @@ describe('BacklogRemediationPanel', () => {
     localStorage.clear();
   });
 
-  it('renders the manual triage even while AI Assist is locked, hiding only the AI accelerator', () => {
+  it('renders the manual triage even while Copilot is locked, hiding only the AI accelerator', () => {
     setAiAssistUnlocked(false);
     renderPanel();
     // The triage workflow works without AI: scope, refresh, and the action table are all present.
@@ -161,7 +161,7 @@ describe('BacklogRemediationPanel', () => {
     expect(screen.queryByRole('button', { name: /ingest verdicts/i })).toBeNull();
   });
 
-  it('reveals the AI accelerator once AI Assist is unlocked, alongside the always-present triage', () => {
+  it('reveals the AI accelerator once Copilot is unlocked, alongside the always-present triage', () => {
     setAiAssistUnlocked(true);
     renderPanel();
     expect(screen.getByRole('button', { name: /refresh backlog/i })).toBeInTheDocument();

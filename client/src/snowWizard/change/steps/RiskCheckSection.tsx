@@ -108,7 +108,7 @@ export default function RiskCheckSection({ crg, session }: Pick<ChangeStepProps,
   if (!target) {
     return (
       <section className={styles.card} aria-labelledby="risk-check-heading">
-        <h3 id="risk-check-heading" className={styles.cardTitle}>🛡️ AI Risk Check — on the real ticket</h3>
+        <h3 id="risk-check-heading" className={styles.cardTitle}>🛡️ Copilot Risk Check — on the real ticket</h3>
         <p className={styles.hint}>The Risk Check runs on the real ticket, once your change is in ServiceNow.</p>
       </section>
     );
@@ -120,7 +120,7 @@ export default function RiskCheckSection({ crg, session }: Pick<ChangeStepProps,
   };
   return (
     <section className={styles.card} aria-labelledby="risk-check-heading">
-      <h3 id="risk-check-heading" className={styles.cardTitle}>🛡️ AI Risk Check — on the real ticket</h3>
+      <h3 id="risk-check-heading" className={styles.cardTitle}>🛡️ Copilot Risk Check — on the real ticket</h3>
       <p className={styles.hint}>The same Risk Check as Toolbox: it reads the change and every CTASK from ServiceNow. Fixes to the change&apos;s writing land here and are saved on the last step; backout plans for tasks are written straight to ServiceNow when you press their button.</p>
       {targets.length > 1 ? (
         <div className={styles.fieldGroup}>

@@ -2311,23 +2311,23 @@ describe('PiReviewTab', () => {
 // The panel is an authoring tool behind a hidden capability, so it has two independent gates: the
 // shared AI Assist unlock, and the tab's own edit mode. Neither alone is enough.
 
-describe('PiReviewTab — AI Assistance mount', () => {
+describe('PiReviewTab — Copilotance mount', () => {
   beforeEach(() => {
     window.sessionStorage.clear();
     act(() => setAiAssistUnlocked(false)); // reset the shared unlock singleton between tests
   });
 
-  it('does not offer AI Assistance while AI Assist is locked, even in edit mode (FR-007)', async () => {
+  it('does not offer Copilotance while Copilot is locked, even in edit mode (FR-007)', async () => {
     mockFetchConfluencePageByReference.mockResolvedValue(ALPHA_PAGE);
 
     renderPiReviewTab([DEFAULT_TEAMS[0]]);
     const alphaSection = await screen.findByRole('region', { name: /alpha team pi review/i });
     enterEditMode(alphaSection);
 
-    expect(within(alphaSection).queryByText(/⚡ AI Assistance/i)).not.toBeInTheDocument();
+    expect(within(alphaSection).queryByText(/⚡ Copilotance/i)).not.toBeInTheDocument();
   });
 
-  it('does not offer AI Assistance in view mode, even when unlocked (FR-008)', async () => {
+  it('does not offer Copilotance in view mode, even when unlocked (FR-008)', async () => {
     mockFetchConfluencePageByReference.mockResolvedValue(ALPHA_PAGE);
     act(() => setAiAssistUnlocked(true));
 
@@ -2335,10 +2335,10 @@ describe('PiReviewTab — AI Assistance mount', () => {
     const alphaSection = await screen.findByRole('region', { name: /alpha team pi review/i });
 
     expect(within(alphaSection).getByText(/view mode is on/i)).toBeInTheDocument();
-    expect(within(alphaSection).queryByText(/⚡ AI Assistance/i)).not.toBeInTheDocument();
+    expect(within(alphaSection).queryByText(/⚡ Copilotance/i)).not.toBeInTheDocument();
   });
 
-  it('offers AI Assistance when unlocked and in edit mode', async () => {
+  it('offers Copilotance when unlocked and in edit mode', async () => {
     mockFetchConfluencePageByReference.mockResolvedValue(ALPHA_PAGE_WITH_FEATURE_KEY);
     act(() => setAiAssistUnlocked(true));
 
@@ -2346,7 +2346,7 @@ describe('PiReviewTab — AI Assistance mount', () => {
     const alphaSection = await screen.findByRole('region', { name: /alpha team pi review/i });
     enterEditMode(alphaSection);
 
-    expect(await within(alphaSection).findByText(/⚡ AI Assistance/i)).toBeInTheDocument();
+    expect(await within(alphaSection).findByText(/⚡ Copilotance/i)).toBeInTheDocument();
   });
 });
 

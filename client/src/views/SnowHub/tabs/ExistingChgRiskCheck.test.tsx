@@ -239,7 +239,7 @@ describe('ExistingChgRiskCheck — questions for the owner', () => {
     await waitFor(() => expect(fetchReviewedCtasks).toHaveBeenCalled());
     await pasteReply(/Risk check CHG \+ CTASKs/, 'PASS | Short Description — Clear.\nINFO | Support Coverage — Who is on call?\nVERDICT: NOT READY — 0 gap(s).', /Use this review/);
 
-    expect(screen.getByRole('button', { name: /Fix with AI Assist — it will ask you 1 question/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Fix with Copilot — it will ask you 1 question/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Check again/ }));
 
     expect(await screen.findByDisplayValue(/re-checking specific gaps[\s\S]*Support Coverage/)).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe('ExistingChgRiskCheck — questions for the owner', () => {
     await waitFor(() => expect(fetchReviewedCtasks).toHaveBeenCalled());
     await pasteReply(/Risk check CHG \+ CTASKs/, 'INFO | Support Coverage — Who is on call?\nVERDICT: NOT READY — no text gaps; 1 fact needed from you.', /Use this review/);
 
-    fireEvent.click(screen.getByRole('button', { name: /Fix with AI Assist — it will ask you 1 question/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Fix with Copilot — it will ask you 1 question/ }));
 
     expect(screen.getByDisplayValue(/Questions to settle with me first:\s+- Support Coverage — Who is on call\?/)).toBeInTheDocument();
   });
@@ -321,7 +321,7 @@ describe('ExistingChgRiskCheck — a pasted question is not a reply (GH #415)', 
     });
     fireEvent.click(screen.getByRole('button', { name: /Apply/ }));
 
-    expect(await screen.findByText(/That is the assistant's question — answer it in the AI chat/)).toBeInTheDocument();
+    expect(await screen.findByText(/That is the assistant's question — answer it in the Copilot chat/)).toBeInTheDocument();
   });
 });
 

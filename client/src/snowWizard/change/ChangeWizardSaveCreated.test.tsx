@@ -179,7 +179,7 @@ function openCreatedJob() {
 
 /** AI Assist writes the plans, then the changes already exist, the Risk Check runs on the real ticket, and Save. */
 async function writeCheckAndSave() {
-  await expectStep('AI Assist: let AI write it');
+  await expectStep('Copilot writes it');
   expect(screen.getByText(/CHG0052017 and CHG0052018 are in ServiceNow but not finished/)).toBeTruthy();
   // The prompt may come as one message or, past AI Mode's size, in parts — read it whole either way.
   const promptFields = [screen.queryByLabelText(/Copy this and paste it/), ...screen.queryAllByLabelText(/^Part \d+ of \d+$/)];
@@ -200,7 +200,7 @@ async function writeCheckAndSave() {
 
   await expectStep('Risk check & final checks');
   await screen.findByRole('list', { name: 'Checks' });
-  expect(screen.getByRole('heading', { name: '🛡️ AI Risk Check — on the real ticket' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
   if (readNextButton().disabled) fireEvent.click(within(screen.getByText(/I understand these are not all done/).closest('label') as HTMLElement).getByRole('checkbox'));
   await pressNext();
   await expectStep('Production paperwork');

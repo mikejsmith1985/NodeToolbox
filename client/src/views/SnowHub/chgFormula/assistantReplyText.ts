@@ -26,7 +26,7 @@ export const CONVERSATIONAL_REPLY_INSTRUCTION =
 
 /** What to tell the owner when the pasted text is the assistant's question rather than its final reply. */
 export const PASTED_QUESTION_MESSAGE =
-  'That is the assistant\'s question — answer it in the AI chat, then paste its final reply (the fields) here.';
+  'That is the assistant\'s question — answer it in the Copilot chat, then paste its final reply (the fields) here.';
 
 // A reply's field marker at a line start, e.g. "BACKOUT_PLAN:" or "CTASK0012345_BACKOUT_PLAN:".
 const FIELD_MARKER_LINE_PATTERN = /^\s*[A-Z][A-Z0-9_]+:/m;

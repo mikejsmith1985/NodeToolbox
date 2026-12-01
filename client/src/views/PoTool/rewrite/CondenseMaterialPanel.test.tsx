@@ -165,7 +165,7 @@ describe('CondenseMaterialPanel', () => {
     expect(screen.getByText(/1 conflict\(s\) found/)).toBeInTheDocument();
   });
 
-  it('renders nothing of the AI round trip when AI Assist is locked', () => {
+  it('renders nothing of the AI round trip when Copilot is locked', () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: false });
     renderPanel({
       extracts: {

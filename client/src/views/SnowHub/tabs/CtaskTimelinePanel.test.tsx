@@ -38,7 +38,7 @@ function localTimeFor(formDateTimeUtc: string): string {
 
 /** Opens the planning round (which reads the tasks), pastes a timeline and uses it. */
 async function pasteTimeline(replyText: string) {
-  fireEvent.click(screen.getByRole('button', { name: /Plan the CTASK timeline with AI Assist/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Plan the CTASK timeline with Copilot/ }));
   fireEvent.change(await screen.findByLabelText(/Paste Copilot/), { target: { value: replyText } });
   fireEvent.click(screen.getByRole('button', { name: 'Use this timeline' }));
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -79,7 +79,7 @@ describe('CtaskTimelinePanel', () => {
 
   it('offers a follow-up for the tasks left out, and adds its answer to the first reply (GH #499)', async () => {
     render(<CtaskTimelinePanel changeSysId="chg-1" changeWindow={WINDOW} />);
-    fireEvent.click(screen.getByRole('button', { name: /Plan the CTASK timeline with AI Assist/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Plan the CTASK timeline with Copilot/ }));
     const replyBox = await screen.findByLabelText(/Paste Copilot/);
 
     // An answer engine's schedule: start times and its own numbers, so nothing is readable.

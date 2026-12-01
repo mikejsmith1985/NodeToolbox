@@ -45,7 +45,7 @@ function renderPanel(findings: HygieneFinding[] = [finding('TBX-1', ['missing-sp
 
 /** Ingests a reply through the shell's paste box so proposals appear for review. */
 function ingestReply(replyText: string) {
-  fireEvent.change(screen.getByLabelText('AI Assist hygiene fixes reply'), { target: { value: replyText } })
+  fireEvent.change(screen.getByLabelText('Copilot hygiene fixes reply'), { target: { value: replyText } })
   fireEvent.click(screen.getByRole('button', { name: /review proposals/i }))
 }
 
@@ -62,7 +62,7 @@ describe('HygieneAiPanel', () => {
     renderPanel([finding('TBX-1', ['no-assignee'])])
 
     expect(screen.getByText(/No AI-fixable flags/i)).toBeInTheDocument()
-    expect(screen.queryByText(/AI Assist hygiene fixes/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Copilot hygiene fixes/i)).not.toBeInTheDocument()
   })
 
   it('discloses that accepting writes to Jira before any Accept exists', () => {
@@ -74,7 +74,7 @@ describe('HygieneAiPanel', () => {
   it('offers no automated exchange button — copy/paste is the only path', () => {
     renderPanel()
 
-    expect(screen.queryByRole('button', { name: /run via ai assist/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /run via (ai assist|copilot)/i })).not.toBeInTheDocument()
   })
 
   it('lists ingested proposals with value and rationale, writing nothing yet', () => {
@@ -140,7 +140,7 @@ describe('HygieneAiPanel', () => {
     renderPanel()
     ingestReply('this is not json')
 
-    expect(screen.getByText(/AI Assist hygiene fixes/i)).toBeInTheDocument()
+    expect(screen.getByText(/Copilot hygiene fixes/i)).toBeInTheDocument()
     expect(screen.getByRole('alert')).toBeInTheDocument()
   })
 })
@@ -156,7 +156,7 @@ describe('HygieneAiPanel — the prompt has to fit the agent box', () => {
       />,
     )
 
-    const promptBox = screen.getByLabelText('AI Assist hygiene fixes prompt') as HTMLTextAreaElement
+    const promptBox = screen.getByLabelText('Copilot hygiene fixes prompt') as HTMLTextAreaElement
     expect(promptBox.value).toContain('missing-sp')
     expect(promptBox.value).not.toContain('no-ac')
   })

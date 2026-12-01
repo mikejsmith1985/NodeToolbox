@@ -77,7 +77,7 @@ function buildFixActions(
     };
   }
   if (handlers.isAiAssistUnlocked && isOpen(results, 'justification')) {
-    fixActions.justification = { label: '✦ Fix the justification with AI Assist', onFix: handlers.openJustificationFix, isDisabled: handlers.isBusy };
+    fixActions.justification = { label: '✦ Fix the justification with Copilot', onFix: handlers.openJustificationFix, isDisabled: handlers.isBusy };
   }
   return fixActions;
 }
@@ -148,7 +148,7 @@ export function ExistingChgRcpCheck({
   const openJustificationFix = () => {
     if (facts === null) return;
     setPromptSession({
-      instructions: 'Copy this prompt into AI Assist to rewrite the justification for the RCP, then paste the reply below — '
+      instructions: 'Copy this prompt into Copilot to rewrite the justification for the RCP, then paste the reply below — '
         + 'it is saved to the change and re-checked.',
       promptText: buildRcpJustificationPrompt(facts),
       applyButtonLabel: 'Save this justification',

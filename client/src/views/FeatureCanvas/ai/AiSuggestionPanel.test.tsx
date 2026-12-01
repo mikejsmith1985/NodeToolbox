@@ -40,8 +40,8 @@ describe('AiSuggestionPanel', () => {
     act(() => setAiAssistUnlocked(false));
   });
 
-  it('renders nothing when AI Assist is locked (manual parity)', () => {
-    act(() => setAiAssistUnlocked(false)); // AI Assist is on by default now — lock it for the locked case.
+  it('renders nothing when Copilot is locked (manual parity)', () => {
+    act(() => setAiAssistUnlocked(false)); // Copilot is on by default now — lock it for the locked case.
     const { container } = render(<AiSuggestionPanel canvasNodes={NODES} controller={buildController()} wip={WIP} piName="PI 26.3 (05/21/26 - 07/29/26)" onClose={vi.fn()} />);
     expect(container).toBeEmptyDOMElement();
   });

@@ -196,7 +196,7 @@ export function EpicDatePlanPanel({ rows, jiraIssueMap, piName, piWindow, capaci
       </div>
       <ReportAiPanel
         error={aiError}
-        hint="AI Assist proposes only the order and how many Epics run at once — Toolbox calculates every date."
+        hint="Copilot proposes only the order and how many Epics run at once — Toolbox calculates every date."
         ingestLabel="Use this order"
         onIngest={handleIngestOrder}
         prompt={buildEpicOrderPrompt(orderedEpics, {

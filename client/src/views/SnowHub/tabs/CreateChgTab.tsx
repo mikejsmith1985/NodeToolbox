@@ -1417,17 +1417,17 @@ function ChangeDetailsStep({
     <section className={styles.section}>
       <StepHeading currentStep={headingStep ?? state.currentStep} />
 
-      {/* Draft with AI Assist — optional accelerator, gated by Ctrl+Alt+Z passphrase (SC-007).
+      {/* Draft with Copilot — optional accelerator, gated by Ctrl+Alt+Z passphrase (SC-007).
           Opens the shared paste-back prompt modal; no automated exchange is dispatched. */}
       {isAiAssistUnlocked ? (
         <div className={styles.aiAssistRow}>
           <button
             className={styles.aiAssistButton}
             onClick={onDraftWithAiAssist}
-            title="Draft Short Description and Description from your selected Jira issues using AI Assist"
+            title="Draft Short Description and Description from your selected Jira issues using Copilot"
             type="button"
           >
-            <AiAssistIcon /> Draft with AI Assist
+            <AiAssistIcon /> Draft with Copilot
           </button>
         </div>
       ) : null}
@@ -1749,7 +1749,7 @@ function PlanningStep({
           <button
             className={styles.aiAssistButton}
             onClick={onEnhanceWithAiAssist}
-            title="Generate a hidden prompt to enhance content with AI Assist"
+            title="Generate a hidden prompt to enhance content with Copilot"
             type="button"
           >
             <AiAssistIcon /> Enhance with prompt
@@ -2390,17 +2390,17 @@ function ResultsStep({ state, actions, ctaskTemplates, environmentValueByKey, is
         <span className={styles.fieldLabel}>{CONSOLIDATED_RESULT_LABEL}</span>
         <textarea className={styles.textArea} readOnly value={hasGeneratedContent ? consolidatedResult : DEFAULT_RESULT_MESSAGE} />
       </label>
-      {/* Risk check with AI Assist — optional pre-submission review, gated by Ctrl+Alt+Z (SC-007).
+      {/* Risk check with Copilot — optional pre-submission review, gated by Ctrl+Alt+Z (SC-007).
           Opens the shared paste-back prompt modal; the pasted review is displayed here. */}
       {isAiAssistUnlocked ? (
         <div className={styles.aiAssistRow}>
           <button
             className={styles.aiAssistButton}
             onClick={onOpenRiskCheckPrompt}
-            title="Have AI Assist review the CHG payload and flag gaps before submission"
+            title="Have Copilot review the CHG payload and flag gaps before submission"
             type="button"
           >
-            <AiAssistIcon /> Risk check with AI Assist
+            <AiAssistIcon /> Risk check with Copilot
           </button>
           {riskCheckReviewText !== null ? (
             <RiskCheckReviewPanel
@@ -2770,7 +2770,7 @@ export default function CrgTab({ mode = 'wizard', targetChangeNumber }: CrgTabPr
 
     setAiAssistPromptSession({
       instructions:
-        'Copy this prompt and paste it into AI Assist to generate all seven CHG fields — details and the '
+        'Copy this prompt and paste it into Copilot to generate all seven CHG fields — details and the '
         + 'Implementation, Test and Backout plans — then paste the reply below to fill them automatically.',
       promptText: buildPrompt(selectedIssues, readChgTextFields(state), buildChgPromptContextFromState(state, choiceOptions)),
       applyButtonLabel: APPLY_FIELDS_BUTTON_LABEL,
@@ -2811,7 +2811,7 @@ export default function CrgTab({ mode = 'wizard', targetChangeNumber }: CrgTabPr
 
     setAiAssistPromptSession({
       instructions:
-        'Copy this prompt and paste it into AI Assist to draft the Short Description and Description, then paste the reply below to fill the two fields automatically.',
+        'Copy this prompt and paste it into Copilot to draft the Short Description and Description, then paste the reply below to fill the two fields automatically.',
       promptText: draftPrompt,
       applyButtonLabel: APPLY_FIELDS_BUTTON_LABEL,
       applyReply: buildDraftingReplyHandler(DRAFT_PROMPT_FIELD_KEYS),
@@ -2829,7 +2829,7 @@ export default function CrgTab({ mode = 'wizard', targetChangeNumber }: CrgTabPr
 
     setAiAssistPromptSession({
       instructions:
-        'Copy this prompt and paste it into AI Assist to check the CHG against the Release Manager\'s Formula '
+        'Copy this prompt and paste it into Copilot to check the CHG against the Release Manager\'s Formula '
         + 'Card, then paste the reply below — the review is shown on the Results step.',
       promptText: riskPrompt,
       applyButtonLabel: 'Use this review',
@@ -2873,7 +2873,7 @@ export default function CrgTab({ mode = 'wizard', targetChangeNumber }: CrgTabPr
 
     setAiAssistPromptSession({
       instructions:
-        'Copy this prompt and paste it into AI Assist. Answer any questions it asks in its chat, then paste only its '
+        'Copy this prompt and paste it into Copilot. Answer any questions it asks in its chat, then paste only its '
         + 'final reply (the fields) below — the fixes are written into the fields automatically.',
       promptText: buildChgGapFixPrompt(buildRiskCheckContextFromState(state, choiceOptions), readChgTextFields(state), gapFindings),
       applyButtonLabel: APPLY_FIXES_BUTTON_LABEL,
@@ -2910,7 +2910,7 @@ export default function CrgTab({ mode = 'wizard', targetChangeNumber }: CrgTabPr
 
     setAiAssistPromptSession({
       instructions:
-        'Copy this prompt and paste it into AI Assist to re-check just the open gaps, then paste the reply below — '
+        'Copy this prompt and paste it into Copilot to re-check just the open gaps, then paste the reply below — '
         + 'the answers are folded into the review.',
       promptText: buildGapRecheckPrompt(buildRiskCheckContextFromState(state, choiceOptions), readChgTextFields(state), openFindings),
       applyButtonLabel: USE_RECHECK_BUTTON_LABEL,

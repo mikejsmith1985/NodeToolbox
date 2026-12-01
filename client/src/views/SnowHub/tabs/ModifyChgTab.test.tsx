@@ -1084,7 +1084,7 @@ describe('ModifyChgTab - the risk check is given the record\'s own answers (GH #
     await user.click(screen.getByRole('button', { name: /5\. Review & Save/i }));
     await user.click(screen.getByRole('button', { name: /Risk check this change and its CTASKs/i }));
 
-    await user.click(await screen.findByRole('button', { name: /Risk check CHG \+ CTASKs with AI Assist/ }));
+    await user.click(await screen.findByRole('button', { name: /Risk check CHG \+ CTASKs with Copilot/ }));
 
     const promptText = (document.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(promptText).toContain('Impact: 1-High - Change with significant (10% or > 250 users or > 25 customers) impact');

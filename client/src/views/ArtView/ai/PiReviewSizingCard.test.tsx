@@ -30,7 +30,7 @@ describe('PiReviewSizingCard', () => {
     expect(guidanceLink).toHaveAttribute('target', '_blank')
   })
 
-  it('renders while AI Assist is LOCKED — it serves manual sizing (FR-035)', () => {
+  it('renders while Copilot is LOCKED — it serves manual sizing (FR-035)', () => {
     act(() => setAiAssistUnlocked(false))
 
     render(<PiReviewSizingCard />)
@@ -40,7 +40,7 @@ describe('PiReviewSizingCard', () => {
     expect(screen.getByText('XXL')).toBeInTheDocument()
   })
 
-  it('still renders when AI Assist is unlocked', () => {
+  it('still renders when Copilot is unlocked', () => {
     act(() => setAiAssistUnlocked(true))
 
     render(<PiReviewSizingCard />)

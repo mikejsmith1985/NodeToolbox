@@ -263,7 +263,7 @@ describe('what holds the tasks step', () => {
     const untimed = buildCard('c9', 'Notify', { durationEstimates: { implementationMinutes: '10', validationMinutes: '', backoutMinutes: '5' } });
     expect(isTaskTimed(untimed)).toBe(false);
     expect(describeTaskTiming(untimed)).toBe('');
-    expect(listUntimedTaskProblems(buildDraft([DEPLOY, untimed]))).toEqual(['Notify has no timing yet. Use “Time the tasks with AI” below.']);
+    expect(listUntimedTaskProblems(buildDraft([DEPLOY, untimed]))).toEqual(['Notify has no timing yet. Use “Time the tasks with Copilot” below.']);
     expect(listUntimedTaskProblems(buildDraft([DEPLOY]))).toEqual([]);
   });
 });

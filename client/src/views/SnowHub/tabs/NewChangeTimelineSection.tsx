@@ -53,7 +53,7 @@ export function NewChangeTimelineSection({ state, isAiAssistUnlocked, onSetPlan 
     // Every usable reply in this round is kept, so a follow-up's answer for the tasks left out adds to the first (GH #499).
     let roundReplies = '';
     setPromptSession({
-      instructions: 'Copy this prompt into AI Assist to plan the order of operations, then paste its reply below — each '
+      instructions: 'Copy this prompt into Copilot to plan the order of operations, then paste its reply below — each '
         + 'new change\'s CTASKs are dated from it, back to back from that change\'s planned start.',
       promptText: buildCtaskTimelinePrompt(plannedTasks, readPlanningWindow(state)),
       applyButtonLabel: 'Use this timeline',
@@ -86,7 +86,7 @@ export function NewChangeTimelineSection({ state, isAiAssistUnlocked, onSetPlan 
       ) : null}
       <div className={styles.buttonRow}>
         <button className={styles.aiAssistButton} onClick={handleOpenPlanning} type="button">
-          ✦ Plan the CTASK timeline with AI Assist
+          ✦ Plan the CTASK timeline with Copilot
         </button>
       </div>
       {promptSession ? (

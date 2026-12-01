@@ -111,7 +111,7 @@ beforeEach(() => {
 // ── Gating (FR-007, FR-009) ──
 
 describe('PiReviewAiPanel — gating', () => {
-  it('renders nothing while AI Assist is locked', () => {
+  it('renders nothing while Copilot is locked', () => {
     const { container } = render(
       <PiReviewAiPanel
         columnAvailability={BOTH_COLUMNS}
@@ -129,7 +129,7 @@ describe('PiReviewAiPanel — gating', () => {
     renderPanel([])
 
     expect(await screen.findByText(/no features on this page/i)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /run via ai assist/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /run via (ai assist|copilot)/i })).not.toBeInTheDocument()
     expect(mockFetchContexts).not.toHaveBeenCalled()
   })
 })
@@ -154,7 +154,7 @@ describe('PiReviewAiPanel — before anything is sent', () => {
     renderPanel()
     await waitForPrompt()
 
-    expect(screen.queryByRole('button', { name: /run via ai assist/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /run via (ai assist|copilot)/i })).not.toBeInTheDocument()
   })
 
   it('discloses that an accepted estimate can update Jira BEFORE any Accept exists (FR-030)', async () => {

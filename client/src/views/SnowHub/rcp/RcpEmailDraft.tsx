@@ -47,7 +47,7 @@ interface RcpDraft {
 }
 
 const EMAIL_ROWS = 18;
-const QUESTION_PASTED_MESSAGE = 'That is AI Assist\'s question — answer it in the AI chat, then paste its finished window and email here.';
+const QUESTION_PASTED_MESSAGE = 'That is Copilot\'s question — answer it in the Copilot chat, then paste its finished window and email here.';
 const NO_CHANGE_YET_HINT = 'The Change Record PDF can be downloaded from Modify CHG once the change is created.';
 
 /** The pasted reply handled the same way for the first draft and every follow-up. */
@@ -63,7 +63,7 @@ function readPastedDraft(replyText: string, onDraft: (draft: RcpDraft) => void):
   const gapCount = findRcpDraftGaps(draft.emailText, draft.windowText).length;
   return gapCount === 0
     ? { statusMessage: 'Window and email captured with no gaps — close this to check the window, then copy the email.', wasApplied: true }
-    : { statusMessage: `Captured, but ${gapCount} gap${gapCount === 1 ? '' : 's'} remain — close this and ask AI Assist to finish it.`, wasApplied: true };
+    : { statusMessage: `Captured, but ${gapCount} gap${gapCount === 1 ? '' : 's'} remain — close this and ask Copilot to finish it.`, wasApplied: true };
 }
 
 /** The confirmed window, and — when the change holds a different one — the button that updates the change. */
@@ -123,12 +123,12 @@ function DraftedEmail({ draft, emailContext, onApplyWindow, changeRecordPdfUrl, 
       {confirmedWindow !== null ? <WindowConfirmation confirmedWindow={confirmedWindow} emailContext={emailContext} onApplyWindow={onApplyWindow} /> : null}
       {gaps.length === 0 ? null : (
         <p className={styles.errorText} role="status">
-          {`⚠️ Not ready — still shows ${gaps.map((gap) => gap.placeholderText).join(', ')}. AI Assist will work these out or ask you.`}
+          {`⚠️ Not ready — still shows ${gaps.map((gap) => gap.placeholderText).join(', ')}. Copilot will work these out or ask you.`}
         </p>
       )}
       {isReady ? <p className={styles.successText}>✅ Ready — read it once, download the Change Record PDF, attach it, then copy the email.</p> : null}
       <div className={styles.buttonRow}>
-        {gaps.length === 0 ? null : <button className={styles.aiAssistButton} onClick={onAskToFinish} type="button">✉️ Ask AI Assist to finish it</button>}
+        {gaps.length === 0 ? null : <button className={styles.aiAssistButton} onClick={onAskToFinish} type="button">✉️ Ask Copilot to finish it</button>}
         {isReady && changeRecordPdfUrl ? (
           <a className={styles.secondaryButton} href={changeRecordPdfUrl} rel="noreferrer" target="_blank">📄 Download the Change Record PDF</a>
         ) : null}
@@ -163,7 +163,7 @@ export function RcpEmailDraft({ emailContext, loadFullEmailContext, onApplyWindo
     const fullContext = loadFullEmailContext ? await loadFullEmailContext().catch(() => emailContext) : emailContext;
     setIsReading(false);
     openPrompt(
-      'Copy this into AI Assist. It confirms the window with you, works out the rest of the email from everything known about the change, and asks you in its chat only what it cannot work out — then paste its finished reply below.',
+      'Copy this into Copilot. It confirms the window with you, works out the rest of the email from everything known about the change, and asks you in its chat only what it cannot work out — then paste its finished reply below.',
       buildRcpApprovalEmailPrompt({ ...readRcpSenderDetails(), ...fullContext }, readRcpProcessOwnerName()),
     );
   };
@@ -171,7 +171,7 @@ export function RcpEmailDraft({ emailContext, loadFullEmailContext, onApplyWindo
   const handleAskToFinish = () => {
     if (draft === null) return;
     openPrompt(
-      'Copy this into the same AI Assist chat — it closes the remaining gaps — then paste the finished reply below.',
+      'Copy this into the same Copilot chat — it closes the remaining gaps — then paste the finished reply below.',
       buildRcpEmailGapPrompt(draft.emailText, draft.windowText, findRcpDraftGaps(draft.emailText, draft.windowText)),
     );
   };
@@ -180,7 +180,7 @@ export function RcpEmailDraft({ emailContext, loadFullEmailContext, onApplyWindo
     <>
       <div className={styles.buttonRow}>
         <button className={styles.aiAssistButton} disabled={isReading} onClick={() => void handleDraft()} type="button">
-          {isReading ? 'Reading the change…' : '✉️ Draft the Director approval email with AI Assist'}
+          {isReading ? 'Reading the change…' : '✉️ Draft the Director approval email with Copilot'}
         </button>
       </div>
       {draft !== null ? (

@@ -94,7 +94,7 @@ describe('RosterTab', () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: false });
   });
 
-  it('shows three role toggles per current-roster member, persists a toggle, and shows the set role as a chip while AI Assist is locked', () => {
+  it('shows three role toggles per current-roster member, persists a toggle, and shows the set role as a chip while Copilot is locked', () => {
     useStandupRosterStore.getState().replaceRosterMembers([
       { displayName: 'Alice Adams', assigneeQueryValue: 'Alice Adams', teamName: 'Transformers' },
     ]);

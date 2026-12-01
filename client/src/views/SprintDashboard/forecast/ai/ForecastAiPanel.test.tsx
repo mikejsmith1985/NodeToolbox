@@ -66,7 +66,7 @@ beforeEach(() => setUnlocked(true));
 afterEach(() => setUnlocked(false));
 
 describe('ForecastAiPanel', () => {
-  it('renders nothing at all when AI Assist is locked', () => {
+  it('renders nothing at all when Copilot is locked', () => {
     // Not a disabled control, not a hint — nothing. An affordance somebody cannot use is still an
     // affordance they have to reason about.
     setUnlocked(false);

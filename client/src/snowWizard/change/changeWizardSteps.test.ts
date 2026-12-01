@@ -9,6 +9,7 @@ import {
   listChangeWizardPhases,
   listChangeWizardStepIds,
   readPaperworkNeed,
+  readStepTitle,
   resolveResumeStep,
   type ChangeWizardProgress,
 } from './changeWizardSteps.ts';
@@ -33,7 +34,7 @@ function buildCompleteProgress(overrides: Partial<ChangeWizardProgress> = {}): C
 }
 
 describe('listChangeWizardStepIds', () => {
-  it('runs Toolbox order, guided: every pick, AI Assist, create in ServiceNow, then risk check and save', () => {
+  it('runs Toolbox order, guided: every pick, Copilot, create in ServiceNow, then risk check and save', () => {
     expect(listChangeWizardStepIds('create')).toEqual([
       'scope', 'details', 'planning', 'environments', 'tasks', 'aiDraft', 'createChanges', 'checks', 'paperwork', 'finish',
     ]);
@@ -44,7 +45,11 @@ describe('listChangeWizardStepIds', () => {
       const phases = listChangeWizardPhases(mode);
       expect(phases.flatMap((phase) => phase.stepIds).sort()).toEqual(listChangeWizardStepIds(mode).sort());
     }
-    expect(listChangeWizardPhases('create').map((phase) => phase.label)).toEqual(['① Pick', '② AI writes it', '③ Create in ServiceNow', '④ Risk check & save']);
+    expect(listChangeWizardPhases('create').map((phase) => phase.label)).toEqual(['① Pick', '② Copilot writes it', '③ Create in ServiceNow', '④ Risk check & save']);
+  });
+
+  it('names Copilot, the team\'s assistant, in the writing step instead of "Copilot"', () => {
+    expect(readStepTitle('aiDraft', 'create')).toBe('Copilot writes it');
   });
 
   it('holds "Create in ServiceNow" until every environment has its change', () => {

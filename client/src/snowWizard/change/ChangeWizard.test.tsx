@@ -92,9 +92,9 @@ describe('ChangeWizard — new change', () => {
     expect(document.body.textContent).not.toMatch(/by ServiceNow|ServiceNow adds/);
   });
 
-  it('runs AI Assist (Toolbox\u2019s prompt) for everyone, no unlock, before the change is created', async () => {
+  it('runs Copilot (Toolbox\u2019s prompt) for everyone, no unlock, before the change is created', async () => {
     openJobAt('aiDraft');
-    expect(screen.getByRole('heading', { name: 'Step 6 of 10 — AI Assist: let AI write it' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Step 6 of 10 — Copilot writes it' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Copy the prompt' })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/passphrase|unlock/i);
     fireEvent.click(readNextButton());
@@ -105,7 +105,7 @@ describe('ChangeWizard — new change', () => {
     openJobAt('checks', '[CONFIRM: who decides] Roll back');
     expect(screen.getByRole('heading', { name: 'Step 8 of 10 — Risk check & final checks' })).toBeTruthy();
     const checksList = await screen.findByRole('list', { name: 'Checks' });
-    expect(screen.getByRole('heading', { name: '🛡️ AI Risk Check — on the real ticket' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
     expect(within(checksList).getByText(/Backout Plan still has facts marked to confirm/)).toBeTruthy();
     expect(within(checksList).getAllByText('The Risk Check above rewrites this.').length).toBeGreaterThan(0);
     expect(readNextButton().disabled).toBe(true);
@@ -121,7 +121,7 @@ describe('ChangeWizard — new change', () => {
     expect(screen.queryByRole('button', { name: /Back to “/ })).toBeNull();
   });
 
-  it('creates the changes, their tasks and the evidence zip from its own step, after AI Assist', () => {
+  it('creates the changes, their tasks and the evidence zip from its own step, after Copilot', () => {
     openJobAt('createChanges');
     expect(screen.getByRole('heading', { name: 'Step 7 of 10 — Create in ServiceNow' })).toBeTruthy();
     expect(screen.getByText('REL change')).toBeTruthy();

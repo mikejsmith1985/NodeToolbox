@@ -221,7 +221,7 @@ export function CabPrepSection({ loadedChange, styles }: CabPrepSectionProps) {
         {promptText !== null ? (
           <div className={styles.fieldGroup}>
             <label className={styles.fieldLabel} htmlFor="cab-prep-prompt">
-              Copy this prompt into AI Assist
+              Copy this prompt into Copilot
             </label>
             {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
             <AiPromptParts promptText={promptText} />

@@ -29,7 +29,7 @@ describe('AiAssistUnlockGate', () => {
     render(<AiAssistUnlockGate />);
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true, altKey: true });
     fireEvent.change(screen.getByPlaceholderText('Enter passphrase'), { target: { value: CORRECT_PASSPHRASE } });
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock AI Assist' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock Copilot' }));
 
     await waitFor(() => expect(useAiAssistStore.getState().isAiAssistUnlocked).toBe(true));
     // The prompt closes on success.
@@ -40,7 +40,7 @@ describe('AiAssistUnlockGate', () => {
     render(<AiAssistUnlockGate />);
     fireEvent.keyDown(window, { key: 'z', ctrlKey: true, altKey: true });
     fireEvent.change(screen.getByPlaceholderText('Enter passphrase'), { target: { value: 'wrong' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Unlock AI Assist' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unlock Copilot' }));
 
     expect(await screen.findByText('Incorrect passphrase')).toBeInTheDocument();
     expect(useAiAssistStore.getState().isAiAssistUnlocked).toBe(false);

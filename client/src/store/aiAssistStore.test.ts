@@ -8,7 +8,7 @@ describe('aiAssistStore', () => {
     vi.resetModules(); // re-evaluate the module so init reads fresh sessionStorage
   });
 
-  it('starts with AI Assist on — there is no passphrase to enter', async () => {
+  it('starts with Copilot on — there is no passphrase to enter', async () => {
     const { useAiAssistStore } = await import('./aiAssistStore.ts');
     expect(useAiAssistStore.getState().isAiAssistUnlocked).toBe(true);
   });

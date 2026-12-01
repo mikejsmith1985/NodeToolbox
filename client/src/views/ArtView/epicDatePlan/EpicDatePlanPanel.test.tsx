@@ -93,7 +93,7 @@ describe('EpicDatePlanPanel', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('reorders the Epics from a pasted AI Assist order and shows why', () => {
+  it('reorders the Epics from a pasted Copilot order and shows why', () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: true });
     renderPanel();
     fireEvent.change(screen.getByLabelText('Epics worked at once'), { target: { value: '1' } });

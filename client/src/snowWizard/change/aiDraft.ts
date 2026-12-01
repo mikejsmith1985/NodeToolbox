@@ -32,7 +32,7 @@ export interface AiDraftReply {
   followUpPrompt: string;
 }
 
-const NOT_A_DRAFT_MESSAGE = 'That reply does not look like the AI draft — paste the follow-up below into the same Copilot chat, then paste its reply here.';
+const NOT_A_DRAFT_MESSAGE = 'That reply does not look like the Copilot draft — paste the follow-up below into the same Copilot chat, then paste its reply here.';
 const NOTHING_NEW_MESSAGE = 'The reply is in, but everything it suggested is already written the same way.';
 // Added when the reply left some of the seven texts out; the follow-up asks the same chat for only those.
 const TEXTS_LEFT_OUT_NOTE = ' Some texts were left out — paste the follow-up below into the same Copilot chat.';

@@ -35,7 +35,7 @@ describe('PoAiPanel — the gate (SC-005)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('appears once AI Assist is unlocked', () => {
+  it('appears once Copilot is unlocked', () => {
     setAiAssistUnlocked(true);
 
     renderPanel();

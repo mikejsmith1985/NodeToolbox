@@ -202,7 +202,7 @@ export function HygieneAiPanel({
       ingestLabel="Review proposals"
       onIngest={applyResponse}
       prompt={promptText}
-      title="AI Assist hygiene fixes"
+      title="Copilot hygiene fixes"
     >
       {statusMessage !== null && <p className={styles.aiStatusNote}>{statusMessage}</p>}
 

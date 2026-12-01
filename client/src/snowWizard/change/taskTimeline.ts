@@ -232,7 +232,7 @@ export function buildEnvironmentTimelines(draft: CrgDraftState): EnvironmentTime
 /** Each task with no timing yet, in plain words — these hold the tasks step, since a task must never go out unestimated. */
 export function listUntimedTaskProblems(draft: CrgDraftState): string[] {
   return draft.changeTasks
-    .map((card, cardIndex) => (isTaskTimed(card) ? '' : `${describeTaskCard(card, cardIndex)} has no timing yet. Use “Time the tasks with AI” below.`))
+    .map((card, cardIndex) => (isTaskTimed(card) ? '' : `${describeTaskCard(card, cardIndex)} has no timing yet. Use “Time the tasks with Copilot” below.`))
     .filter((problem) => problem !== '');
 }
 

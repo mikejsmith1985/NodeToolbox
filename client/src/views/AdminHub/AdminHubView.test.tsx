@@ -193,7 +193,7 @@ describe('AdminHubView', () => {
     mockState.adminUsername = '';
     mockState.adminUnlockError = null;
     vi.clearAllMocks();
-    setAiAssistUnlocked(false); // reset the shared AI Assist unlock singleton between tests
+    setAiAssistUnlocked(false); // reset the shared Copilot unlock singleton between tests
 
     // Mock global fetch so the server control buttons don't make real network calls.
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) }));
@@ -240,17 +240,17 @@ describe('AdminHubView', () => {
 
   // The automated AI Assist exchange is fully removed — Admin Hub no longer offers an
   // ⚡ AI Assist config tab, unlocked or not. Every AI surface is copy-prompt / paste-reply.
-  describe('hidden AI Assist capability', () => {
-    it('does not show an ⚡ AI Assist tab while locked', () => {
+  describe('hidden Copilot capability', () => {
+    it('does not show an ⚡ Copilot tab while locked', () => {
       renderAdminHubView();
-      expect(screen.queryByRole('tab', { name: /AI Assist/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: /Copilot/i })).not.toBeInTheDocument();
     });
 
-    it('never offers an ⚡ AI Assist tab, even when the shared unlock is set', () => {
+    it('never offers an ⚡ Copilot tab, even when the shared unlock is set', () => {
       renderAdminHubView();
       act(() => setAiAssistUnlocked(true));
 
-      expect(screen.queryByRole('tab', { name: /AI Assist/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('tab', { name: /Copilot/i })).not.toBeInTheDocument();
     });
   });
 

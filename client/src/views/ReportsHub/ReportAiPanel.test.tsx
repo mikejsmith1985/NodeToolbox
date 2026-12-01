@@ -18,8 +18,8 @@ describe('ReportAiPanel', () => {
     mockCopyToClipboard.mockReset();
   });
 
-  it('renders nothing while AI Assist is locked', () => {
-    act(() => setAiAssistUnlocked(false)); // AI Assist is on by default now — lock it for the locked case.
+  it('renders nothing while Copilot is locked', () => {
+    act(() => setAiAssistUnlocked(false)); // Copilot is on by default now — lock it for the locked case.
     const { container } = render(
       <ReportAiPanel title="AI triage" prompt="PROMPT" ingestLabel="Ingest" onIngest={vi.fn()} error={null} />,
     );
@@ -89,7 +89,7 @@ describe('ReportAiPanel', () => {
     act(() => setAiAssistUnlocked(true));
     render(<ReportAiPanel title="AI triage" prompt="P" ingestLabel="Ingest" onIngest={vi.fn()} error={null} />);
 
-    expect(screen.queryByRole('button', { name: /run via ai assist/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /run via (ai assist|copilot)/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /copy prompt/i })).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/paste copilot's json reply/i)).toBeInTheDocument();
   });
@@ -113,7 +113,7 @@ describe('ReportAiPanel', () => {
         ingestLabel="Ingest"
         onIngest={vi.fn()}
         prompt="P"
-        title="AI Assistance"
+        title="Copilotance"
       />,
     );
 

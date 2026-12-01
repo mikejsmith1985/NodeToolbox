@@ -47,7 +47,7 @@ beforeEach(() => {
 });
 
 describe('CabPrepSection', () => {
-  it('renders nothing until AI Assist is unlocked', () => {
+  it('renders nothing until Copilot is unlocked', () => {
     // Same gate as every other AI affordance.
     mockUseAiAssist.mockReturnValue({ isUnlocked: false });
     const { container } = render(<CabPrepSection loadedChange={change()} styles={STYLES} />);
@@ -134,7 +134,7 @@ describe('CabPrepSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Prepare for CAB review' }));
 
-    const promptField = await screen.findByLabelText(/Copy this prompt into AI Assist/) as HTMLTextAreaElement;
+    const promptField = await screen.findByLabelText(/Copy this prompt into Copilot/) as HTMLTextAreaElement;
     expect(promptField.value).toContain('CHG0041298');
     expect(promptField.value).toContain('Redeploy the previous artefact.');
   });
@@ -212,7 +212,7 @@ describe('CabPrepSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Prepare for CAB review' }));
 
-    const promptField = await screen.findByLabelText(/Copy this prompt into AI Assist/) as HTMLTextAreaElement;
+    const promptField = await screen.findByLabelText(/Copy this prompt into Copilot/) as HTMLTextAreaElement;
     expect(promptField.value).toContain('Empty change fields: Backout plan');
   });
 });

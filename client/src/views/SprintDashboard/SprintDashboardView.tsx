@@ -211,8 +211,8 @@ const POINTING_AI_ASSIST_COPY_BUTTON_LABEL = '📋 Copy Prompt';
 const POINTING_AI_ASSIST_APPLY_BUTTON_LABEL = 'Apply estimates →';
 // Identifier renamed to AI Assist; the string value is kept so previously stored notes still load.
 const RELEASE_AI_ASSIST_NOTES_STORAGE_KEY_PREFIX = 'tbx-release-rovo-notes';
-const RELEASE_PROMPT_BUTTON_LABEL = '✦ Build AI Assist Prompt';
-const RELEASE_IMPORT_BUTTON_LABEL = '↩ Paste AI Assist Response';
+const RELEASE_PROMPT_BUTTON_LABEL = '✦ Build Copilot Prompt';
+const RELEASE_IMPORT_BUTTON_LABEL = '↩ Paste Copilot Response';
 const COPY_RELEASE_PROMPT_BUTTON_LABEL = '📋 Copy Prompt';
 const RENDER_RELEASE_TABLE_BUTTON_LABEL = 'Render Release Notes Table';
 const COPY_RELEASE_NOTES_BUTTON_LABEL = '📋 Copy Release Notes';
@@ -4549,7 +4549,7 @@ function PointingTab({
         </div>
       )}
 
-      {/* AI Assist modal — two panels: copy prompt / paste response */}
+      {/* Copilot modal — two panels: copy prompt / paste response */}
       {isAiAssistModalVisible ? (
         <div aria-modal="true" className={styles.releasePromptOverlay} role="dialog">
           <div className={styles.ptAiAssistModal}>
@@ -4557,13 +4557,13 @@ function PointingTab({
 
             <section className={styles.ptAiAssistSection}>
               <p className={styles.releasePromptInstructions}>
-                <strong>Step 1</strong> — Copy this prompt into AI Assist. It includes the anchor story,
+                <strong>Step 1</strong> — Copy this prompt into Copilot. It includes the anchor story,
                 all queue issues, and their algorithm estimates as a starting point.
               </p>
               {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
               <AiPromptParts promptText={generatedAiAssistPromptText} />
               <textarea
-                aria-label="AI Assist pointing prompt"
+                aria-label="Copilot pointing prompt"
                 className={styles.releasePromptTextArea}
                 readOnly
                 value={generatedAiAssistPromptText}
@@ -4583,11 +4583,11 @@ function PointingTab({
 
             <section className={styles.ptAiAssistSection}>
               <p className={styles.releasePromptInstructions}>
-                <strong>Step 2</strong> — Paste AI Assist's reply (its filled-in table) below. Toolbox will apply
+                <strong>Step 2</strong> — Paste Copilot's reply (its filled-in table) below. Toolbox will apply
                 the estimates to the Override column so you can review each value before saving.
               </p>
               <textarea
-                aria-label="AI Assist pointing response"
+                aria-label="Copilot pointing response"
                 className={styles.ptAiAssistResponseTextArea}
                 onChange={(changeEvent) => {
                   setAiAssistResponseInput(changeEvent.target.value);
@@ -6441,15 +6441,15 @@ function ReleasesTab({
         >
           <div className={styles.releasePromptWideModal}>
             <h3 className={styles.releasePromptTitle}>
-              AI Assist prompt for {releasePromptModalState.versionName}
+              Copilot prompt for {releasePromptModalState.versionName}
             </h3>
             <p className={styles.releasePromptInstructions}>
-              Copy this prompt into AI Assist, then paste the JSON response back into Toolbox to render the release-notes table.
+              Copy this prompt into Copilot, then paste the JSON response back into Toolbox to render the release-notes table.
             </p>
             {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
             <AiPromptParts promptText={releasePromptModalState.promptText} />
             <textarea
-              aria-label="AI Assist release prompt"
+              aria-label="Copilot release prompt"
               className={styles.releasePromptTextArea}
               readOnly
               value={releasePromptModalState.promptText}
@@ -6486,7 +6486,7 @@ function ReleasesTab({
             </h3>
             <p className={styles.releasePromptInstructions}>
               Assesses the risk of skipping Dev-environment testing and promoting straight to Integration.
-              Copy the prompt into AI Assist, then paste the Markdown report below — it renders under the release.
+              Copy the prompt into Copilot, then paste the Markdown report below — it renders under the release.
             </p>
             <AiPromptParts promptText={devSkipRiskPromptModalState.promptText} />
             <textarea
@@ -6546,13 +6546,13 @@ function ReleasesTab({
         >
           <div className={styles.releasePromptWideModal}>
             <h3 className={styles.releasePromptTitle}>
-              Paste AI Assist response for {releaseImportModalState.versionName}
+              Paste Copilot response for {releaseImportModalState.versionName}
             </h3>
             <p className={styles.releasePromptInstructions}>
-              Paste the reply from AI Assist (its filled-in form, or JSON). Toolbox will read it and render a release-notes table for this release.
+              Paste the reply from Copilot (its filled-in form, or JSON). Toolbox will read it and render a release-notes table for this release.
             </p>
             <textarea
-              aria-label="AI Assist release response"
+              aria-label="Copilot release response"
               className={styles.releasePromptTextArea}
               onChange={(changeEvent) => handleReleaseImportTextChange(changeEvent.target.value)}
               value={releaseImportModalState.responseText}

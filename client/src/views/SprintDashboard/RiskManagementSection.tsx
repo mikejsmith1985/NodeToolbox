@@ -418,7 +418,7 @@ export default function RiskManagementSection({
         </div>
       )}
 
-      {/* AI Assist modal — two-step: copy prompt / paste response */}
+      {/* Copilot modal — two-step: copy prompt / paste response */}
       {isAiAssistModalVisible ? (
         <div aria-modal="true" className={styles.releasePromptOverlay} role="dialog">
           <div className={styles.ptAiAssistModal}>
@@ -426,13 +426,13 @@ export default function RiskManagementSection({
 
             <section className={styles.ptAiAssistSection}>
               <p className={styles.releasePromptInstructions}>
-                <strong>Step 1</strong> — Copy this prompt into AI Assist. It includes all{' '}
+                <strong>Step 1</strong> — Copy this prompt into Copilot. It includes all{' '}
                 {riskIssues.length} risk{riskIssues.length === 1 ? '' : 's'} for {normalizedPiName}.
               </p>
               {/* A prompt longer than one Copilot message is offered in parts, or as a file to attach (utils/aiPromptParts). */}
               <AiPromptParts promptText={generatedAiAssistPromptText} />
               <textarea
-                aria-label="AI Assist risk refinement prompt"
+                aria-label="Copilot risk refinement prompt"
                 className={styles.releasePromptTextArea}
                 readOnly
                 value={generatedAiAssistPromptText}
@@ -452,11 +452,11 @@ export default function RiskManagementSection({
 
             <section className={styles.ptAiAssistSection}>
               <p className={styles.releasePromptInstructions}>
-                <strong>Step 2</strong> — Paste AI Assist's reply (its filled-in table) below. Toolbox will write the
+                <strong>Step 2</strong> — Paste Copilot's reply (its filled-in table) below. Toolbox will write the
                 refined descriptions and ROAM dispositions directly to each Jira Risk issue.
               </p>
               <textarea
-                aria-label="AI Assist risk refinement response"
+                aria-label="Copilot risk refinement response"
                 className={styles.ptAiAssistResponseTextArea}
                 onChange={(changeEvent) => {
                   setAiAssistResponseInput(changeEvent.target.value);

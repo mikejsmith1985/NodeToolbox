@@ -44,7 +44,7 @@ const EMAIL_CONTEXT: RcpApprovalEmailContext = {
 };
 
 describe('buildRcpApprovalEmailTemplate', () => {
-  it('signs off with the sender learned from their last email, else asks AI Assist to find out', () => {
+  it('signs off with the sender learned from their last email, else asks Copilot to find out', () => {
     expect(buildRcpApprovalEmailTemplate({ ...EMAIL_CONTEXT, senderName: 'Smith, Mike', senderContact: 'ext 1234' }, ''))
       .toContain('Thank you,\nSmith, Mike\next 1234');
     expect(buildRcpApprovalEmailTemplate(EMAIL_CONTEXT, '')).toContain('Thank you,\n[CONFIRM: your name]');
@@ -92,7 +92,7 @@ describe('buildRcpApprovalEmailTemplate', () => {
 });
 
 describe('buildRcpApprovalEmailPrompt', () => {
-  it('hands AI Assist the filled template and the facts, and lets it write only the marked sections', () => {
+  it('hands Copilot the filled template and the facts, and lets it write only the marked sections', () => {
     const prompt = buildRcpApprovalEmailPrompt(EMAIL_CONTEXT, '');
 
     expect(prompt).toContain('Change number and title: CHG0012345 — Recon | deploy v1.5 | PRD');
@@ -104,7 +104,7 @@ describe('buildRcpApprovalEmailPrompt', () => {
     expect(prompt).not.toMatch(/200 words/);
   });
 
-  it('hands AI Assist everything known about the change, and has it work each section out before asking', () => {
+  it('hands Copilot everything known about the change, and has it work each section out before asking', () => {
     const prompt = buildRcpApprovalEmailPrompt({
       ...EMAIL_CONTEXT,
       requestedByName: 'Park, Alex',
@@ -161,7 +161,7 @@ describe('the RCP rules switch', () => {
 
 
 describe('isRcpEmailQuestionReply', () => {
-  it('tells AI Assist\'s question apart from the finished email', () => {
+  it('tells Copilot\'s question apart from the finished email', () => {
     expect(isRcpEmailQuestionReply('1. Is Park, Alex the Director? (my guess: yes)')).toBe(true);
     expect(isRcpEmailQuestionReply('```text\nSubject: RCP approval request — CHG1\n\nHello Park, Alex — any questions?\n```')).toBe(false);
   });
@@ -185,7 +185,7 @@ describe('findRcpEmailGaps', () => {
 });
 
 describe('buildRcpEmailGapPrompt', () => {
-  it('names each gap and has AI Assist work it out, or ask with a best guess, then resend the whole email', () => {
+  it('names each gap and has Copilot work it out, or ask with a best guess, then resend the whole email', () => {
     const emailText = 'Subject: RCP\n\nHello [CONFIRM: Director name],';
     const windowText = 'Start: 2026-10-09 19:30\nEnd: 2026-10-10 03:00';
     const prompt = buildRcpEmailGapPrompt(emailText, windowText, findRcpDraftGaps(emailText, windowText));
@@ -216,7 +216,7 @@ describe('the sender', () => {
 });
 
 describe('the change window, confirmed every time', () => {
-  it('has AI Assist ask about the window first, every time, even when nothing else is unclear', () => {
+  it('has Copilot ask about the window first, every time, even when nothing else is unclear', () => {
     const prompt = buildRcpApprovalEmailPrompt(EMAIL_CONTEXT, '');
 
     expect(prompt).toContain('"The window for this change is Fri 2026-10-09 7:30 PM → Sat 2026-10-10 3:00 AM CT. Is this correct? If not, when?"');
@@ -230,7 +230,7 @@ describe('the change window, confirmed every time', () => {
       .toContain('"This change has no window yet. When should it be?"');
   });
 
-  it('no longer has AI Assist write the attachment — the PDF is ServiceNow\'s own export of the change', () => {
+  it('no longer has Copilot write the attachment — the PDF is ServiceNow\'s own export of the change', () => {
     const prompt = buildRcpApprovalEmailPrompt(EMAIL_CONTEXT, '');
 
     expect(prompt).not.toContain('=== ATTACHMENT ===');

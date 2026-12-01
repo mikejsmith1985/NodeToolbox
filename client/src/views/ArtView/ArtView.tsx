@@ -2836,7 +2836,7 @@ function MonthlyReportCardEditor({ card, jiraIssues, onChange, onReplaceTeamCard
       )}
 
       {/* AI Suggestions — copy the prompt, paste the JSON reply, apply to the narrative fields. Gated
-          behind the app-wide AI Assist unlock and branded like every other AI accelerator. */}
+          behind the app-wide Copilot unlock and branded like every other AI accelerator. */}
       {isAiAssistUnlocked && (
       <div className={styles.monthlyAiDraft}>
         <button

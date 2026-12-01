@@ -23,7 +23,7 @@ describe('CodeWalkthroughView', () => {
     expect(screen.getByRole('link', { name: /reports hub/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /snow hub/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /admin hub/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /ai assist model/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /copilot model/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /schedulers & automation/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /security model/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /data flow & services/i })).toBeInTheDocument();
