@@ -164,7 +164,7 @@ describe('ReleasePriorityPanel', () => {
     expect(screen.getByText(/The assistant did not rank ENCUC-3/)).toBeInTheDocument();
     expect(screen.getByText('not ranked by the assistant — appended in its original order')).toBeInTheDocument();
     // ...and offers a follow-up for the same chat asking for just that row (GH #499).
-    const followUpBox = screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement;
+    const followUpBox = screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement;
     expect(followUpBox.value).toContain('ENCUC-3 | Summary ENCUC-3 | ___ | ___');
     expect(followUpBox.value).not.toContain('ENCUC-1 |');
   });
@@ -254,7 +254,7 @@ describe('ReleasePriorityPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '↩ Load ranking' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/No JSON object found/);
-    const followUpBox = screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement;
+    const followUpBox = screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement;
     expect(followUpBox.value).toContain('ENCUC-1 | Summary ENCUC-1 | ___ | ___');
 
     fireEvent.change(screen.getByLabelText('Release priority reply'), { target: { value: [
@@ -269,7 +269,7 @@ describe('ReleasePriorityPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '↩ Load ranking' }));
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Proposed release order' })).toHaveTextContent('ENCUC-2');
   });
 });

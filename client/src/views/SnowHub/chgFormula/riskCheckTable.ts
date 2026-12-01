@@ -87,7 +87,7 @@ export function listUnansweredItems(findings: readonly RiskCheckFinding[], asked
 }
 
 /**
- * The follow-up for the same AI chat when a review reply could not be read or left rows blank, or '' when every asked
+ * The follow-up for the same Copilot chat when a review reply could not be read or left rows blank, or '' when every asked
  * item was answered. It asks for the table again with only the rows still open, so the answers already given are kept.
  */
 export function buildRiskCheckFollowUp(replyText: string, askedItems: readonly string[]): string {

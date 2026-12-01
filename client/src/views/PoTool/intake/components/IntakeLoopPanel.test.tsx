@@ -174,7 +174,7 @@ describe('the loop with Google AI Mode answers (GH #499)', () => {
     ].join('\n'));
 
     expect(screen.queryByText(/asked again in the next prompt/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
   });
 
   it('offers a follow-up asking the same chat for the table when the answer could not be read', async () => {
@@ -182,7 +182,7 @@ describe('the loop with Google AI Mode answers (GH #499)', () => {
 
     await copyPromptAndPaste(() => 'Paperless Options looks like Enrollment work. If you provide sizes I can say more.');
 
-    const followUp = screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement;
+    const followUp = screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement;
     expect(followUp.value).toContain('INTAKE_SORTING_TABLE:');
     expect(followUp.value).toMatch(/^item-1 \| Paperless Options \| ___/m);
   });

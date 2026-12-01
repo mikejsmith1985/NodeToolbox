@@ -158,7 +158,7 @@ export function BacklogRemediationPanel({ teamProfileId, projectKey, piName }: B
   const [isLoading, setIsLoading] = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [ingestError, setIngestError] = useState<string | null>(null);
-  // A follow-up for the same AI chat when the reply was unreadable or left shown items out (GH #499).
+  // A follow-up for the same Copilot chat when the reply was unreadable or left shown items out (GH #499).
   const [triageFollowUpPrompt, setTriageFollowUpPrompt] = useState('');
   // True while the on-load detail hydration is in flight — drives the per-item "Loading context…" note so no
   // action button is ever shown next to a blank context region (FR-016, FR-017).

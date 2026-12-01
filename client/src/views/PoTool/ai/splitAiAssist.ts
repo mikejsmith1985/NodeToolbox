@@ -15,7 +15,7 @@
 // The reply is asked for as a fill-in table of numbered rows, because Google's AI Mode — the team's only assistant —
 // ignores JSON instructions but completes a table it is handed (GH #499). The table is read back into the same JSON
 // shape validated below; a JSON reply is still read. A reply that cannot be read, or that names an increment without a
-// summary, gets a follow-up for the same AI chat — a missing summary is never made up.
+// summary, gets a follow-up for the same Copilot chat — a missing summary is never made up.
 
 import {
   buildRecordFormatFixPrompt,
@@ -58,7 +58,7 @@ function listSplitRowNumbers(): string[][] {
 export interface AiIngestResult<TItem> {
   items: TItem[];
   errors: string[];
-  /** A follow-up for the same AI chat when the reply was unreadable or left something out; absent when none. */
+  /** A follow-up for the same Copilot chat when the reply was unreadable or left something out; absent when none. */
   followUpPrompt?: string;
 }
 
@@ -132,7 +132,7 @@ function listRowsMissingSummary(responseText: string): string[] {
 }
 
 /**
- * The follow-up to paste into the same AI chat, or '' when there is nothing to ask. An unreadable reply gets the table
+ * The follow-up to paste into the same Copilot chat, or '' when there is nothing to ask. An unreadable reply gets the table
  * again; rows that described an increment without naming it get a table of only those rows.
  */
 export function buildSplitFollowUp(responseText: string): string {

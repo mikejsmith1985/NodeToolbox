@@ -16,7 +16,7 @@ interface AiFollowUpPromptProps {
   fieldId?: string;
 }
 
-/** The follow-up to copy into the same AI chat, with its copy button. */
+/** The follow-up to copy into the same Copilot chat, with its copy button. */
 export function AiFollowUpPrompt({ followUpPrompt, fieldId = 'ai-follow-up-prompt' }: AiFollowUpPromptProps) {
   const { hasCopied, confirmCopy } = useCopyFeedback();
   if (followUpPrompt === '') {
@@ -24,8 +24,8 @@ export function AiFollowUpPrompt({ followUpPrompt, fieldId = 'ai-follow-up-promp
   }
   return (
     <div className={styles.followUp}>
-      <label className={styles.label} htmlFor={fieldId}>Follow-up for the same AI chat</label>
-      <p className={styles.hint}>Paste this into the same AI chat, then paste its reply above.</p>
+      <label className={styles.label} htmlFor={fieldId}>Follow-up for the same Copilot chat</label>
+      <p className={styles.hint}>Paste this into the same Copilot chat, then paste its reply above.</p>
       <AiPromptParts promptText={followUpPrompt} />
       <textarea className={styles.textArea} id={fieldId} readOnly value={followUpPrompt} />
       <button className={styles.copyButton} onClick={() => confirmCopy(followUpPrompt)} type="button">

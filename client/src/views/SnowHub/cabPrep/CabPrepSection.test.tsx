@@ -151,7 +151,7 @@ describe('CabPrepSection', () => {
     render(<CabPrepSection loadedChange={change()} styles={STYLES} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prepare for CAB review' }));
 
-    fireEvent.change(await screen.findByLabelText(/Paste the assistant/), {
+    fireEvent.change(await screen.findByLabelText(/Paste Copilot/), {
       target: {
         value: JSON.stringify({
           kind: 'cabPrep',
@@ -172,12 +172,12 @@ describe('CabPrepSection', () => {
     render(<CabPrepSection loadedChange={change()} styles={STYLES} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prepare for CAB review' }));
 
-    fireEvent.change(await screen.findByLabelText(/Paste the assistant/), {
+    fireEvent.change(await screen.findByLabelText(/Paste Copilot/), {
       target: { value: 'Here are the answers.\n| Question ID | Answer | Unanswerable |\n|---|---|---|\n| why-now | The contract lapses on the 30th. | No |' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Build the CAB pack' }));
 
-    const followUpField = await screen.findByLabelText(/Follow-up for the same AI chat/) as HTMLTextAreaElement;
+    const followUpField = await screen.findByLabelText(/Follow-up for the same Copilot chat/) as HTMLTextAreaElement;
     expect(followUpField.value).toContain('backout-tested |');
     expect(followUpField.value).not.toContain('why-now |');
     expect(screen.getByText(/CAB preparation pack/)).toBeInTheDocument();
@@ -187,17 +187,17 @@ describe('CabPrepSection', () => {
     render(<CabPrepSection loadedChange={change()} styles={STYLES} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prepare for CAB review' }));
 
-    fireEvent.change(await screen.findByLabelText(/Paste the assistant/), { target: { value: 'The change looks well prepared.' } });
+    fireEvent.change(await screen.findByLabelText(/Paste Copilot/), { target: { value: 'The change looks well prepared.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Build the CAB pack' }));
 
-    expect((await screen.findByLabelText(/Follow-up for the same AI chat/) as HTMLTextAreaElement).value).toMatch(/could not be read/);
+    expect((await screen.findByLabelText(/Follow-up for the same Copilot chat/) as HTMLTextAreaElement).value).toMatch(/could not be read/);
   });
 
   it('refuses a reply meant for a different prompt', async () => {
     render(<CabPrepSection loadedChange={change()} styles={STYLES} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prepare for CAB review' }));
 
-    fireEvent.change(await screen.findByLabelText(/Paste the assistant/), {
+    fireEvent.change(await screen.findByLabelText(/Paste Copilot/), {
       target: { value: JSON.stringify({ kind: 'piReview', items: [] }) },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Build the CAB pack' }));

@@ -96,7 +96,7 @@ async function findSuggestionList() {
 
 /** Drives the manual path: paste a reply and ingest it. */
 async function ingestReply(replyText: string) {
-  const pasteBox = await screen.findByPlaceholderText(/paste the assistant's json reply/i)
+  const pasteBox = await screen.findByPlaceholderText(/paste copilot's json reply/i)
   fireEvent.change(pasteBox, { target: { value: replyText } })
   fireEvent.click(screen.getByRole('button', { name: /review suggestions/i }))
 }
@@ -216,17 +216,17 @@ describe('PiReviewAiPanel — the two paths', () => {
 
     const suggestionList = await findSuggestionList()
     expect(suggestionList.getByText(/two integrations/i)).toBeInTheDocument()
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument()
   })
 
-  it('offers a follow-up for the same AI chat when the reply could not be read', async () => {
+  it('offers a follow-up for the same Copilot chat when the reply could not be read', async () => {
     act(() => setAiAssistUnlocked(true))
     renderPanel()
     await waitForPrompt()
 
     await ingestReply('ALPHA-1 looks like a medium-sized Feature to me.')
 
-    const followUpBox = await screen.findByLabelText(/follow-up for the same ai chat/i)
+    const followUpBox = await screen.findByLabelText(/follow-up for the same copilot chat/i)
     expect((followUpBox as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*ALPHA-1 \| /)
   })
 

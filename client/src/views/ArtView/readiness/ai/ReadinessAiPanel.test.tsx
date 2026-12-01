@@ -135,16 +135,16 @@ describe('ReadinessAiPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /load proposals/i }));
 
     expect(screen.getByRole('button', { name: /accept estimate/i })).toBeInTheDocument();
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
   });
 
-  it('offers a follow-up for the same AI chat when the reply could not be read', () => {
+  it('offers a follow-up for the same Copilot chat when the reply could not be read', () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: true });
     renderPanel();
 
     fireEvent.change(screen.getByLabelText(/paste ai reply/i), { target: { value: 'F-1 looks at risk.' } });
     fireEvent.click(screen.getByRole('button', { name: /load proposals/i }));
 
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*F-1 \| Feature one/);
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*F-1 \| Feature one/);
   });
 });

@@ -106,7 +106,7 @@ function listFeatureRowNamingCells(features: readonly ReadinessFeature[]): strin
 }
 
 /**
- * The follow-up to paste into the same AI chat, or '' when the reply needs none. An unreadable reply gets
+ * The follow-up to paste into the same Copilot chat, or '' when the reply needs none. An unreadable reply gets
  * the whole table again; a reply that dropped Features gets a table of just those. A Feature listed with
  * every cell blank was answered ("no basis") and is not asked about again — nothing is ever guessed.
  *

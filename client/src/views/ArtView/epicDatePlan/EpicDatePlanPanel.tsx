@@ -104,7 +104,7 @@ export function EpicDatePlanPanel({ rows, jiraIssueMap, piName, piWindow, capaci
   const [aiOrder, setAiOrder] = useState<string[] | null>(null);
   const [rationaleByKey, setRationaleByKey] = useState<Record<string, string>>({});
   const [aiError, setAiError] = useState<string | null>(null);
-  // The follow-up for the same AI chat when a reply strayed from the form or left Epics unplaced ('' = none).
+  // The follow-up for the same Copilot chat when a reply strayed from the form or left Epics unplaced ('' = none).
   const [followUpPrompt, setFollowUpPrompt] = useState('');
   const [acceptedKeys, setAcceptedKeys] = useState<Set<string>>(new Set());
   const [writtenKeys, setWrittenKeys] = useState<Set<string>>(new Set());

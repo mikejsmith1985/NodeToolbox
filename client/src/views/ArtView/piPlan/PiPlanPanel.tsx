@@ -43,7 +43,7 @@ export interface PiPlanPanelProps {
 export function PiPlanPanel(props: PiPlanPanelProps): React.ReactElement {
   const [proposal, setProposal] = useState<PlanProposal | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
-  // The follow-up for the same AI chat when a reply strayed from the table or left Features out ('' = none).
+  // The follow-up for the same Copilot chat when a reply strayed from the table or left Features out ('' = none).
   const [followUpPrompt, setFollowUpPrompt] = useState('');
   const [acceptedIds, setAcceptedIds] = useState<Set<string>>(new Set());
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());

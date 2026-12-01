@@ -75,13 +75,13 @@ function renderPanel(onApplyChangeFields = vi.fn(() => 1), fieldValues = FIELD_V
 /** Opens the Risk Check round and waits for it: the tasks are read again from ServiceNow before its prompt is built. */
 async function openRiskCheck() {
   fireEvent.click(screen.getByRole('button', { name: /Risk check CHG \+ CTASKs/ }));
-  await waitFor(() => expect(screen.queryByText(/^Inline round:/) ?? screen.queryByLabelText(/Paste the assistant/)).not.toBeNull());
+  await waitFor(() => expect(screen.queryByText(/^Inline round:/) ?? screen.queryByLabelText(/Paste Copilot/)).not.toBeNull());
 }
 
 /** Opens the AI round behind a button, pastes a reply into the modal and uses it. */
 async function pasteReply(buttonName: RegExp, replyText: string, useButtonName: RegExp) {
   fireEvent.click(screen.getByRole('button', { name: buttonName }));
-  fireEvent.change(await screen.findByLabelText(/Paste the assistant/), { target: { value: replyText } });
+  fireEvent.change(await screen.findByLabelText(/Paste Copilot/), { target: { value: replyText } });
   fireEvent.click(screen.getByRole('button', { name: useButtonName }));
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 }
@@ -316,7 +316,7 @@ describe('ExistingChgRiskCheck — a pasted question is not a reply (GH #415)', 
     await pasteReply(/Risk check CHG \+ CTASKs/, 'GAP | Backout Plan — no timing. — Fix: add timing.\nVERDICT: NOT READY — 1 gap(s).', /Use this review/);
 
     fireEvent.click(screen.getByRole('button', { name: /Fix these gaps/ }));
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), {
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), {
       target: { value: 'Conflicts — Were change calendar and CI conflict checks completed with no unresolved collisions?' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Apply/ }));
@@ -380,10 +380,10 @@ describe('ExistingChgRiskCheck — Google AI Mode replies (GH #499)', () => {
       '| CTASK0012345 · Backout plan | PASS | Steps and owner are named. | ___ |',
       'If you would like, I can draft the missing text.',
     ].join('\n');
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: tableReply } });
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: tableReply } });
     fireEvent.click(screen.getByRole('button', { name: /Use this review/ }));
 
-    const followUpText = (screen.getByLabelText('Follow-up for the same AI chat') as HTMLTextAreaElement).value;
+    const followUpText = (screen.getByLabelText('Follow-up for the same Copilot chat') as HTMLTextAreaElement).value;
     expect(followUpText).toContain('Short Description | ___ | ___ | ___');
     expect(followUpText).not.toContain('Blast Radius | ___');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
@@ -394,11 +394,11 @@ describe('ExistingChgRiskCheck — Google AI Mode replies (GH #499)', () => {
     renderPanel();
     await screen.findByText(/CTASK0012345 · Configuration item/);
     await openRiskCheck();
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: 'Overall the change looks reasonable.' } });
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'Overall the change looks reasonable.' } });
     fireEvent.click(screen.getByRole('button', { name: /Use this review/ }));
 
     expect(screen.getByText(/No answers could be read/)).toBeInTheDocument();
-    expect((screen.getByLabelText('Follow-up for the same AI chat') as HTMLTextAreaElement).value).toMatch(/could not be read/);
+    expect((screen.getByLabelText('Follow-up for the same Copilot chat') as HTMLTextAreaElement).value).toMatch(/could not be read/);
   });
 
   it('applies a fix written under headings, and offers the labelled form when nothing could be read', async () => {
@@ -407,11 +407,11 @@ describe('ExistingChgRiskCheck — Google AI Mode replies (GH #499)', () => {
     await pasteReply(/Risk check CHG \+ CTASKs/, 'Item | Answer | Finding | Fix\nBackout Plan | GAP | No timing. | Add timing.', /Use this review/);
 
     fireEvent.click(screen.getByRole('button', { name: /Fix these gaps/ }));
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: 'I think the plan is mostly fine as written.' } });
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'I think the plan is mostly fine as written.' } });
     fireEvent.click(screen.getByRole('button', { name: /Apply/ }));
-    expect((screen.getByLabelText('Follow-up for the same AI chat') as HTMLTextAreaElement).value).toContain('BACKOUT_PLAN: [text]');
+    expect((screen.getByLabelText('Follow-up for the same Copilot chat') as HTMLTextAreaElement).value).toContain('BACKOUT_PLAN: [text]');
 
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: 'Here is the fix.\n\nBackout Plan\nRedeploy v1.4 within 15 minutes.\n\nWould you like me to adjust anything?' } });
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'Here is the fix.\n\nBackout Plan\nRedeploy v1.4 within 15 minutes.\n\nWould you like me to adjust anything?' } });
     fireEvent.click(screen.getByRole('button', { name: /Apply/ }));
     expect(onApplyChangeFields).toHaveBeenCalledWith({ backoutPlan: 'Redeploy v1.4 within 15 minutes.' });
   });

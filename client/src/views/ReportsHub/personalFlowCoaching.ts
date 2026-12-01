@@ -153,7 +153,7 @@ function extractCoachingJson(responseText: string): string {
 }
 
 /**
- * The follow-up for the same AI chat after a reply could not be used: only the parts a labelled reply left
+ * The follow-up for the same Copilot chat after a reply could not be used: only the parts a labelled reply left
  * out, or the whole form when it followed none of it. Nothing missing is filled in by Toolbox.
  */
 export function buildPersonalFlowCoachingFollowUpPrompt(responseText: string): string {

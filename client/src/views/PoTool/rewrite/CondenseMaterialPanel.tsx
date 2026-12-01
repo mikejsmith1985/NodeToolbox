@@ -174,7 +174,7 @@ export default function CondenseMaterialPanel({
           <strong>Build the prompt</strong>{' and '}<strong>Copy</strong>{' it into your assistant.'}
         </li>
         <li>
-          {'Paste the assistant’s WHOLE reply back and press '}<strong>Read the reply</strong>
+          {'Paste Copilot’s WHOLE reply back and press '}<strong>Read the reply</strong>
           {'. That document’s line changes to "condensed to N points" — that is how you know it took.'}
         </li>
         <li>

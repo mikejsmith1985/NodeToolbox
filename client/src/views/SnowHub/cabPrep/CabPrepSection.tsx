@@ -125,7 +125,7 @@ export function CabPrepSection({ loadedChange, styles }: CabPrepSectionProps) {
 
   /**
    * Consumes the pasted reply and renders the pack, or says why it could not. A reply that could not be read, or that
-   * left questions out, brings a follow-up for the same AI chat; its reply is added to the answers already given.
+   * left questions out, brings a follow-up for the same Copilot chat; its reply is added to the answers already given.
    */
   function applyReply(): void {
     try {
@@ -227,7 +227,7 @@ export function CabPrepSection({ loadedChange, styles }: CabPrepSectionProps) {
             <AiPromptParts promptText={promptText} />
             <textarea className={styles.input} id="cab-prep-prompt"readOnly rows={6} value={promptText} />
             <label className={styles.fieldLabel} htmlFor="cab-prep-reply">
-              Paste the assistant&apos;s reply here
+              Paste Copilot&apos;s reply here
             </label>
             <textarea
               className={styles.input}

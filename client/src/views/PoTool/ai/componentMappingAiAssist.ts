@@ -178,7 +178,7 @@ function listUnansweredRepos(responseText: string, repoAllowlistNames: readonly 
 }
 
 /**
- * The follow-up to paste into the same AI chat, or '' when the reply was read in full. An unreadable reply gets the
+ * The follow-up to paste into the same Copilot chat, or '' when the reply was read in full. An unreadable reply gets the
  * whole table again; a table that left repos unanswered gets a table of only those, so nothing is guessed for them.
  */
 export function buildComponentMappingFollowUp(responseText: string, repoAllowlistNames: readonly string[]): string {

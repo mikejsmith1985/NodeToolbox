@@ -30,7 +30,7 @@ export function NlToJqlControl({ projectKey, piName, onAcceptJql }: NlToJqlContr
   const [replyText, setReplyText] = useState('');
   const [proposedJql, setProposedJql] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // The follow-up for the same AI chat when the reply held no query ('' = none).
+  // The follow-up for the same Copilot chat when the reply held no query ('' = none).
   const [followUpPrompt, setFollowUpPrompt] = useState('');
 
   const prompt = useMemo(() => buildScopeQueryPrompt({ projectKey, piName, description }), [projectKey, piName, description]);

@@ -66,7 +66,7 @@ export function NewChangeTimelineSection({ state, isAiAssistUnlocked, onSetPlan 
         const plan = readTimelinePlanFromReply(roundReplies, plannedTasks);
         const { followUpPrompt } = parseCtaskTimelineReply(roundReplies, plannedTasks);
         onSetPlan(plan);
-        const missingText = followUpPrompt === '' ? '' : ' Some tasks were left out — copy the follow-up below into the same AI chat.';
+        const missingText = followUpPrompt === '' ? '' : ' Some tasks were left out — copy the follow-up below into the same Copilot chat.';
         return { statusMessage: `Timeline planned for ${plan.length} tasks — they are dated when the change is created.${missingText}`, wasApplied: true, followUpPrompt };
       },
     });

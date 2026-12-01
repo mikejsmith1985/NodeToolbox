@@ -285,7 +285,7 @@ function readBriefReplyFields(replyText: string): Record<string, unknown> {
 }
 
 /**
- * The follow-up for the same AI chat after a brief reply, or '' when none is needed.
+ * The follow-up for the same Copilot chat after a brief reply, or '' when none is needed.
  *
  * An unreadable reply gets the whole form again; a reply that left headings out gets only those. A brief REPLACES the
  * one before it, so the panel does not build one from a partial reply: the answer to this follow-up is pasted under

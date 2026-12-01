@@ -56,7 +56,7 @@ export default function CheckInTab({ subject, memberIdentifiers, subjectName }: 
   );
   const [reply, setReply] = useState<CheckInReply | null>(null);
   const [ingestError, setIngestError] = useState<string | null>(null);
-  // A follow-up for the same AI chat when the reply was unreadable or left issues out (GH #499).
+  // A follow-up for the same Copilot chat when the reply was unreadable or left issues out (GH #499).
   const [followUpPrompt, setFollowUpPrompt] = useState('');
   const [editedMessage, setEditedMessage] = useState<string | null>(null);
   const { hasCopied, confirmCopy } = useCopyFeedback();

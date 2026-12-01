@@ -37,7 +37,7 @@ function Harness({ windowEnd }: { windowEnd: string }) {
 
 /** Pastes a reply into the empty reply box, which reads it at once. */
 function pasteReply(replyText: string) {
-  fireEvent.paste(screen.getByLabelText(/Paste the assistant/), { clipboardData: { getData: () => replyText } });
+  fireEvent.paste(screen.getByLabelText(/Paste Copilot/), { clipboardData: { getData: () => replyText } });
 }
 
 /** Each timeline row's task, start, end and timing — the "Runs" controls left out. */

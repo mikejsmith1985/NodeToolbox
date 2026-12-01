@@ -188,7 +188,7 @@ describe('HygieneAiPanel — the prompt has to fit the agent box', () => {
     ].join('\n'))
 
     expect(screen.getByRole('list', { name: /ai fix proposals/i })).toHaveTextContent('TBX-1')
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument()
   })
 
   it('offers a follow-up for the same chat when the reply cannot be read', () => {
@@ -197,7 +197,7 @@ describe('HygieneAiPanel — the prompt has to fit the agent box', () => {
     ingestReply('I would estimate TBX-1 at about five points.')
 
     expect(screen.getByRole('alert')).toHaveTextContent(/No JSON object found/)
-    const followUpBox = screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement
+    const followUpBox = screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement
     expect(followUpBox.value).toContain('TBX-1 | missing-sp | ___ | ___')
   })
 })

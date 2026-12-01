@@ -45,7 +45,7 @@ function formatFormDateTime(formDateTimeUtc: string): string {
 function describeCapturedTimeline(missingNumbers: readonly string[]): string {
   return missingNumbers.length === 0
     ? 'Timeline captured — check it below, then write the dates.'
-    : `Timeline captured without ${missingNumbers.join(', ')} — copy the follow-up below into the same AI chat for them, `
+    : `Timeline captured without ${missingNumbers.join(', ')} — copy the follow-up below into the same Copilot chat for them, `
       + 'then paste its reply here.';
 }
 

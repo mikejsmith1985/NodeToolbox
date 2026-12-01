@@ -30,7 +30,7 @@ export interface ProductionPaperworkStepProps extends ChangeStepProps {
 const RULE_STATUS_WORDS: Readonly<Record<RcpCheckStatus, string>> = { pass: 'Met', fail: 'Not met', check: 'Check once created' };
 const POPUP_BLOCKED_MESSAGE = 'The new window was blocked. Allow pop-ups for ServiceNow and try again.';
 const PRINT_HINT = 'In the print window choose "Save as PDF", then attach the file to the approval email.';
-const QUESTION_PASTED_TEXT = 'That is your AI assistant\'s question — answer it in its chat, then paste its finished email here.';
+const QUESTION_PASTED_TEXT = 'That is Copilot\'s question — answer it in its chat, then paste its finished email here.';
 const GENERATED_ON_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Chicago' };
 
 /** The finished email, ready to copy. */

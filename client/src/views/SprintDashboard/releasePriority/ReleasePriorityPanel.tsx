@@ -106,7 +106,7 @@ interface ReleasePriorityRun {
   rankResult: ReleasePriorityRankResult | null;
   plan: StatusSummaryPlanEntry[];
   errorMessage: string | null;
-  /** A follow-up for the same AI chat when the reply was unreadable or left issues unranked (GH #499). */
+  /** A follow-up for the same Copilot chat when the reply was unreadable or left issues unranked (GH #499). */
   followUpPrompt: string;
   outcomeByKey: Record<string, StatusSummaryWriteOutcome>;
   isWriting: boolean;
@@ -245,7 +245,7 @@ export function ReleasePriorityPanel({ onClose, todayIso = new Date().toISOStrin
         </div>
 
         <label className={styles.releasePromptInstructions} htmlFor="release-priority-reply">
-          Paste the assistant&apos;s reply here (its table, or JSON)
+          Paste Copilot&apos;s reply here (its table, or JSON)
         </label>
         <textarea
           aria-label="Release priority reply"
@@ -322,7 +322,7 @@ function RankingPreview({ rankResult, plan, context, summaryByKey, outcomeByKey,
       {rankResult.unrankedKeys.length > 0 && (
         <p className={styles.errorMessage}>
           The assistant did not rank {rankResult.unrankedKeys.join(', ')} — appended at the bottom in original order.
-          {' '}Copy the follow-up below into the same AI chat, paste its reply under the first one, and load the ranking again.
+          {' '}Copy the follow-up below into the same Copilot chat, paste its reply under the first one, and load the ranking again.
         </p>
       )}
       <div className={styles.releaseNotesTableShell}>

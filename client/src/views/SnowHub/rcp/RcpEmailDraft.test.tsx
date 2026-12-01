@@ -27,7 +27,7 @@ async function openDraft() {
 
 /** Pastes a reply into the open prompt, uses it, and closes the prompt. */
 function pasteReply(replyText: string, shouldClose = true) {
-  fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: replyText } });
+  fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: replyText } });
   fireEvent.click(screen.getByRole('button', { name: /Use this email/ }));
   if (shouldClose) fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 }

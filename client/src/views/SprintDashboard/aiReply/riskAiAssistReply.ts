@@ -3,7 +3,7 @@
 // The round asks the assistant to rewrite every PI risk to the enterprise six-part template. A six-line description
 // cannot sit in one table cell, so the fill-in table gives each template part its own column and Toolbox joins them
 // back into the description Jira receives. A row missing any part is never completed by guesswork: it is left out of
-// the update and named in a follow-up for the same AI chat. The old JSON-array reply still reads as before.
+// the update and named in a follow-up for the same Copilot chat. The old JSON-array reply still reads as before.
 
 import {
   buildArrayFormatFixPrompt,
@@ -27,7 +27,7 @@ export interface AiAssistRiskItem {
 export interface RiskAiReplyReading {
   items: AiAssistRiskItem[];
   errorMessage: string | null;
-  /** For the same AI chat — the form again, or only the risks left out. '' when nothing needs asking. */
+  /** For the same Copilot chat — the form again, or only the risks left out. '' when nothing needs asking. */
   followUpPrompt: string;
 }
 
@@ -60,7 +60,7 @@ const INVALID_JSON_MESSAGE = 'Response contains invalid JSON. Check the pasted t
 const NOT_ARRAY_MESSAGE = 'Expected a JSON array at the top level.';
 const NO_VALID_UPDATES_MESSAGE = 'No valid risk updates found. Check that the issue keys match this PI.';
 const UNREADABLE_REPLY_MESSAGE = 'The reply was not in the asked-for table, so it could not be read. Copy the '
-  + 'follow-up below into the same AI chat, then paste its reply here.';
+  + 'follow-up below into the same Copilot chat, then paste its reply here.';
 
 // ── Prompt ──
 

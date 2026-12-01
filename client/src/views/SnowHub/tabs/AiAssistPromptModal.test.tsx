@@ -38,7 +38,7 @@ describe('AiAssistPromptModal', () => {
   it('hands the pasted reply to the session, shows the outcome and clears a used reply', () => {
     const session = buildSession();
     render(<AiAssistPromptModal onClose={vi.fn()} session={session} />);
-    const replyBox = screen.getByLabelText(/Paste the assistant/);
+    const replyBox = screen.getByLabelText(/Paste Copilot/);
 
     fireEvent.change(replyBox, { target: { value: 'PASS | Short Description — clear.' } });
     fireEvent.click(screen.getByRole('button', { name: /Use this review/ }));
@@ -53,7 +53,7 @@ describe('AiAssistPromptModal', () => {
       onClose={vi.fn()}
       session={buildSession({ applyReply: () => ({ statusMessage: 'Nothing recognisable.', wasApplied: false }) })}
     />);
-    const replyBox = screen.getByLabelText(/Paste the assistant/);
+    const replyBox = screen.getByLabelText(/Paste Copilot/);
 
     fireEvent.change(replyBox, { target: { value: 'hello' } });
     fireEvent.click(screen.getByRole('button', { name: /Use this review/ }));
@@ -66,16 +66,16 @@ describe('AiAssistPromptModal', () => {
       { statusMessage: 'No timings read.', wasApplied: false, followUpPrompt: 'Your last reply was not in the form I need.' }
     ));
     render(<AiAssistPromptModal onClose={vi.fn()} session={buildSession({ applyReply })} />);
-    const replyBox = screen.getByLabelText(/Paste the assistant/);
+    const replyBox = screen.getByLabelText(/Paste Copilot/);
 
     fireEvent.change(replyBox, { target: { value: 'CTASK01 | 13:00' } });
     fireEvent.click(screen.getByRole('button', { name: /Use this review/ }));
-    expect(screen.getByLabelText('Follow-up for the same AI chat')).toHaveValue('Your last reply was not in the form I need.');
+    expect(screen.getByLabelText('Follow-up for the same Copilot chat')).toHaveValue('Your last reply was not in the form I need.');
     expect(screen.getByRole('button', { name: /Copy the follow-up/ })).toBeInTheDocument();
 
     applyReply.mockReturnValueOnce({ statusMessage: 'Timeline captured.', wasApplied: true });
     fireEvent.click(screen.getByRole('button', { name: /Use this review/ }));
-    expect(screen.queryByLabelText('Follow-up for the same AI chat')).toBeNull();
+    expect(screen.queryByLabelText('Follow-up for the same Copilot chat')).toBeNull();
   });
 
   it('closes on request', () => {

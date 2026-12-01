@@ -2739,7 +2739,7 @@ function MonthlyReportCardEditor({ card, jiraIssues, onChange, onReplaceTeamCard
   const [isAiDraftOpen, setIsAiDraftOpen] = useState(false);
   const [aiDraftResponse, setAiDraftResponse] = useState('');
   const [aiDraftError, setAiDraftError] = useState<string | null>(null);
-  // The follow-up for the same AI chat when a reply could not be read ('' = none).
+  // The follow-up for the same Copilot chat when a reply could not be read ('' = none).
   const [aiDraftFollowUp, setAiDraftFollowUp] = useState('');
   // Same gate as every other AI accelerator: only shown when AI Assist is unlocked (Ctrl+Alt+Z).
   const isAiAssistUnlocked = useAiAssistStore((state) => state.isAiAssistUnlocked);
@@ -2859,7 +2859,7 @@ function MonthlyReportCardEditor({ card, jiraIssues, onChange, onReplaceTeamCard
             >
               📋 Copy prompt
             </button>
-            <label className={styles.monthlyFieldLabel}>2. Paste the assistant&apos;s reply</label>
+            <label className={styles.monthlyFieldLabel}>2. Paste Copilot&apos;s reply</label>
             <textarea
               className={styles.monthlyTextarea}
               value={aiDraftResponse}

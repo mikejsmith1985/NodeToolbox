@@ -40,7 +40,7 @@ describe('ProductionPaperworkStep', () => {
     expect(openChangePlanForPrinting).toHaveBeenCalledWith(expect.stringContaining('New change'));
     expect(updateSession).toHaveBeenCalledWith({ isPaperworkDone: true });
 
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: '=== EMAIL ===\nHello Dana, please approve.' } });
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: '=== EMAIL ===\nHello Dana, please approve.' } });
     fireEvent.click(screen.getByRole('button', { name: 'Read the email' }));
     expect(screen.getByDisplayValue('Hello Dana, please approve.')).toBeTruthy();
   });
@@ -48,11 +48,11 @@ describe('ProductionPaperworkStep', () => {
   it('reads an AI Mode email without its intro or closing offer, and never takes a question for the email (GH #499)', () => {
     render(<Harness paperworkNeed={NEEDED} updateSession={vi.fn()} isProduction />);
 
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: 'Is Park, Alex the Director?' } });
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'Is Park, Alex the Director?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Read the email' }));
     expect(screen.getByText(/answer it in its chat/)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), {
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), {
       target: { value: 'Here is your email.\n\nSubject: RCP approval\n\nHello Dana, please approve.\n\nWould you like me to shorten it?' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Read the email' }));

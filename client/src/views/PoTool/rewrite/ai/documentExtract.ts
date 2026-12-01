@@ -233,7 +233,7 @@ function readExtractReplyFields(replyText: string): Record<string, unknown> {
 }
 
 /**
- * The follow-up for the same AI chat after an extract reply, or '' when none is needed.
+ * The follow-up for the same Copilot chat after an extract reply, or '' when none is needed.
  *
  * An unreadable reply gets the whole form again; a reply that left headings out gets only those. A heading that is
  * absent is never read as "nothing to record" — the follow-up asks, so no list is assumed empty. The answer can be

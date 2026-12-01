@@ -67,8 +67,8 @@ interface OpenGaps {
 }
 
 // Shown when a pasted review or re-check holds no answer Toolbox can read; the follow-up beside it asks for the table.
-const UNREADABLE_REVIEW_MESSAGE = 'No answers could be read from the pasted reply — paste the follow-up below into the same AI chat.';
-const PARTIAL_REVIEW_MESSAGE = 'Review captured, but some rows were left unanswered — paste the follow-up below into the same AI chat.';
+const UNREADABLE_REVIEW_MESSAGE = 'No answers could be read from the pasted reply — paste the follow-up below into the same Copilot chat.';
+const PARTIAL_REVIEW_MESSAGE = 'Review captured, but some rows were left unanswered — paste the follow-up below into the same Copilot chat.';
 
 /** "1 task", "2 tasks". */
 function pluralise(count: number, singular: string, plural: string): string {

@@ -16,7 +16,7 @@ describe('AiFollowUpPrompt', () => {
     Object.assign(navigator, { clipboard: { writeText } });
     render(<AiFollowUpPrompt followUpPrompt="Your last reply was not in the form I need." />);
 
-    expect(screen.getByLabelText('Follow-up for the same AI chat')).toHaveValue('Your last reply was not in the form I need.');
+    expect(screen.getByLabelText('Follow-up for the same Copilot chat')).toHaveValue('Your last reply was not in the form I need.');
     fireEvent.click(screen.getByRole('button', { name: /Copy the follow-up/ }));
     expect(writeText).toHaveBeenCalledWith('Your last reply was not in the form I need.');
     expect(screen.queryByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeNull();

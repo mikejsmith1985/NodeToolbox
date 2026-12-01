@@ -502,7 +502,7 @@ describe('FeatureCompositionTab — repo component mapping (spec 031)', () => {
     const panel = screen.getByLabelText('Map the repositories this Feature touches');
     await user.click(within(panel).getByRole('button', { name: /build the prompt/i }));
 
-    const replyBox = within(panel).getByLabelText(/paste the assistant/i);
+    const replyBox = within(panel).getByLabelText(/paste copilot/i);
     fireEvent.change(replyBox, {
       target: { value: JSON.stringify({ kind: 'componentMapping', featureKey: 'X', components: ['payments-api', 'Enrollment'] }) },
     });

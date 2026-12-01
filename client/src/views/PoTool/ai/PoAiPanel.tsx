@@ -22,7 +22,7 @@ import styles from './PoAiPanel.module.css';
 export interface PoAiIngestOutcome {
   acceptedCount: number;
   errors: string[];
-  /** A follow-up for the same AI chat when the reply was unreadable or left items out; '' or absent when none. */
+  /** A follow-up for the same Copilot chat when the reply was unreadable or left items out; '' or absent when none. */
   followUpPrompt?: string;
 }
 
@@ -120,7 +120,7 @@ export default function PoAiPanel({ title, buildPrompt, onIngest, helpText }: Po
           </button>
 
           <label className={styles.fieldLabel} htmlFor="po-ai-response">
-            Paste the assistant&apos;s reply here
+            Paste Copilot&apos;s reply here
           </label>
           <textarea
             className={styles.responseArea}

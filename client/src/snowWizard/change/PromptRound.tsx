@@ -12,7 +12,7 @@ import { AiPromptParts } from '../../components/AiPromptParts/index.tsx';
 /** What a reader says about a reply, and — when the reply strayed from the asked-for form — a follow-up to send. */
 export interface PromptRoundOutcome {
   message: string;
-  /** A short prompt for the same AI chat asking for the form again; '' when none is needed. */
+  /** A short prompt for the same Copilot chat asking for the form again; '' when none is needed. */
   followUpPrompt: string;
 }
 
@@ -30,7 +30,7 @@ const CLIPBOARD_BLOCKED_TEXT = 'The browser would not share the clipboard with t
  * doesn't actually paste anything"). After this long the button stops waiting and hands over to Ctrl+V.
  */
 const CLIPBOARD_WAIT_MS = 2000;
-const CLIPBOARD_EMPTY_TEXT = 'The clipboard is empty. Copy the assistant’s whole reply first.';
+const CLIPBOARD_EMPTY_TEXT = 'The clipboard is empty. Copy Copilot’s whole reply first.';
 
 /** The clipboard's text, or null when the browser will not share it (no permission, or not supported). */
 async function readClipboardText(waitMs = CLIPBOARD_WAIT_MS): Promise<string | null> {
@@ -46,7 +46,7 @@ async function readClipboardText(waitMs = CLIPBOARD_WAIT_MS): Promise<string | n
   }
 }
 
-/** Copy the prompt, paste the assistant's reply, read it. */
+/** Copy the prompt, paste Copilot's reply, read it. */
 export default function PromptRound({ promptText, copyLabel, readButtonLabel, onReadReply }: PromptRoundProps) {
   const promptFieldId = useId();
   const replyFieldId = useId();
@@ -95,10 +95,10 @@ export default function PromptRound({ promptText, copyLabel, readButtonLabel, on
     <div className={styles.card}>
       {/* Past one Copilot message, the parts are the way in; the whole prompt stays below to read or copy. */}
       <AiPromptParts promptText={promptText} />
-      <label className={styles.fieldLabel} htmlFor={promptFieldId}>1. Copy this and paste it into your AI assistant</label>
+      <label className={styles.fieldLabel} htmlFor={promptFieldId}>1. Copy this and paste it into Copilot</label>
       <textarea id={promptFieldId} className={styles.textArea} readOnly value={promptText} />
       <div className={styles.buttonRow}><CopyButton text={promptText} label={copyLabel} fallbackTargetId={promptFieldId} /></div>
-      <label className={styles.fieldLabel} htmlFor={replyFieldId}>2. Paste the assistant&apos;s whole reply here</label>
+      <label className={styles.fieldLabel} htmlFor={replyFieldId}>2. Paste Copilot’s whole reply here</label>
       <textarea id={replyFieldId} className={styles.textArea} value={replyText} onPaste={handleReplyPaste}
         onChange={(changeEvent) => setReplyText(changeEvent.target.value)} />
       <div className={styles.buttonRow}>
@@ -110,7 +110,7 @@ export default function PromptRound({ promptText, copyLabel, readButtonLabel, on
       {statusText ? <p className={styles.hint} role="status">{statusText}</p> : null}
       {followUpPrompt ? (
         <>
-          <label className={styles.fieldLabel} htmlFor={followUpFieldId}>Follow-up for the same AI chat</label>
+          <label className={styles.fieldLabel} htmlFor={followUpFieldId}>Follow-up for the same Copilot chat</label>
           <textarea id={followUpFieldId} className={styles.textArea} readOnly value={followUpPrompt} />
           <div className={styles.buttonRow}><CopyButton text={followUpPrompt} label="Copy the follow-up" fallbackTargetId={followUpFieldId} /></div>
         </>

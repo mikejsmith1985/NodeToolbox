@@ -941,7 +941,7 @@ describe('CreateChgTab', () => {
 
     expect(screen.getByRole('button', { name: 'Apply reply to fields' })).toBeDisabled();
 
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'SHORT_DESCRIPTION: Deploy fix' },
     });
 
@@ -961,7 +961,7 @@ describe('CreateChgTab', () => {
       'TEST_PLAN: Tested in Dev and INT; REL smoke test after deploy.',
       'BACKOUT_PLAN: Redeploy the previous release package.',
     ].join('\n');
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: pastedReply },
     });
     await user.click(screen.getByRole('button', { name: 'Apply reply to fields' }));
@@ -994,38 +994,38 @@ describe('CreateChgTab', () => {
     const user = userEvent.setup();
     await openEnhancePromptModal(user);
 
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'Sure! Here is some prose without any markers.' },
     });
     await user.click(screen.getByRole('button', { name: 'Apply reply to fields' }));
 
     expect(mockActions.updateGeneratedField).not.toHaveBeenCalled();
     expect(screen.getByRole('status')).toHaveTextContent(/No recognisable fields/);
-    // A follow-up for the same AI chat asks for the labelled form, rather than a dead end (GH #499).
-    expect((screen.getByLabelText('Follow-up for the same AI chat') as HTMLTextAreaElement).value).toMatch(/could not be read/);
+    // A follow-up for the same Copilot chat asks for the labelled form, rather than a dead end (GH #499).
+    expect((screen.getByLabelText('Follow-up for the same Copilot chat') as HTMLTextAreaElement).value).toMatch(/could not be read/);
   });
 
   it('applies a Google AI Mode reply written under headings, and asks the same chat for only the fields it left out (GH #499)', async () => {
     const user = userEvent.setup();
     await openEnhancePromptModal(user);
 
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'Here are the drafted fields.\n\nShort Description\nEnrollment | Deploy 26.10 | PROD\n\nJustification (Why it is needed)\nPlanned release.\n\nIf you provide the test results, I can refine the test plan.' },
     });
     await user.click(screen.getByRole('button', { name: 'Apply reply to fields' }));
 
     expect(mockActions.updateGeneratedField).toHaveBeenCalledWith('shortDescription', 'Enrollment | Deploy 26.10 | PROD');
     expect(mockActions.updateGeneratedField).toHaveBeenCalledWith('justification', 'Planned release.');
-    const followUpText = (screen.getByLabelText('Follow-up for the same AI chat') as HTMLTextAreaElement).value;
+    const followUpText = (screen.getByLabelText('Follow-up for the same Copilot chat') as HTMLTextAreaElement).value;
     expect(followUpText).toContain('DESCRIPTION, RISK_AND_IMPACT, IMPLEMENTATION_PLAN, TEST_PLAN, BACKOUT_PLAN');
     expect(followUpText).not.toContain('SHORT_DESCRIPTION: [text]');
 
     // The follow-up's reply completes the round, so nothing more is asked for.
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'DESCRIPTION: a\nRISK_AND_IMPACT: b\nIMPLEMENTATION_PLAN: c\nTEST_PLAN: d\nBACKOUT_PLAN: e' },
     });
     await user.click(screen.getByRole('button', { name: 'Apply reply to fields' }));
-    expect(screen.queryByLabelText('Follow-up for the same AI chat')).toBeNull();
+    expect(screen.queryByLabelText('Follow-up for the same Copilot chat')).toBeNull();
   });
 
   // ── Environment date-order guard (GH #282) ──
@@ -1528,7 +1528,7 @@ describe('CreateChgTab', () => {
       'DESCRIPTION: Applies the release blocker patch.',
       'JUSTIFICATION: Should be ignored — the draft prompt only asks for two fields.',
     ].join('\n');
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: pastedReply },
     });
     await user.click(screen.getByRole('button', { name: 'Apply reply to fields' }));
@@ -1620,7 +1620,7 @@ describe('CreateChgTab', () => {
     expect(promptText).toContain('Backout Plan:');
     expect(promptText).toContain('RISK_CHECK_TABLE:');
 
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'GAP: Missing test plan\nGAP: No backout procedure documented' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this review' }));
@@ -1637,7 +1637,7 @@ describe('CreateChgTab', () => {
     act(() => setAiAssistUnlocked(true));
 
     await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: {
         value: [
           'GAP | Justification — no deferral consequence — Fix: add it',
@@ -1671,7 +1671,7 @@ describe('CreateChgTab', () => {
     act(() => setAiAssistUnlocked(true));
 
     await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: {
         value: 'GAP | Backout Plan — no trigger. — Fix: add triggers. VERDICT: NOT READY — 1 gap(s). '
           + '=== REVISED FIELDS === BACKOUT_PLAN: 1. Trigger: smoke test fails.',
@@ -1689,7 +1689,7 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
     await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'PASS | Short Description — Clear.\nINFO | Support Coverage — Who is on call?\nVERDICT: NOT READY — 0 gap(s).' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this review' }));
@@ -1710,7 +1710,7 @@ describe('CreateChgTab', () => {
     render(<CreateChgTab />);
     act(() => setAiAssistUnlocked(true));
     await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'INFO | Support Coverage — Who is on call?\nVERDICT: NOT READY — no text gaps; 1 fact needed from you.' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this review' }));
@@ -1762,7 +1762,7 @@ describe('CreateChgTab', () => {
     act(() => setAiAssistUnlocked(true));
 
     await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'INFO | Test Results — What are the REL results?\nINFO | Escalation Path — Who escalates?\nVERDICT: NOT READY — no text gaps.' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this review' }));
@@ -1819,7 +1819,7 @@ describe('CreateChgTab', () => {
 
     // Round 1 — the review.
     await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'GAP | Backout Trigger — No trigger stated. — Fix: Add smoke-test failure.\nVERDICT: NOT READY — 1 gap(s).' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this review' }));
@@ -1831,7 +1831,7 @@ describe('CreateChgTab', () => {
       ?.querySelector('textarea[readonly]') as HTMLTextAreaElement).value;
     expect(promptText).toContain('Backout Trigger — No trigger stated. — Fix: Add smoke-test failure.');
 
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: '```text\nBACKOUT_PLAN: 1. Trigger: the smoke test fails.\n```' },
     });
     await user.click(screen.getByRole('button', { name: 'Apply fixes to fields' }));
@@ -1849,7 +1849,7 @@ describe('CreateChgTab', () => {
     expect(recheckPrompt).toContain('Backout Trigger');
     expect(recheckPrompt).not.toContain('Blast Radius');
 
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'PASS | Backout Trigger — Smoke-test failure is a trigger.\nVERDICT: READY FOR APPROVAL' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this re-check' }));
@@ -1870,7 +1870,7 @@ describe('CreateChgTab', () => {
     act(() => setAiAssistUnlocked(true));
 
     await user.click(await screen.findByRole('button', { name: /Risk check with AI Assist/i }));
-    fireEvent.change(screen.getByRole('textbox', { name: "Paste the assistant's reply here" }), {
+    fireEvent.change(screen.getByRole('textbox', { name: "Paste Copilot's reply here" }), {
       target: { value: 'GAP: Missing test plan' },
     });
     await user.click(screen.getByRole('button', { name: 'Use this review' }));

@@ -193,7 +193,7 @@ function buildCheckInReplyForm(issues: readonly CheckInIssue[]): string[] {
 }
 
 /**
- * The follow-up for the same AI chat: the whole form again when the reply could not be read, or only the
+ * The follow-up for the same Copilot chat: the whole form again when the reply could not be read, or only the
  * rows for the issues it left out. Nothing missing is ever filled in by Toolbox.
  */
 export function buildCheckInFollowUpPrompt(issues: readonly CheckInIssue[], missingIssueKeys: readonly string[], wasReplyUnreadable: boolean): string {

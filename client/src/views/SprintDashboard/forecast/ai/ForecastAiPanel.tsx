@@ -86,7 +86,7 @@ function NarrativeSection({
   const [rejectedItems, setRejectedItems] = useState<Array<{ id: string; reason: string }>>([]);
   const [acceptedIds, setAcceptedIds] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  // A follow-up for the same AI chat when the reply was unreadable or left a section blank (GH #499).
+  // A follow-up for the same Copilot chat when the reply was unreadable or left a section blank (GH #499).
   const [followUpPrompt, setFollowUpPrompt] = useState('');
 
   function handleIngest(replyText: string): void {

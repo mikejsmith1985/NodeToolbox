@@ -121,7 +121,7 @@ export function AiSuggestionPanel({ canvasNodes, controller, wip, piName, onEnsu
   const [error, setError] = useState<string | null>(null);
   // Set after a master-plan ingest applies (a summary of what changed); cleared on any kind switch.
   const [planSummary, setPlanSummary] = useState<string | null>(null);
-  // The follow-up for the same AI chat when a reply strayed from the table or left features out ('' = none).
+  // The follow-up for the same Copilot chat when a reply strayed from the table or left features out ('' = none).
   const [followUpPrompt, setFollowUpPrompt] = useState('');
 
   const knownKeys = useMemo(() => new Set(canvasNodes.map((node) => node.issueKey)), [canvasNodes]);

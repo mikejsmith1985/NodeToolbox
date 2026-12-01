@@ -49,7 +49,7 @@ const TIMELINE_TABLE_HEADER = ['Task', 'Minutes', 'Why it runs here'];
 const TIMELINE_HEADER_COLUMNS = { task: /^(?:task|ctask)/i, minutes: /minute|duration|length/i };
 /** What to say when a reply has no row this reader can use — usually an assistant that answered in its own shape. */
 export const NO_TIMELINE_ROWS_MESSAGE = 'No task minutes could be read — the reply needs each CTASK with its minutes, not start '
-  + 'and end times. Copy the follow-up below into the same AI chat, then paste its reply here.';
+  + 'and end times. Copy the follow-up below into the same Copilot chat, then paste its reply here.';
 const MILLISECONDS_PER_MINUTE = 60_000;
 // The form's date-time length: "YYYY-MM-DDTHH:mm".
 const FORM_DATE_TIME_LENGTH = 16;

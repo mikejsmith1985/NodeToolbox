@@ -137,7 +137,7 @@ function describePiPlanTableRules(maxStoryPoints: number): string[] {
 }
 
 /**
- * The follow-up to paste into the same AI chat, or '' when the reply needs none. An unreadable reply gets
+ * The follow-up to paste into the same Copilot chat, or '' when the reply needs none. An unreadable reply gets
  * the whole table again; a reply that left Features without a usable Story gets a table of just those.
  * Nothing missing is ever guessed — the assistant is asked.
  *

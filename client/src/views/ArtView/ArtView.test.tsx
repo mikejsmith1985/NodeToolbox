@@ -835,7 +835,7 @@ describe('ArtView', () => {
     expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeInTheDocument();
   });
 
-  it('offers a follow-up for the same AI chat when the monthly reply could not be read', () => {
+  it('offers a follow-up for the same Copilot chat when the monthly reply could not be read', () => {
     mockState.activeTab = 'monthly';
     setAiAssistUnlocked(true);
     renderArtView();
@@ -843,7 +843,7 @@ describe('ArtView', () => {
     fireEvent.change(screen.getByLabelText('AI response'), { target: { value: 'The team grew signups this month.' } });
     fireEvent.click(screen.getByRole('button', { name: /Apply AI draft/i }));
 
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*Growth \| ___/);
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*Growth \| ___/);
   });
 
   // ── Monthly Report parity: pillar filter ──

@@ -75,7 +75,7 @@ async function loadEpic(user: ReturnType<typeof userEvent.setup>): Promise<void>
 /** Pastes a reply through the panel, as the PO does. */
 async function pasteReply(user: ReturnType<typeof userEvent.setup>, replyText: string): Promise<void> {
   await user.click(screen.getByRole('button', { name: 'Build the prompt' }));
-  await user.click(screen.getByLabelText(/Paste the assistant/i));
+  await user.click(screen.getByLabelText(/Paste Copilot/i));
   await user.paste(replyText);
   await user.click(screen.getByRole('button', { name: 'Read the reply' }));
 }
@@ -142,7 +142,7 @@ describe('EpicChecklistTab', () => {
 
     await pasteReply(user, 'This Epic is mostly ready. If you share the stories I can say more.');
 
-    const followUp = (await screen.findByLabelText(/follow-up for the same ai chat/i)) as HTMLTextAreaElement;
+    const followUp = (await screen.findByLabelText(/follow-up for the same copilot chat/i)) as HTMLTextAreaElement;
     expect(followUp.value).toContain('could not be read');
     expect(followUp.value).toContain('READINESS_REVIEW_TABLE:');
   });

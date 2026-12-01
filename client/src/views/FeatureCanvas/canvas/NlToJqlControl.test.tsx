@@ -53,8 +53,8 @@ describe('NlToJqlControl', () => {
     expect(screen.getByText(/No JQL query found/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Use this query/ })).not.toBeInTheDocument();
     expect(onAcceptJql).not.toHaveBeenCalled();
-    // A follow-up for the same AI chat asks for just the JQL line.
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toContain('JQL: [text]');
+    // A follow-up for the same Copilot chat asks for just the JQL line.
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toContain('JQL: [text]');
   });
 
   it('proposes only the query from an AI Mode reply with an intro, a ```jql block and a closing offer (GH #499)', () => {
