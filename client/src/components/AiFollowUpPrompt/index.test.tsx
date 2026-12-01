@@ -22,8 +22,8 @@ describe('AiFollowUpPrompt', () => {
     expect(screen.queryByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeNull();
   });
 
-  it('offers a follow-up too long for AI Mode\'s box in parts that each fit AI Mode (GH #499)', () => {
-    render(<AiFollowUpPrompt followUpPrompt={'Row | ___ | ___\n'.repeat(200)} />);
+  it('offers a follow-up too long for one Copilot message in parts that each fit', () => {
+    render(<AiFollowUpPrompt followUpPrompt={'Row | ___ | ___\n'.repeat(1_200)} />);
     expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeInTheDocument();
   });
 });

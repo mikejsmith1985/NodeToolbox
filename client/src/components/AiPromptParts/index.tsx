@@ -1,20 +1,18 @@
-// AiModePromptParts — Walks the user through pasting a long AI prompt into Google AI Mode one part at a time.
+// AiPromptParts — Walks the user through pasting a prompt too long for one Copilot message, one part at a time.
 //
-// GH #499: AI Mode, the team's only assistant, drops everything past 2,048 characters in a message and will not read an
-// attached file. It does keep a conversation, so a long prompt is sent as parts in ONE AI Mode chat (utils/aiModeParts).
-// One button copies the next part and moves on, so twenty-odd parts stay manageable. The part text itself is not
-// shown — the whole prompt already sits beside this panel on every surface, and a second copy would only confuse.
-// A "Save prompt to file" button is the escape hatch: it downloads the whole prompt as one text file, to hand to an
-// assistant that can read a file in one go instead of a chat box. Renders nothing for a prompt short enough to paste.
+// Copilot takes 16,000 characters a message (utils/aiPromptParts), so almost every prompt is pasted whole and this
+// renders nothing. A longer prompt is sent as parts in ONE Copilot chat; one button copies the next part and moves on.
+// The part text itself is not shown — the whole prompt already sits beside this panel on every surface. "Save prompt
+// to file" is the other way in: Copilot reads an attached file, so the whole prompt can go as one attachment.
 
 import { useState } from 'react';
 
 import { AttachmentIcon, CheckIcon, ClipboardIcon } from '../AppIcons/index.tsx';
 import { copyToClipboard } from '../../views/FeatureCanvas/ai/clipboard.ts';
 import {
-  AI_MODE_MESSAGE_CHARACTER_LIMIT, buildAiModePromptFile, isPromptTooLongForAiMode, splitPromptForAiMode,
-} from '../../utils/aiModeParts.ts';
-import styles from './AiModePromptParts.module.css';
+  ASSISTANT_MESSAGE_CHARACTER_LIMIT, buildAssistantPromptFile, isPromptTooLongForOneMessage, splitPromptIntoParts,
+} from '../../utils/aiPromptParts.ts';
+import styles from './AiPromptParts.module.css';
 
 // How long the browser keeps the download's temporary URL alive before it is released.
 const DOWNLOAD_URL_RELEASE_MS = 10_000;
@@ -37,8 +35,8 @@ function downloadPromptFile(promptFile: PromptFile): void {
   setTimeout(() => URL.revokeObjectURL(objectUrl), DOWNLOAD_URL_RELEASE_MS);
 }
 
-interface AiModePromptPartsProps {
-  /** The whole prompt; nothing shows when it fits one AI Mode message. */
+interface AiPromptPartsProps {
+  /** The whole prompt; nothing shows when it fits one Copilot message. */
   promptText: string;
   /** How a part reaches the clipboard; defaults to the app's shared clipboard helper. */
   writeText?: (copiedText: string) => void;
@@ -60,18 +58,18 @@ function describeProgress(lastCopiedPartIndex: number | null, partCount: number)
   if (lastCopiedPartIndex === null) return `Start with part 1 of ${partCount}.`;
   const copiedPartNumber = lastCopiedPartIndex + 1;
   if (copiedPartNumber === partCount) {
-    return `Part ${partCount} of ${partCount} copied — paste it into AI Mode; it answers now. Paste that answer here.`;
+    return `Part ${partCount} of ${partCount} copied — paste it into Copilot; it answers now. Paste that answer here.`;
   }
-  return `Part ${copiedPartNumber} of ${partCount} copied — paste it into AI Mode, wait for "READY FOR PART ${copiedPartNumber + 1}", then copy the next part.`;
+  return `Part ${copiedPartNumber} of ${partCount} copied — paste it into Copilot, wait for "READY FOR PART ${copiedPartNumber + 1}", then copy the next part.`;
 }
 
 /** The parts of a too-long prompt, one at a time, each with a copy button that steps on to the next. */
-export function AiModePromptParts({ promptText, writeText = copyToClipboard, saveFile = downloadPromptFile }: AiModePromptPartsProps) {
+export function AiPromptParts({ promptText, writeText = copyToClipboard, saveFile = downloadPromptFile }: AiPromptPartsProps) {
   const [progress, setProgress] = useState<PartProgress>({ forPromptText: promptText, ...NO_PROGRESS });
-  if (!isPromptTooLongForAiMode(promptText)) {
+  if (!isPromptTooLongForOneMessage(promptText)) {
     return null;
   }
-  const parts = splitPromptForAiMode(promptText);
+  const parts = splitPromptIntoParts(promptText);
   const partCount = parts.length;
   // A different prompt than the one the progress was recorded for starts over, without an effect.
   const currentProgress = progress.forPromptText === promptText ? progress : { forPromptText: promptText, ...NO_PROGRESS };
@@ -90,12 +88,12 @@ export function AiModePromptParts({ promptText, writeText = copyToClipboard, sav
   const showPart = (partIndex: number) => setProgress({ forPromptText: promptText, nextPartIndex: partIndex, lastCopiedPartIndex: null });
 
   return (
-    <div className={styles.promptParts} role="group" aria-label="Send the prompt to Google AI Mode in parts">
-      <p className={styles.title}>Too long for one AI Mode message — send it in {partCount} parts</p>
+    <div className={styles.promptParts} role="group" aria-label="Send the prompt to Copilot in parts">
+      <p className={styles.title}>Too long for one Copilot message — send it in {partCount} parts</p>
       <p className={styles.hint}>
-        AI Mode takes {AI_MODE_MESSAGE_CHARACTER_LIMIT.toLocaleString('en-US')} characters a message and drops the rest.
-        Paste every part, in order, into the <strong>same</strong> AI Mode conversation. It replies "READY FOR PART …"
-        until the last part, then answers — paste that answer here.
+        Copilot takes {ASSISTANT_MESSAGE_CHARACTER_LIMIT.toLocaleString('en-US')} characters a message. Paste every part, in
+        order, into the <strong>same</strong> Copilot chat. It replies "READY FOR PART …" until the last part, then
+        answers — paste that answer here. Or save the prompt to a file and attach it in Copilot instead.
       </p>
       <p className={styles.progress} aria-live="polite">{describeProgress(currentProgress.lastCopiedPartIndex, partCount)}</p>
       <div className={styles.actions}>
@@ -110,10 +108,10 @@ export function AiModePromptParts({ promptText, writeText = copyToClipboard, sav
         </button>
       </div>
       <div className={styles.actions}>
-        <button className={styles.button} onClick={() => saveFile(buildAiModePromptFile(promptText))} type="button">
+        <button className={styles.button} onClick={() => saveFile(buildAssistantPromptFile(promptText))} type="button">
           <AttachmentIcon /> Save prompt to file
         </button>
-        <span className={styles.hint}>Saves the whole prompt as one text file — for an assistant that reads a file instead of a chat box.</span>
+        <span className={styles.hint}>Saves the whole prompt as one text file to attach in Copilot (the paperclip), with a message such as: Follow the instructions in this file.</span>
       </div>
     </div>
   );

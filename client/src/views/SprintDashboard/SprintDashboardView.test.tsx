@@ -205,7 +205,7 @@ import SprintDashboardView from './SprintDashboardView.tsx';
 import styles from './SprintDashboardView.module.css';
 import { useSettingsStore } from '../../store/settingsStore.ts';
 import { setAiAssistUnlocked } from '../../store/aiAssistStore.ts';
-import { AI_MODE_MESSAGE_CHARACTER_LIMIT } from '../../utils/aiModeParts.ts';
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT } from '../../utils/aiPromptParts.ts';
 
 describe('SprintDashboardView', () => {
   beforeEach(() => {
@@ -1104,7 +1104,7 @@ describe('SprintDashboardView', () => {
       if (path.startsWith('/rest/api/2/search?jql=')) {
         return Promise.resolve({
           issues: [
-            { id: 'TBX-99', key: 'TBX-99', fields: { summary: 'x'.repeat(AI_MODE_MESSAGE_CHARACTER_LIMIT + 1), status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } }, assignee: { displayName: 'Alice Johnson' }, issuetype: { name: 'Story', iconUrl: 'story.png' }, priority: { name: 'High', iconUrl: 'priority.png' }, description: 'Release details', customfield_10200: 'Validation notes' } },
+            { id: 'TBX-99', key: 'TBX-99', fields: { summary: 'x'.repeat(ASSISTANT_MESSAGE_CHARACTER_LIMIT + 1), status: { name: 'In Progress', statusCategory: { key: 'indeterminate' } }, assignee: { displayName: 'Alice Johnson' }, issuetype: { name: 'Story', iconUrl: 'story.png' }, priority: { name: 'High', iconUrl: 'priority.png' }, description: 'Release details', customfield_10200: 'Validation notes' } },
           ],
         });
       }

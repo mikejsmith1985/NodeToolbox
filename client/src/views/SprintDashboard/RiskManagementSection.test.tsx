@@ -16,7 +16,7 @@ vi.mock('../../services/jiraApi.ts', () => ({
 
 import RiskManagementSection from './RiskManagementSection.tsx';
 import { setAiAssistUnlocked } from '../../store/aiAssistStore.ts';
-import { AI_MODE_MESSAGE_CHARACTER_LIMIT } from '../../utils/aiModeParts.ts';
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT } from '../../utils/aiPromptParts.ts';
 
 // ── Inline test utilities (mirror the module-private helpers) ──
 
@@ -238,7 +238,7 @@ describe('RiskManagementSection — AI Assist unlock', () => {
           priority: { name: 'High' },
           assignee: null,
           duedate: null,
-          description: 'x'.repeat(AI_MODE_MESSAGE_CHARACTER_LIMIT + 1),
+          description: 'x'.repeat(ASSISTANT_MESSAGE_CHARACTER_LIMIT + 1),
         },
       }],
     });

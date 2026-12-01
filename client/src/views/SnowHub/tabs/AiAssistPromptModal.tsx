@@ -8,7 +8,7 @@ import { useState } from 'react';
 
 import { CheckIcon, ClipboardIcon } from '../../../components/AppIcons/index.tsx';
 import { useCopyFeedback } from '../../../hooks/useCopyFeedback.ts';
-import { AiModePromptParts } from '../../../components/AiModePromptParts/index.tsx';
+import { AiPromptParts } from '../../../components/AiPromptParts/index.tsx';
 import styles from './CreateChgTab.module.css';
 
 /**
@@ -65,8 +65,8 @@ export function AiAssistPromptModal({ session, onClose }: AiAssistPromptModalPro
     <div className={styles.passphraseOverlay}>
       <div className={styles.promptModal}>
         <p className={styles.promptInstructions}>{session.instructions}</p>
-        {/* Past AI Mode's box, the parts are the way in; the whole prompt stays below to read or copy (GH #499). */}
-        <AiModePromptParts promptText={session.promptText} />
+        {/* Past one Copilot message, the parts are the way in; the whole prompt stays below to read or copy. */}
+        <AiPromptParts promptText={session.promptText} />
         <textarea aria-label="Prompt" className={styles.promptTextArea} readOnly value={session.promptText} />
         <div className={styles.promptActions}>
           <button

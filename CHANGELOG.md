@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **AI prompts go back to Copilot: a prompt is pasted whole, not in 2,048-character parts.** The team's assistant is
+  Microsoft 365 Copilot again, not Google AI Mode. One shared limit (`utils/aiPromptParts.ts`) now sits at Copilot's
+  16,000 characters a message, so "Copy part 1 of N" only appears for a prompt longer than that. The panel's wording
+  says Copilot, and "Save prompt to file" now names the file `copilot-prompt-…txt` and suggests attaching it in
+  Copilot. The table-and-heading reply readers built for AI Mode stay: they still read JSON, and they also read
+  Copilot's own tables and headings. The shared part-sender is renamed `AiPromptParts` (was `AiModePromptParts`).
 - **SNow Wizard: "Start over" now says how to really get back to a change it already created.** It told users to
   choose "Finish one I started" and "Finish changes you already created", buttons that no longer exist. Starting
   over also clears the job, so Home's "Finish it" banner no longer knows the change. The question now says to go

@@ -7,7 +7,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AI_MODE_MESSAGE_CHARACTER_LIMIT } from '../../../utils/aiModeParts.ts';
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT } from '../../../utils/aiPromptParts.ts';
 import type { PlanResult } from './capacityTypes.ts';
 import { CapacityPlanPanel, PlanProjectionView } from './CapacityPlanPanel.tsx';
 import { useCapacityDetailsStore } from './useCapacityDetailsStore.ts';
@@ -87,7 +87,7 @@ describe('PlanProjectionView (presentational)', () => {
   });
 
   it('offers an evaluation prompt too long for AI Mode\'s message box in parts that each fit AI Mode (GH #499)', () => {
-    const longConstraint = 'x'.repeat(AI_MODE_MESSAGE_CHARACTER_LIMIT + 1);
+    const longConstraint = 'x'.repeat(ASSISTANT_MESSAGE_CHARACTER_LIMIT + 1);
     render(<PlanProjectionView result={buildFixtureResult()} piName="PI 26.3" todayIso="2026-07-08" additionalDetails={longConstraint} />);
 
     expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeInTheDocument();
