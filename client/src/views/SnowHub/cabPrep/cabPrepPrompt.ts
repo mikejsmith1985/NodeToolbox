@@ -243,7 +243,7 @@ export function mergeCabPreparedAnswers(
 }
 
 /**
- * The follow-up for the same AI chat, or '' when every question has an answer. An unreadable reply gets the whole table
+ * The follow-up for the same Copilot chat, or '' when every question has an answer. An unreadable reply gets the whole table
  * again; a reply that left questions out gets a table of only those, so the answers already given are kept.
  */
 export function buildCabPrepFollowUp(answers: readonly CabPreparedAnswer[], wasReplyUnreadable: boolean): string {

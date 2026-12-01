@@ -135,11 +135,11 @@ describe('ForecastAiPanel', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/No JSON object/);
   });
 
-  it('shows a follow-up for the same AI chat when the reply cannot be read (GH #499)', () => {
+  it('shows a follow-up for the same Copilot chat when the reply cannot be read (GH #499)', () => {
     render(<ForecastAiPanel forecast={FORECAST} />);
     ingestIntoFirstPanel('ENC-1 looks late to me.');
 
-    const followUpBox = screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement;
+    const followUpBox = screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement;
     expect(followUpBox.value).toContain('where-we-are | ___');
   });
 
@@ -155,7 +155,7 @@ describe('ForecastAiPanel', () => {
 
     expect(screen.getByText('One issue is late')).toBeInTheDocument();
     // Three required sections were left out, so a follow-up asks for only those.
-    const followUpBox = screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement;
+    const followUpBox = screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement;
     expect(followUpBox.value).toContain('who-has-room | ___');
   });
 });

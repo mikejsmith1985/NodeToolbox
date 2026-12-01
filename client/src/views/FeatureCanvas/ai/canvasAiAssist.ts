@@ -241,7 +241,7 @@ export function buildCanvasAiPrompt(kind: AiSuggestionKind, issues: readonly AiP
 }
 
 /**
- * The follow-up to paste into the same AI chat, or '' when the reply needs none.
+ * The follow-up to paste into the same Copilot chat, or '' when the reply needs none.
  *
  * An unreadable reply gets the whole table again; a reply that left issues unanswered gets a table
  * of just those. Nothing missing is ever guessed. Triage rows are optional (blank = stays active),
@@ -472,7 +472,7 @@ const SCOPE_QUERY_SECTION: ReplySection<'jql'> = { key: 'jql', marker: 'JQL', he
 const FIRST_CODE_BLOCK_PATTERN = /```[\w-]*\s*\n([\s\S]*?)```/;
 // Inline-code marks an assistant puts around a one-line query.
 const INLINE_CODE_MARK_PATTERN = /^`+|`+$/g;
-const NO_JQL_FOUND_MESSAGE = 'No JQL query found in the reply — copy the follow-up below into the same AI chat.';
+const NO_JQL_FOUND_MESSAGE = 'No JQL query found in the reply — copy the follow-up below into the same Copilot chat.';
 
 /** Builds the prompt that turns a natural-language scope description into one JQL query. */
 export function buildScopeQueryPrompt(context: { projectKey: string; piName: string; description: string }): string {

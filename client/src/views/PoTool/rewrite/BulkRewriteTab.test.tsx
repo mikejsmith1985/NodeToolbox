@@ -109,7 +109,7 @@ describe('BulkRewriteTab honest states', () => {
     });
     await user.click(screen.getByRole('button', { name: /build the prompt/i }));
     await waitFor(() => {
-      expect(screen.getByLabelText(/paste the assistant/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/paste copilot/i)).toBeInTheDocument();
     });
 
     const reply = JSON.stringify({
@@ -121,7 +121,7 @@ describe('BulkRewriteTab honest states', () => {
       ],
     });
     // fireEvent.change avoids userEvent.type parsing the JSON braces as key syntax.
-    fireEvent.change(screen.getByLabelText(/paste the assistant/i), { target: { value: reply } });
+    fireEvent.change(screen.getByLabelText(/paste copilot/i), { target: { value: reply } });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
 
     await waitFor(() => {
@@ -158,7 +158,7 @@ describe('BulkRewriteTab honest states', () => {
     await user.click(screen.getByRole('button', { name: /capture originals/i }));
 
     await user.click(await screen.findByRole('button', { name: /build the prompt/i }));
-    fireEvent.change(await screen.findByLabelText(/paste the assistant/i), { target: { value: 'sorry, I could not do that' } });
+    fireEvent.change(await screen.findByLabelText(/paste copilot/i), { target: { value: 'sorry, I could not do that' } });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
 
     await waitFor(() => {
@@ -192,7 +192,7 @@ describe('BulkRewriteTab honest states', () => {
     // Build + ingest part 1 only (propose the first three issues, leaving the rest outstanding).
     await user.click(screen.getAllByRole('button', { name: /build the prompt/i })[0]);
     await waitFor(() => {
-      expect(screen.getByLabelText(/paste the assistant/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/paste copilot/i)).toBeInTheDocument();
     });
     const partOneReply = JSON.stringify({
       kind: 'featureRewriteBatch',
@@ -202,7 +202,7 @@ describe('BulkRewriteTab honest states', () => {
         { key: 'ABC-3', description: 'Description:\nthree', acceptanceCriteria: 'ac3' },
       ],
     });
-    fireEvent.change(screen.getByLabelText(/paste the assistant/i), { target: { value: partOneReply } });
+    fireEvent.change(screen.getByLabelText(/paste copilot/i), { target: { value: partOneReply } });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
 
     // Every part must still be on screen. Ingesting part one gives those issues a working draft, and
@@ -227,7 +227,7 @@ describe('BulkRewriteTab honest states', () => {
     await user.click(await screen.findByRole('button', { name: /build the prompt/i }));
 
     const reply = JSON.stringify({ kind: 'featureRewriteBatch', items: [{ key: 'ABC-1', description: 'Description:\nx', acceptanceCriteria: 'ac' }] });
-    fireEvent.change(await screen.findByLabelText(/paste the assistant/i), { target: { value: reply } });
+    fireEvent.change(await screen.findByLabelText(/paste copilot/i), { target: { value: reply } });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
 
     await waitFor(() => expect(screen.getByText(/Applied 1 re-write/)).toBeInTheDocument());
@@ -638,7 +638,7 @@ describe('BulkRewriteTab refine loop', () => {
         { key: 'ABC-2', description: 'Description:\nfresh draft', acceptanceCriteria: 'ac' },
       ],
     });
-    fireEvent.change(await screen.findByLabelText(/paste the assistant/i), { target: { value: reply } });
+    fireEvent.change(await screen.findByLabelText(/paste copilot/i), { target: { value: reply } });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
 
     const notice = await screen.findByText(/replaced wording you had edited by hand/);
@@ -659,7 +659,7 @@ describe('BulkRewriteTab refine loop', () => {
     await user.click(await screen.findByRole('button', { name: /build the prompt/i }));
 
     const reply = JSON.stringify({ kind: 'featureRewriteBatch', items: [{ key: 'ABC-9', description: 'Description:\nx', acceptanceCriteria: 'ac' }] });
-    fireEvent.change(await screen.findByLabelText(/paste the assistant/i), { target: { value: reply } });
+    fireEvent.change(await screen.findByLabelText(/paste copilot/i), { target: { value: reply } });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
 
     await waitFor(() => expect(screen.getByText(/Applied 1 re-write/)).toBeInTheDocument());
@@ -808,7 +808,7 @@ describe('BulkRewriteTab empty reply', () => {
     await user.click(screen.getByRole('button', { name: /capture originals/i }));
     await user.click(await screen.findByRole('button', { name: /build the prompt/i }));
 
-    fireEvent.change(await screen.findByLabelText(/paste the assistant/i), {
+    fireEvent.change(await screen.findByLabelText(/paste copilot/i), {
       target: { value: '{"kind":"featureRewriteBatch","items":[]}' },
     });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
@@ -828,7 +828,7 @@ describe('BulkRewriteTab empty reply', () => {
     await user.click(screen.getByRole('button', { name: /capture originals/i }));
     await user.click(await screen.findByRole('button', { name: /build the prompt/i }));
 
-    fireEvent.change(await screen.findByLabelText(/paste the assistant/i), {
+    fireEvent.change(await screen.findByLabelText(/paste copilot/i), {
       target: { value: '{"kind":"featureRewriteBatch","items":[{"key":"OTHER-9","description":"x"}]}' },
     });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
@@ -1030,7 +1030,7 @@ describe('BulkRewriteTab — replies from Google AI Mode', () => {
     await user.type(screen.getByLabelText('Jira keys'), 'ABC-1 ABC-2');
     await user.click(screen.getByRole('button', { name: /capture originals/i }));
     await user.click(await screen.findByRole('button', { name: /build the prompt/i }));
-    fireEvent.change(await screen.findByLabelText(/paste the assistant/i), { target: { value: replyText } });
+    fireEvent.change(await screen.findByLabelText(/paste copilot/i), { target: { value: replyText } });
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
   }
 
@@ -1038,7 +1038,7 @@ describe('BulkRewriteTab — replies from Google AI Mode', () => {
     await readReplyForTwoIssues('Here are the re-writes.\n\n## ISSUE ABC-1\n### Description\nrewritten\n\nLet me know if you want more.');
 
     await waitFor(() => expect(screen.getByText(/Applied 1 re-write/)).toBeInTheDocument());
-    const followUp = (screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value;
+    const followUp = (screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value;
     expect(followUp).toContain('ISSUE ABC-2');
     expect(followUp).not.toContain('ISSUE ABC-1');
   });
@@ -1047,13 +1047,13 @@ describe('BulkRewriteTab — replies from Google AI Mode', () => {
     await readReplyForTwoIssues('Sorry, I could not do that.');
 
     await waitFor(() => expect(screen.getByText(/Could not read the reply/)).toBeInTheDocument());
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toContain('could not be read');
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toContain('could not be read');
   });
 
   it('offers no follow-up when every issue came back', async () => {
     await readReplyForTwoIssues('ISSUE ABC-1\nDescription:\none\nISSUE ABC-2\nDescription:\ntwo');
 
     await waitFor(() => expect(screen.getByText(/Applied 2 re-write/)).toBeInTheDocument());
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
   });
 });

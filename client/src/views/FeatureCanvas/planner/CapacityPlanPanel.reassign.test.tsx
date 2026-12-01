@@ -131,15 +131,15 @@ describe('CapacityPlanPanel reassignment toggle', () => {
     fireEvent.click(screen.getByRole('button', { name: /Apply to canvas/ }));
 
     expect(controller.setStoryAssignee).toHaveBeenCalledWith('DENP-1', 'DENP-2', 'Jane Doe');
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
   });
 
-  it('offers a follow-up for the same AI chat when the reply could not be read', () => {
+  it('offers a follow-up for the same Copilot chat when the reply could not be read', () => {
     renderReadyPanel(buildControllerStub());
 
     fireEvent.change(screen.getByLabelText('Paste plan reply to ingest'), { target: { value: 'Move DENP-2 to the first sprint.' } });
     fireEvent.click(screen.getByRole('button', { name: /Apply to canvas/ }));
 
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*PLAN_TABLE:/);
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*PLAN_TABLE:/);
   });
 });

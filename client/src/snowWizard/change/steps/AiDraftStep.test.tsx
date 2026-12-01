@@ -27,7 +27,7 @@ function renderStep(crg: CrgHook) {
 }
 
 function pasteReply(replyText: string) {
-  fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: replyText } });
+  fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: replyText } });
   fireEvent.click(screen.getByRole('button', { name: 'Read the reply' }));
 }
 
@@ -58,11 +58,11 @@ describe('AiDraftStep', () => {
     renderStep(crg);
     pasteReply('Here are the fields.\n\nShort Description\nPortal login fix\n\nIf you want, I can refine these.');
 
-    const followUpText = (screen.getByLabelText('Follow-up for the same AI chat') as HTMLTextAreaElement).value;
+    const followUpText = (screen.getByLabelText('Follow-up for the same Copilot chat') as HTMLTextAreaElement).value;
     expect(followUpText).toContain('DESCRIPTION, JUSTIFICATION, RISK_AND_IMPACT, IMPLEMENTATION_PLAN, TEST_PLAN, BACKOUT_PLAN');
 
     pasteReply('DESCRIPTION: a\nJUSTIFICATION: b\nRISK_AND_IMPACT: c\nIMPLEMENTATION_PLAN: d\nTEST_PLAN: e\nBACKOUT_PLAN: f');
-    expect(screen.queryByLabelText('Follow-up for the same AI chat')).toBeNull();
+    expect(screen.queryByLabelText('Follow-up for the same Copilot chat')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Fill in 7 fields' }));
     expect(crg.actions.updateGeneratedField).toHaveBeenCalledWith('shortDescription', 'Portal login fix');
   });

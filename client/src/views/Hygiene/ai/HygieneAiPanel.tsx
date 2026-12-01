@@ -85,7 +85,7 @@ export function HygieneAiPanel({
   const [unparsedCount, setUnparsedCount] = useState(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
-  // A follow-up for the same AI chat when the reply was unreadable or left fixes out (GH #499).
+  // A follow-up for the same Copilot chat when the reply was unreadable or left fixes out (GH #499).
   const [followUpPrompt, setFollowUpPrompt] = useState('')
 
   const fixableFindings = useMemo(

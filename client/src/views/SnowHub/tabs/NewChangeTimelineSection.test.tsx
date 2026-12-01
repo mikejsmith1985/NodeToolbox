@@ -36,7 +36,7 @@ describe('NewChangeTimelineSection', () => {
 
     const implementationNumber = /(CTASK\d+) — Implementation \(created by ServiceNow\)/.exec(promptText)?.[1];
     const businessNumber = /(CTASK\d+) — Review Business Checkout/.exec(promptText)?.[1];
-    fireEvent.change(screen.getByLabelText(/Paste the assistant/), {
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), {
       target: { value: `TIMELINE:\n${implementationNumber} | 45\n${businessNumber} | 30` },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Use this timeline' }));

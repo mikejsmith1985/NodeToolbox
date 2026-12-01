@@ -358,12 +358,12 @@ export interface ReleaseAiAssistReplyReading {
   document: ReleaseAiAssistTableDocument | null;
   /** Why nothing could be read, or which parts are still missing; null when the reply was complete. */
   message: string | null;
-  /** For the same AI chat — the form again, or only the parts left out. '' when nothing needs asking. */
+  /** For the same Copilot chat — the form again, or only the parts left out. '' when nothing needs asking. */
   followUpPrompt: string;
 }
 
 const FORM_PARTIAL_MESSAGE = 'Some release items or the summary were left out or left blank, and are not shown. Copy '
-  + 'the follow-up below into the same AI chat, then paste its reply under this one and render again.';
+  + 'the follow-up below into the same Copilot chat, then paste its reply under this one and render again.';
 
 /** The filled-in form's reading as a document — null until it has a summary and at least one complete row. */
 function readFormReply(responseText: string, expectation: ReleaseAiAssistReplyExpectation): ReleaseAiAssistReplyReading {

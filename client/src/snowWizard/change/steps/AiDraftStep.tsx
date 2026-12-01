@@ -34,14 +34,14 @@ const NO_JIRA_EVIDENCE: readonly JiraEvidenceAttachment[] = [];
 
 const PURPOSE_WORDS: Readonly<Record<AiDraftPurpose, { intro: string; applyVerb: string; doneVerb: string }>> = {
   write: {
-    intro: 'The quickest way through. Your AI assistant writes the title, description, justification, risk and the three '
+    intro: 'The quickest way through. Copilot writes the title, description, justification, risk and the three '
       + 'plans from the Jira work you chose and every choice you made on the steps before. Those choices stay as they are. '
       + 'You see each text next to what is there now. Already typed the plans yourself? Just press Next.',
     applyVerb: 'Fill in',
     doneVerb: 'Filled in',
   },
   polish: {
-    intro: 'Optional. Your AI assistant reads everything you wrote the way Release Management will, and rewrites what '
+    intro: 'Optional. Copilot reads everything you wrote the way Release Management will, and rewrites what '
       + 'would not pass. You see each change next to what is there now, and one button applies them all right here.',
     applyVerb: 'Apply',
     doneVerb: 'Applied',

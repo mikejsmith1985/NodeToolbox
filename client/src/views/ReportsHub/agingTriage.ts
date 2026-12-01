@@ -192,7 +192,7 @@ export function findMissingTriageKeys(
 }
 
 /**
- * The follow-up for the same AI chat: the whole table again when the reply could not be read, or only the
+ * The follow-up for the same Copilot chat: the whole table again when the reply could not be read, or only the
  * rows for the issues it left without a verdict. '' when nothing is missing.
  */
 export function buildAgingTriageFollowUpPrompt(

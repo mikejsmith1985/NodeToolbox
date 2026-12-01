@@ -166,10 +166,10 @@ function NumberStep({ job }: { job: ReviewJob }) {
   );
 }
 
-const NO_NOTE_TEXT = `That reply holds no coaching note. Finish the discussion, then paste the follow-up below into your AI assistant's chat (or type "${WRITE_NOTE_COMMAND}") and paste its whole reply here.`;
+const NO_NOTE_TEXT = `That reply holds no coaching note. Finish the discussion, then paste the follow-up below into the Copilot chat (or type "${WRITE_NOTE_COMMAND}") and paste its whole reply here.`;
 
 /**
- * "Talk it through with your AI assistant": one prompt carrying the change, every verdict and the rules, so the
+ * "Talk it through with Copilot": one prompt carrying the change, every verdict and the rules, so the
  * reviewer can question the change in their assistant's chat — then the note they agreed on is pasted back here and
  * becomes the coaching note.
  */
@@ -181,15 +181,15 @@ function DiscussionCard({ job, review }: { job: ReviewJob; review: ChangeReviewR
     if (assistantNoteText === null) return { message: NO_NOTE_TEXT, followUpPrompt: buildCoachingNoteFollowUp() };
     job.applyAssistantNote(assistantNoteText);
     return {
-      message: `✓ The note for ${creatorName} now holds what you agreed with your AI assistant. Read it and send it on the next step.`,
+      message: `✓ The note for ${creatorName} now holds what you agreed with Copilot. Read it and send it on the next step.`,
       followUpPrompt: '',
     };
   }
   return (
     <div className={shellStyles.card}>
-      <h3 className={shellStyles.cardTitle}>Talk it through with your AI assistant (optional)</h3>
-      <p className={shellStyles.hint}>{`Copy this into your AI assistant to question the change and test these findings — it has the change's text, every check above and the rules behind them, and it will ask you what it cannot tell from the record. When you agree, type "${WRITE_NOTE_COMMAND}" in its chat and paste its reply below: that becomes the note for ${creatorName}.`}</p>
-      <PromptRound promptText={promptText} copyLabel="Copy the prompt" readButtonLabel="Use the assistant's note" onReadReply={readReply} />
+      <h3 className={shellStyles.cardTitle}>Talk it through with Copilot (optional)</h3>
+      <p className={shellStyles.hint}>{`Copy this into Copilot to question the change and test these findings — it has the change's text, every check above and the rules behind them, and it will ask you what it cannot tell from the record. When you agree, type "${WRITE_NOTE_COMMAND}" in its chat and paste its reply below: that becomes the note for ${creatorName}.`}</p>
+      <PromptRound promptText={promptText} copyLabel="Copy the prompt" readButtonLabel="Use Copilot's note" onReadReply={readReply} />
     </div>
   );
 }
@@ -230,7 +230,7 @@ function NoteStep({ job, review }: { job: ReviewJob; review: ChangeReviewResult 
       <p className={shellStyles.hint}>Change anything you like, then copy it or open it as an email. You send it — nothing is posted to ServiceNow.</p>
       {job.isAssistantNote ? (
         <div className={shellStyles.actions}>
-          <p className={shellStyles.hint}>This is the note you agreed with your AI assistant.</p>
+          <p className={shellStyles.hint}>This is the note you agreed with Copilot.</p>
           <button type="button" className={shellStyles.secondaryButton} onClick={job.restoreWizardNote}>Use the Wizard&apos;s own note instead</button>
         </div>
       ) : null}

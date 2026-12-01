@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Every AI step names Copilot, not a generic "AI assistant".** In the SNow Wizard and in Toolbox, the instructions
+  now say "paste it into Copilot", "Paste Copilot's whole reply here", "Follow-up for the same Copilot chat",
+  "Talk it through with Copilot" and "Use Copilot's note". Only wording changed; feature names such as "AI Assist"
+  and "AI Risk Check" are kept.
 - **AI prompts go back to Copilot: a prompt is pasted whole, not in 2,048-character parts.** The team's assistant is
   Microsoft 365 Copilot again, not Google AI Mode. One shared limit (`utils/aiPromptParts.ts`) now sits at Copilot's
   16,000 characters a message, so "Copy part 1 of N" only appears for a prompt longer than that. The panel's wording

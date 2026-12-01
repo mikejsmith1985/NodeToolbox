@@ -773,7 +773,7 @@ function PersonalFlowCoachingSection({
 }): React.JSX.Element {
   const [coaching, setCoaching] = useState<PersonalFlowCoaching | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // A follow-up for the same AI chat when the reply could not be used (GH #499).
+  // A follow-up for the same Copilot chat when the reply could not be used (GH #499).
   const [followUpPrompt, setFollowUpPrompt] = useState('');
 
   const prompt = useMemo(

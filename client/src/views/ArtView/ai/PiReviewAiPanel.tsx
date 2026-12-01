@@ -93,7 +93,7 @@ export function PiReviewAiPanel({ rows, columnAvailability, onApplySuggestion }:
   const [unparsedCount, setUnparsedCount] = useState(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
-  // The follow-up for the same AI chat when a reply strayed from the table or left Features out ('' = none).
+  // The follow-up for the same Copilot chat when a reply strayed from the table or left Features out ('' = none).
   const [followUpPrompt, setFollowUpPrompt] = useState('')
 
   const hasFeatures = useMemo(

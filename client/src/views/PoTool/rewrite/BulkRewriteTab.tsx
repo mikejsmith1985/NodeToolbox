@@ -83,7 +83,7 @@ function mintBatchId(): string {
 
 /**
  * The follow-up for the issues a read reply left out of its part — none at all, or a block with nothing in it — asking
- * the same AI chat for only those (GH #499). Never filled in from anything else; '' when the part came back whole.
+ * the same Copilot chat for only those (GH #499). Never filled in from anything else; '' when the part came back whole.
  */
 function buildMissingIssuesFollowUp(partJiraKeys: readonly string[], result: BatchReplyParseResult): string {
   const missingJiraKeys = partJiraKeys.filter((jiraKey) => !result.rewritesByKey[jiraKey]);
@@ -434,7 +434,7 @@ export default function BulkRewriteTab({ dashboardTeamProfileId, selectedPiName 
       setIngestNotice(null);
       return {
         acceptedCount: 0,
-        errors: [`Could not read the reply: ${reason} Paste the assistant's full reply — or send the follow-up below to the same chat and paste its answer.`],
+        errors: [`Could not read the reply: ${reason} Paste Copilot's full reply — or send the follow-up below to the same chat and paste its answer.`],
         followUpPrompt: buildBulkRewriteFollowUpPrompt(partJiraKeys, true),
       };
     }

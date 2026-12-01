@@ -100,7 +100,7 @@ function describeSelectionReplyForm(): string[] {
   ];
 }
 
-/** The follow-up for the same AI chat when the reply could not be read: the same form, asking for nothing new. */
+/** The follow-up for the same Copilot chat when the reply could not be read: the same form, asking for nothing new. */
 export function buildDocumentSelectionFollowUpPrompt(): string {
   return [
     'Your last reply was not in the form I need, so it could not be read. Keep the documents you chose, but list them like this.',

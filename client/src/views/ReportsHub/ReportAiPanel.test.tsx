@@ -62,7 +62,7 @@ describe('ReportAiPanel', () => {
     const ingestButton = screen.getByRole('button', { name: /ingest verdicts/i });
     expect(ingestButton).toBeDisabled();
 
-    fireEvent.change(screen.getByPlaceholderText(/paste the assistant's json reply/i), { target: { value: '{"kind":"x"}' } });
+    fireEvent.change(screen.getByPlaceholderText(/paste copilot's json reply/i), { target: { value: '{"kind":"x"}' } });
     expect(ingestButton).toBeEnabled();
     fireEvent.click(ingestButton);
     expect(onIngest).toHaveBeenCalledWith('{"kind":"x"}');
@@ -91,7 +91,7 @@ describe('ReportAiPanel', () => {
 
     expect(screen.queryByRole('button', { name: /run via ai assist/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /copy prompt/i })).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/paste the assistant's json reply/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/paste copilot's json reply/i)).toBeInTheDocument();
   });
 
   it('shows the advisory hint by default', () => {
@@ -120,13 +120,13 @@ describe('ReportAiPanel', () => {
     expect(screen.getByText(/an accepted estimate can update the jira issue/i)).toBeInTheDocument();
     expect(screen.queryByText(/writes nothing to jira/i)).not.toBeInTheDocument();
   });
-  it('shows a follow-up for the same AI chat only when the caller passes one', () => {
+  it('shows a follow-up for the same Copilot chat only when the caller passes one', () => {
     // An AI Mode reply that strayed from the table gets a follow-up rather than a dead end (GH #499).
     act(() => setAiAssistUnlocked(true));
     const { rerender } = render(
       <ReportAiPanel error={null} ingestLabel="Ingest" onIngest={vi.fn()} prompt="P" title="AI triage" />,
     );
-    expect(screen.queryByText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
 
     rerender(
       <ReportAiPanel
@@ -139,6 +139,6 @@ describe('ReportAiPanel', () => {
         title="AI triage"
       />,
     );
-    expect(screen.getByLabelText(/follow-up for the same ai chat/i)).toHaveValue('Put your answers in this table');
+    expect(screen.getByLabelText(/follow-up for the same copilot chat/i)).toHaveValue('Put your answers in this table');
   });
 });

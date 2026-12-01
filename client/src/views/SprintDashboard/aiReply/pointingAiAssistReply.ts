@@ -3,7 +3,7 @@
 // The pointing prompt used to end with "Respond ONLY with a valid JSON array". Google's AI Mode ignores that and
 // answers with a table, so the prompt now ends with a table listing every story to estimate, and this reader takes
 // it back. Every old rule still holds: only stories in the queue, only points on the team's scale. A story the reply
-// left out or pointed off the scale is never estimated by Toolbox — it is named in a follow-up for the same AI chat.
+// left out or pointed off the scale is never estimated by Toolbox — it is named in a follow-up for the same Copilot chat.
 
 import {
   buildArrayFormatFixPrompt,
@@ -26,7 +26,7 @@ export interface AiAssistPointingItem {
 export interface PointingAiReplyReading {
   items: AiAssistPointingItem[];
   errorMessage: string | null;
-  /** For the same AI chat — the form again, or only the stories left out. '' when nothing needs asking. */
+  /** For the same Copilot chat — the form again, or only the stories left out. '' when nothing needs asking. */
   followUpPrompt: string;
 }
 
@@ -49,7 +49,7 @@ const NOT_ARRAY_MESSAGE = 'Expected a JSON array but found a different type.';
 const NO_VALID_ESTIMATES_MESSAGE = 'No valid estimates matched the current queue. Check that issue keys are correct and '
   + 'point values are on the scale (1 2 3 5 8 13 20 40 100).';
 const UNREADABLE_REPLY_MESSAGE = 'The reply was not in the asked-for table, so it could not be read. Copy the '
-  + 'follow-up below into the same AI chat, then paste its reply here.';
+  + 'follow-up below into the same Copilot chat, then paste its reply here.';
 
 // ── Prompt ──
 

@@ -6,7 +6,7 @@
 //
 // Google's AI Mode — the team's only assistant (GH #499) — ignores a JSON reply format, so the prompt ends with a
 // pre-filled table (one column per template part) and aiReply/riskAiAssistReply.ts reads it back. A reply that is
-// unreadable or leaves risks out gets a follow-up for the same AI chat; nothing missing is ever written.
+// unreadable or leaves risks out gets a follow-up for the same Copilot chat; nothing missing is ever written.
 
 import { useEffect, useState } from 'react';
 
@@ -187,7 +187,7 @@ export default function RiskManagementSection({
   const [generatedAiAssistPromptText, setGeneratedAiAssistPromptText] = useState('');
   const [aiAssistResponseInput, setAiAssistResponseInput] = useState('');
   const [aiAssistResponseParseError, setAiAssistResponseParseError] = useState<string | null>(null);
-  // A follow-up for the same AI chat, and the risks still awaiting an answer — so a follow-up's reply,
+  // A follow-up for the same Copilot chat, and the risks still awaiting an answer — so a follow-up's reply,
   // pasted on its own, is checked only against the risks it was asked about (GH #499).
   const [riskFollowUpPrompt, setRiskFollowUpPrompt] = useState('');
   const [pendingRiskKeys, setPendingRiskKeys] = useState<string[]>([]);
@@ -288,7 +288,7 @@ export default function RiskManagementSection({
       setAiAssistResponseInput('');
       setAiAssistResponseParseError(null);
     } else {
-      setAiAssistResponseParseError(`Writing ${items.length} refined risk(s). Some risks were left out or incomplete — copy the follow-up below into the same AI chat, then paste its reply here.`);
+      setAiAssistResponseParseError(`Writing ${items.length} refined risk(s). Some risks were left out or incomplete — copy the follow-up below into the same Copilot chat, then paste its reply here.`);
     }
 
     await Promise.allSettled(

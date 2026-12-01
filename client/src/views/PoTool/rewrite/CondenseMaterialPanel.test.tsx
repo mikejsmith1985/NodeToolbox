@@ -294,7 +294,7 @@ describe('CondenseMaterialPanel follow-ups for AI Mode', () => {
   /** Builds the open panel's prompt, pastes a reply and reads it. */
   async function readReply(user: ReturnType<typeof userEvent.setup>, replyText: string): Promise<void> {
     await user.click(screen.getByRole('button', { name: /build the prompt/i }));
-    await user.click(screen.getByLabelText(/paste the assistant/i));
+    await user.click(screen.getByLabelText(/paste copilot/i));
     await user.paste(replyText);
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
   }
@@ -307,7 +307,7 @@ describe('CondenseMaterialPanel follow-ups for AI Mode', () => {
     await readReply(user, 'Here is the extract.\n\n## Summary\nA billing grid.\n\n## Decisions\n- Consolidated statements');
 
     expect(onExtractDocument).toHaveBeenCalledWith(expect.objectContaining({ decisions: ['Consolidated statements'] }));
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toContain('FACTS: [text]');
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toContain('FACTS: [text]');
   });
 
   it('builds no brief from a reply missing a heading, and offers the follow-up instead', async () => {
@@ -324,6 +324,6 @@ describe('CondenseMaterialPanel follow-ups for AI Mode', () => {
 
     expect(onBuildBrief).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Problems with the reply')).toHaveTextContent('left out CONFLICTS');
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toContain('CONFLICTS: [text]');
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toContain('CONFLICTS: [text]');
   });
 });

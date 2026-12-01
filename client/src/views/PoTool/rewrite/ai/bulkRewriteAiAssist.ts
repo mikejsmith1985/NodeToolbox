@@ -374,7 +374,7 @@ function readRewriteReplyItems(replyText: string): unknown[] {
 // ── The follow-up ──
 
 /**
- * The follow-up for the same AI chat when a reply could not be read, or left issues out: the same block form, for
+ * The follow-up for the same Copilot chat when a reply could not be read, or left issues out: the same block form, for
  * only those issues. Each block is keyed, so its answer can be pasted and read on its own.
  */
 export function buildBulkRewriteFollowUpPrompt(missingJiraKeys: readonly string[], wasReplyUnreadable: boolean): string {

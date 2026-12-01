@@ -35,7 +35,7 @@ describe('PlanningStep', () => {
 
   it('asks the questions first and holds no AI round of its own — AI writes once, later (GH #468)', () => {
     render(<Harness />);
-    expect(screen.queryByLabelText(/Paste the assistant/)).toBeNull();
+    expect(screen.queryByLabelText(/Paste Copilot/)).toBeNull();
     expect(screen.getByText(/AI writes them on “Let AI write it”/)).toBeTruthy();
     expect(screen.getByText('Write the plans yourself (optional)')).toBeTruthy();
   });

@@ -93,7 +93,7 @@ export function readRcpJustificationReply(replyText: string): string {
 }
 
 /**
- * The follow-up for the same AI chat when a reply carries no readable justification, or '' when it does. It asks for
+ * The follow-up for the same Copilot chat when a reply carries no readable justification, or '' when it does. It asks for
  * the labelled form only — the rewrite is never taken from unlabelled prose, which may be the assistant's own commentary.
  */
 export function buildRcpJustificationFollowUp(replyText: string): string {

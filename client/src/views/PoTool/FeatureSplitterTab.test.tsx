@@ -360,7 +360,7 @@ describe('FeatureSplitterTab — AI assist, gate UNLOCKED (Scenario E)', () => {
   /** Runs the round trip and returns after the reply has been read. */
   async function ingestReply(replyText: string): Promise<void> {
     await userEvent.click(screen.getByRole('button', { name: /build the prompt/i }));
-    await userEvent.click(screen.getByLabelText(/paste the assistant/i));
+    await userEvent.click(screen.getByLabelText(/paste copilot/i));
     await userEvent.paste(replyText);
     await userEvent.click(screen.getByRole('button', { name: /read the reply/i }));
   }
@@ -466,13 +466,13 @@ describe('FeatureSplitterTab — AI assist, gate UNLOCKED (Scenario E)', () => {
     expect(await screen.findByText(/No JSON object found/)).toBeInTheDocument();
   });
 
-  it('offers a follow-up for the same AI chat when the reply could not be read (GH #499)', async () => {
+  it('offers a follow-up for the same Copilot chat when the reply could not be read (GH #499)', async () => {
     render(<FeatureSplitterTab dashboardTeamProfileId="profile-alpha" />);
     await loadFeature();
 
     await ingestReply('You could split this by workflow step.');
 
-    const followUpBox = await screen.findByLabelText(/follow-up for the same ai chat/i);
+    const followUpBox = await screen.findByLabelText(/follow-up for the same copilot chat/i);
     expect((followUpBox as HTMLTextAreaElement).value).toContain('SPLIT_TABLE:');
   });
 

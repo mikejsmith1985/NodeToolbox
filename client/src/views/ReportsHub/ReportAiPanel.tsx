@@ -41,7 +41,7 @@ export interface ReportAiPanelProps {
    */
   hint?: string;
   /**
-   * A follow-up for the same AI chat, shown under the error when the last reply was unreadable or incomplete. Omitted
+   * A follow-up for the same Copilot chat, shown under the error when the last reply was unreadable or incomplete. Omitted
    * or '' shows nothing, so callers that never pass it render exactly as before.
    */
   followUpPrompt?: string;
@@ -92,7 +92,7 @@ export function ReportAiPanel({
       <textarea
         value={responseText}
         onChange={(event) => setResponseText(event.target.value)}
-        placeholder="Paste the assistant's JSON reply or filled-in table here"
+        placeholder="Paste Copilot's JSON reply or filled-in table here"
         rows={5}
         className={styles.aiTextarea}
         aria-label={`${title} reply`}

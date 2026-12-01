@@ -112,7 +112,7 @@ export function buildEpicOrderPrompt(epics: readonly EpicToSchedule[], context: 
 }
 
 /**
- * The follow-up to paste into the same AI chat, or '' when the reply needs none. An unreadable reply gets the
+ * The follow-up to paste into the same Copilot chat, or '' when the reply needs none. An unreadable reply gets the
  * whole form again; a reply that left Epics without a position gets the form again with those Epics named,
  * because an order is judged as a whole. Nothing is guessed for an Epic the assistant did not place.
  *

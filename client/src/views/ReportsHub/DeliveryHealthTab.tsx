@@ -190,7 +190,7 @@ export default function DeliveryHealthTab() {
   const [teamContext, setTeamContext] = useState(() => readTeamContext());
   const [plan, setPlan] = useState<DeliveryHealthPlan | null>(null);
   const [planError, setPlanError] = useState<string | null>(null);
-  // A follow-up for the same AI chat when the reply was unreadable or left a part out (GH #499).
+  // A follow-up for the same Copilot chat when the reply was unreadable or left a part out (GH #499).
   const [planFollowUpPrompt, setPlanFollowUpPrompt] = useState('');
 
   async function handleRun(): Promise<void> {

@@ -28,17 +28,17 @@ export interface AiDraftReply {
   isUsable: boolean;
   message: string;
   suggestions: AiDraftSuggestion[];
-  /** For the same AI chat: the form again, or only the texts the reply left out; '' when nothing is missing (GH #499). */
+  /** For the same Copilot chat: the form again, or only the texts the reply left out; '' when nothing is missing (GH #499). */
   followUpPrompt: string;
 }
 
-const NOT_A_DRAFT_MESSAGE = 'That reply does not look like the AI draft — paste the follow-up below into the same AI chat, then paste its reply here.';
+const NOT_A_DRAFT_MESSAGE = 'That reply does not look like the AI draft — paste the follow-up below into the same Copilot chat, then paste its reply here.';
 const NOTHING_NEW_MESSAGE = 'The reply is in, but everything it suggested is already written the same way.';
 // Added when the reply left some of the seven texts out; the follow-up asks the same chat for only those.
-const TEXTS_LEFT_OUT_NOTE = ' Some texts were left out — paste the follow-up below into the same AI chat.';
+const TEXTS_LEFT_OUT_NOTE = ' Some texts were left out — paste the follow-up below into the same Copilot chat.';
 // Added when the reply wrote a draft per environment: only the first was read, and the follow-up asks for one set.
 const DRAFT_PER_ENVIRONMENT_NOTE = ' The reply wrote a separate draft for each environment, so only the first was read — '
-  + 'paste the follow-up below into the same AI chat to get one set of texts for every change.';
+  + 'paste the follow-up below into the same Copilot chat to get one set of texts for every change.';
 // Every text the drafting prompt asks for.
 const ASKED_FIELD_KEYS = Object.keys(CHG_TEXT_FIELD_LABELS) as ChgTextFieldKey[];
 // Overrides the shared [CONFIRM: ...] rule for the Wizard: a marker left in the text fails the Formula Card checks and

@@ -125,7 +125,7 @@ describe('BatchReadinessPanel', () => {
     await runQuery(user);
 
     await user.click(screen.getByRole('button', { name: 'Build the prompt' }));
-    await user.click(screen.getByLabelText(/Paste the assistant/i));
+    await user.click(screen.getByLabelText(/Paste Copilot/i));
     await user.paste(buildPartialReply());
     await user.click(screen.getByRole('button', { name: 'Read the reply' }));
 
@@ -145,7 +145,7 @@ describe('BatchReadinessPanel', () => {
     await runQuery(user);
 
     await user.click(screen.getByRole('button', { name: 'Build the prompt' }));
-    await user.click(screen.getByLabelText(/Paste the assistant/i));
+    await user.click(screen.getByLabelText(/Paste Copilot/i));
     await user.paste(buildGapReply());
     await user.click(screen.getByRole('button', { name: 'Read the reply' }));
 
@@ -162,7 +162,7 @@ describe('BatchReadinessPanel', () => {
     await runQuery(user);
 
     await user.click(screen.getByRole('button', { name: 'Build the prompt' }));
-    await user.click(screen.getByLabelText(/Paste the assistant/i));
+    await user.click(screen.getByLabelText(/Paste Copilot/i));
     await user.paste(buildGapReply());
     await user.click(screen.getByRole('button', { name: 'Read the reply' }));
 
@@ -204,11 +204,11 @@ describe('BatchReadinessPanel', () => {
     await runQuery(user);
 
     await user.click(screen.getByRole('button', { name: 'Build the prompt' }));
-    await user.click(screen.getByLabelText(/Paste the assistant/i));
+    await user.click(screen.getByLabelText(/Paste Copilot/i));
     await user.paste(buildPartialReply());
     await user.click(screen.getByRole('button', { name: 'Read the reply' }));
 
-    const followUp = (await screen.findByLabelText(/follow-up for the same ai chat/i)) as HTMLTextAreaElement;
+    const followUp = (await screen.findByLabelText(/follow-up for the same copilot chat/i)) as HTMLTextAreaElement;
     expect(followUp.value).toContain(`DENP-2 | ${DEFAULT_DOR_CRITERIA[0].id} | ___`);
     expect(followUp.value).not.toContain(`DENP-1 | ${DEFAULT_DOR_CRITERIA[0].id}`);
   });
@@ -220,7 +220,7 @@ describe('BatchReadinessPanel', () => {
     await runQuery(user);
 
     await user.click(screen.getByRole('button', { name: 'Build the prompt' }));
-    await user.click(screen.getByLabelText(/Paste the assistant/i));
+    await user.click(screen.getByLabelText(/Paste Copilot/i));
     await user.paste(buildPartialReply());
     await user.click(screen.getByRole('button', { name: 'Read the reply' }));
 

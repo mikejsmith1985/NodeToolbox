@@ -152,7 +152,7 @@ export function readAssistantCoachingNote(replyText: string): string | null {
   return noteText === '' ? null : noteText;
 }
 
-/** The follow-up for the same AI chat when a pasted reply holds no note: write the agreed note now, between the markers. */
+/** The follow-up for the same Copilot chat when a pasted reply holds no note: write the agreed note now, between the markers. */
 export function buildCoachingNoteFollowUp(): string {
   return [
     'That reply did not hold the coaching note in the form I need.',

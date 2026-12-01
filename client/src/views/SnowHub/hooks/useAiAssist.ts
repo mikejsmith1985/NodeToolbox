@@ -203,7 +203,7 @@ export function parseAiAssistChgResponse(responseText: string): Partial<AiAssist
 }
 
 /**
- * The follow-up for the same AI chat when a reply left out some of the asked-for CHG fields, or '' when none is
+ * The follow-up for the same Copilot chat when a reply left out some of the asked-for CHG fields, or '' when none is
  * needed. Only the missing fields are asked for, so the text already applied is kept (GH #499).
  */
 export function buildChgFieldsFollowUp(responseText: string, askedFieldKeys: readonly ChgTextFieldKey[]): string {

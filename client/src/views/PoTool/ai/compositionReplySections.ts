@@ -194,7 +194,7 @@ export function readCompositionReplySections(replyText: string, kind: string, is
 }
 
 /**
- * The follow-up to paste into the same AI chat: the whole layout again for a reply that could not be read, or only the
+ * The follow-up to paste into the same Copilot chat: the whole layout again for a reply that could not be read, or only the
  * sections left out. Empty when nothing is missing.
  */
 export function buildCompositionSectionsFollowUp(reading: CompositionReplyReading): string {

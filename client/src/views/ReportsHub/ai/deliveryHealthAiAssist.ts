@@ -226,7 +226,7 @@ function buildDeliveryHealthReplyForm(partKeys: readonly DeliveryHealthPartKey[]
 }
 
 /**
- * The follow-up for the same AI chat: the whole form when the reply could not be read (`plan` null), or only
+ * The follow-up for the same Copilot chat: the whole form when the reply could not be read (`plan` null), or only
  * the parts a read plan came back without. '' when nothing is missing.
  */
 export function buildDeliveryHealthFollowUpPrompt(plan: DeliveryHealthPlan | null): string {

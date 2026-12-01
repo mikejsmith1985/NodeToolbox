@@ -39,7 +39,7 @@ function localTimeFor(formDateTimeUtc: string): string {
 /** Opens the planning round (which reads the tasks), pastes a timeline and uses it. */
 async function pasteTimeline(replyText: string) {
   fireEvent.click(screen.getByRole('button', { name: /Plan the CTASK timeline with AI Assist/ }));
-  fireEvent.change(await screen.findByLabelText(/Paste the assistant/), { target: { value: replyText } });
+  fireEvent.change(await screen.findByLabelText(/Paste Copilot/), { target: { value: replyText } });
   fireEvent.click(screen.getByRole('button', { name: 'Use this timeline' }));
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 }
@@ -80,21 +80,21 @@ describe('CtaskTimelinePanel', () => {
   it('offers a follow-up for the tasks left out, and adds its answer to the first reply (GH #499)', async () => {
     render(<CtaskTimelinePanel changeSysId="chg-1" changeWindow={WINDOW} />);
     fireEvent.click(screen.getByRole('button', { name: /Plan the CTASK timeline with AI Assist/ }));
-    const replyBox = await screen.findByLabelText(/Paste the assistant/);
+    const replyBox = await screen.findByLabelText(/Paste Copilot/);
 
     // An answer engine's schedule: start times and its own numbers, so nothing is readable.
     fireEvent.change(replyBox, { target: { value: 'CTASK02 | CTASK0000002 — Review | 2026-10-10T05:00 | 2026-10-10T06:00' } });
     fireEvent.click(screen.getByRole('button', { name: 'Use this timeline' }));
     expect(screen.getByRole('status')).toHaveTextContent('No task minutes could be read');
-    expect((screen.getByLabelText('Follow-up for the same AI chat') as HTMLTextAreaElement).value).toContain('CTASK0000001 — Deploy recon | ___');
+    expect((screen.getByLabelText('Follow-up for the same Copilot chat') as HTMLTextAreaElement).value).toContain('CTASK0000001 — Deploy recon | ___');
 
     fireEvent.change(replyBox, { target: { value: 'Task\tMinutes\nCTASK0000001 — Deploy recon\t45 min' } });
     fireEvent.click(screen.getByRole('button', { name: 'Use this timeline' }));
-    expect((screen.getByLabelText('Follow-up for the same AI chat') as HTMLTextAreaElement).value).toContain('CTASK0000002 — Review Technical Checkout | ___');
+    expect((screen.getByLabelText('Follow-up for the same Copilot chat') as HTMLTextAreaElement).value).toContain('CTASK0000002 — Review Technical Checkout | ___');
 
     fireEvent.change(replyBox, { target: { value: 'CTASK0000002 — Review Technical Checkout | 20 | then' } });
     fireEvent.click(screen.getByRole('button', { name: 'Use this timeline' }));
-    expect(screen.queryByLabelText('Follow-up for the same AI chat')).toBeNull();
+    expect(screen.queryByLabelText('Follow-up for the same Copilot chat')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(await screen.findByText(/CTASK0000002 · .* \(20 min\)/)).toBeInTheDocument();
     expect(screen.getByText(/CTASK0000001 · .* \(45 min\)/)).toBeInTheDocument();

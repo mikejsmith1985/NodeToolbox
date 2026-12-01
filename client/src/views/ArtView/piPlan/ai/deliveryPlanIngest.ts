@@ -158,7 +158,7 @@ export function parseDeliveryPlanReply(
 }
 
 /**
- * The follow-up to paste into the same AI chat, or '' when the reply needs none. An unreadable reply gets both
+ * The follow-up to paste into the same Copilot chat, or '' when the reply needs none. An unreadable reply gets both
  * tables again; a reply that left new Features without an accepted Story, or flagged bottlenecks without a
  * mitigation, gets tables of just those. Nothing missing is ever guessed — the assistant is asked.
  */

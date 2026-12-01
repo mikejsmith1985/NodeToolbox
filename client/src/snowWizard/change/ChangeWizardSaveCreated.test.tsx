@@ -185,7 +185,7 @@ async function writeCheckAndSave() {
   const promptFields = [screen.queryByLabelText(/Copy this and paste it/), ...screen.queryAllByLabelText(/^Part \d+ of \d+$/)];
   const promptText = promptFields.filter(Boolean).map((promptField) => (promptField as HTMLTextAreaElement).value).join('\n');
   expect(promptText).toContain('ENCUC-2334');
-  fireEvent.change(screen.getByLabelText(/Paste the assistant/), { target: { value: [
+  fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: [
     'IMPLEMENTATION_PLAN: 1. SCM deploys the release (CTASK0100002).', 'TEST_PLAN: 1. Business checkout (CTASK0100003).', 'BACKOUT_PLAN: 1. If checkout fails, SCM redeploys the prior build.',
   ].join('\n') } });
   fireEvent.click(screen.getByRole('button', { name: 'Read the reply' }));

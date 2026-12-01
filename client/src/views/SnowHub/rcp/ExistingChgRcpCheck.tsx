@@ -156,7 +156,7 @@ export function ExistingChgRcpCheck({
         const justification = readRcpJustificationReply(replyText);
         if (justification === '') {
           return {
-            statusMessage: 'No justification was found in the pasted reply — paste the follow-up below into the same AI chat.',
+            statusMessage: 'No justification was found in the pasted reply — paste the follow-up below into the same Copilot chat.',
             wasApplied: false,
             followUpPrompt: buildRcpJustificationFollowUp(replyText),
           };

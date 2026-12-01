@@ -138,10 +138,10 @@ describe('AiSuggestionPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
 
     expect(controller.setSize).toHaveBeenCalledWith('DENP-1', 'L');
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
   });
 
-  it('offers a follow-up for the same AI chat when the reply could not be read or left a feature out', () => {
+  it('offers a follow-up for the same Copilot chat when the reply could not be read or left a feature out', () => {
     act(() => setAiAssistUnlocked(true));
     render(<AiSuggestionPanel canvasNodes={NODES} controller={buildController()} wip={WIP} piName="PI 26.3 (05/21/26 - 07/29/26)" onClose={vi.fn()} />);
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'sizeEstimate' } });
@@ -150,11 +150,11 @@ describe('AiSuggestionPanel', () => {
 
     fireEvent.change(pasteBox, { target: { value: 'DENP-1 feels like a large feature.' } });
     fireEvent.click(ingestButton);
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*DENP-1 \| Login/);
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*DENP-1 \| Login/);
 
     fireEvent.change(pasteBox, { target: { value: 'Issue key | Size\nDENP-1 | ___' } });
     fireEvent.click(ingestButton);
-    expect((screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement).value).toContain('no usable answer for DENP-1');
+    expect((screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement).value).toContain('no usable answer for DENP-1');
   });
 
   it('creates and assigns a sprint box (moving the card in) when a Sprint-grouping suggestion is accepted', () => {

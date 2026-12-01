@@ -44,7 +44,7 @@ export function ReadinessAiPanel({ lens, writeFieldIds, onProposalWritten }: Rea
   const [proposals, setProposals] = useState<ReadinessAiProposal[]>([]);
   const [writtenKeys, setWrittenKeys] = useState<Record<string, boolean>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // The follow-up for the same AI chat when a reply strayed from the table or left Features out ('' = none).
+  // The follow-up for the same Copilot chat when a reply strayed from the table or left Features out ('' = none).
   const [followUpPrompt, setFollowUpPrompt] = useState('');
 
   const prompt = useMemo(() => buildReadinessAiPrompt(lens.features), [lens.features]);

@@ -97,7 +97,7 @@ describe('ReviewWizard', () => {
     mockedRunChangeReview.mockResolvedValue(buildReview());
     render(<ReviewWizard onExit={vi.fn()} />);
     await findChange('CHG0012345');
-    const promptText = (screen.getByLabelText(/Copy this and paste it into your AI assistant/) as HTMLTextAreaElement).value;
+    const promptText = (screen.getByLabelText(/Copy this and paste it into Copilot/) as HTMLTextAreaElement).value;
     expect(promptText).toContain('Change: CHG0012345');
     expect(promptText).toContain('- Outage record: NEEDS ACTION — No outage is recorded.');
     expect(screen.getByRole('button', { name: 'Copy the prompt' })).toBeTruthy();
@@ -107,17 +107,17 @@ describe('ReviewWizard', () => {
     mockedRunChangeReview.mockResolvedValue(buildReview());
     render(<ReviewWizard onExit={vi.fn()} />);
     await findChange('CHG0012345');
-    const replyField = screen.getByLabelText(/Paste the assistant/);
+    const replyField = screen.getByLabelText(/Paste Copilot/);
 
     fireEvent.change(replyField, { target: { value: 'Which environment is this?' } });
-    fireEvent.click(screen.getByRole('button', { name: "Use the assistant's note" }));
+    fireEvent.click(screen.getByRole('button', { name: "Use Copilot's note" }));
     expect(screen.getByText(/That reply holds no coaching note/)).toBeTruthy();
-    // A follow-up for the same AI chat asks for the note between the markers (GH #499).
-    expect((screen.getByLabelText(/Follow-up for the same AI chat/) as HTMLTextAreaElement).value).toContain('COACHING NOTE START');
+    // A follow-up for the same Copilot chat asks for the note between the markers (GH #499).
+    expect((screen.getByLabelText(/Follow-up for the same Copilot chat/) as HTMLTextAreaElement).value).toContain('COACHING NOTE START');
 
     fireEvent.change(replyField, { target: { value: 'COACHING NOTE START\nHi Jane,\n1. Link the outage.\nCOACHING NOTE END' } });
-    fireEvent.click(screen.getByRole('button', { name: "Use the assistant's note" }));
-    expect(screen.getByText(/now holds what you agreed with your AI assistant/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: "Use Copilot's note" }));
+    expect(screen.getByText(/now holds what you agreed with Copilot/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Write the note' }));
     const noteField = screen.getByLabelText('Note for Smith, Jane') as HTMLTextAreaElement;

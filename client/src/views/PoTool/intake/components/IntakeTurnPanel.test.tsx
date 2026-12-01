@@ -176,11 +176,11 @@ describe('IntakeTurnPanel', () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: true });
     render(<IntakeTurnPanel intake={buildSortNotesIntake()} isAiUnlocked onChange={vi.fn()} jiraDeps={buildJiraDepsStub()} nowIso={() => NOW_ISO} />);
     await user.click(screen.getByRole('button', { name: 'Build the prompt' }));
-    await user.click(screen.getByLabelText(/paste the assistant/i));
+    await user.click(screen.getByLabelText(/paste copilot/i));
     await user.paste('These look like Enrollment work. If you provide sizes I can say more.');
     await user.click(screen.getByRole('button', { name: /read the reply/i }));
 
-    const followUp = screen.getByLabelText(/follow-up for the same ai chat/i) as HTMLTextAreaElement;
+    const followUp = screen.getByLabelText(/follow-up for the same copilot chat/i) as HTMLTextAreaElement;
     expect(followUp.value).toContain('INTAKE_SORTING_TABLE:');
   });
 

@@ -526,7 +526,7 @@ export function CapacityPlanPanel({
             aria-label="Paste plan reply to ingest"
             value={ingestText}
             onChange={(event) => setIngestText(event.target.value)}
-            placeholder="Paste the assistant's plan table (or JSON) here"
+            placeholder="Paste Copilot's plan table (or JSON) here"
             rows={4}
             style={{ width: '100%', marginTop: 6, fontSize: 11 }}
           />

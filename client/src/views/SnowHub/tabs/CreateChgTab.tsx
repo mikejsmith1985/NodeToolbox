@@ -2558,13 +2558,13 @@ const APPLY_FIELDS_BUTTON_LABEL = 'Apply reply to fields';
 const APPLY_FIXES_BUTTON_LABEL = 'Apply fixes to fields';
 const USE_RECHECK_BUTTON_LABEL = 'Use this re-check';
 const NO_RECOGNISABLE_FIELDS_MESSAGE =
-  'No recognisable fields found — paste the follow-up below into the same AI chat, then paste its reply here.';
+  'No recognisable fields found — paste the follow-up below into the same Copilot chat, then paste its reply here.';
 // Added to a status when a reply left asked-for fields or review rows out; the follow-up asks for only those (GH #499).
-const FIELDS_LEFT_OUT_NOTE = ' Some fields were left out — paste the follow-up below into the same AI chat.';
-const DRAFT_PER_ENVIRONMENT_NOTE = ' The reply wrote a separate draft for each environment, so only the first was read — paste the follow-up below into the same AI chat for one set of texts.';
-const ROWS_LEFT_OUT_NOTE = ' Some rows were left unanswered — paste the follow-up below into the same AI chat.';
+const FIELDS_LEFT_OUT_NOTE = ' Some fields were left out — paste the follow-up below into the same Copilot chat.';
+const DRAFT_PER_ENVIRONMENT_NOTE = ' The reply wrote a separate draft for each environment, so only the first was read — paste the follow-up below into the same Copilot chat for one set of texts.';
+const ROWS_LEFT_OUT_NOTE = ' Some rows were left unanswered — paste the follow-up below into the same Copilot chat.';
 // Shown when a pasted review or re-check holds no answer Toolbox can read; the follow-up beside it asks for the table.
-const UNREADABLE_REVIEW_MESSAGE = 'No answers could be read from the pasted reply — paste the follow-up below into the same AI chat.';
+const UNREADABLE_REVIEW_MESSAGE = 'No answers could be read from the pasted reply — paste the follow-up below into the same Copilot chat.';
 
 /** Names the surface so an operator always knows whether they are creating or overwriting. */
 function resolveTabTitle(mode: CrgTabProps['mode'], rebuildTargetNumber: string): string {
@@ -2715,7 +2715,7 @@ export default function CrgTab({ mode = 'wizard', targetChangeNumber }: CrgTabPr
   ]);
 
   // Parses a pasted reply and applies every recognised marker value to its CHG field,
-  // restricted to the fields the originating prompt actually asked for. The follow-up asks the same AI chat for the
+  // restricted to the fields the originating prompt actually asked for. The follow-up asks the same Copilot chat for the
   // asked fields still missing from every reply of the round (GH #499) — never guessed.
   const applyParsedChgFields = useCallback((
     replyText: string,

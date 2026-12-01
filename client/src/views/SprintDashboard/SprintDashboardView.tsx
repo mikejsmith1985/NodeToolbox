@@ -847,7 +847,7 @@ interface ReleaseImportModalState {
   errorMessage: string | null;
   /** The keys the release's prompt listed — what the reply's form is checked against (GH #499). */
   expectation?: ReleaseAiAssistReplyExpectation;
-  /** A follow-up for the same AI chat when the reply was unreadable or left rows out; '' when none. */
+  /** A follow-up for the same Copilot chat when the reply was unreadable or left rows out; '' when none. */
   followUpPrompt?: string;
 }
 
@@ -4021,7 +4021,7 @@ function PointingTab({
   const [generatedAiAssistPromptText, setGeneratedAiAssistPromptText] = useState('');
   const [aiAssistResponseInput, setAiAssistResponseInput] = useState('');
   const [aiAssistResponseParseError, setAiAssistResponseParseError] = useState<string | null>(null);
-  // A follow-up for the same AI chat when the pointing reply was unreadable or left stories out (GH #499).
+  // A follow-up for the same Copilot chat when the pointing reply was unreadable or left stories out (GH #499).
   const [pointingFollowUpPrompt, setPointingFollowUpPrompt] = useState('');
   // The stories still awaiting an estimate, so a follow-up's reply pasted on its own is checked only against them.
   const [pendingPointingKeys, setPendingPointingKeys] = useState<string[] | null>(null);
@@ -4320,7 +4320,7 @@ function PointingTab({
     });
     // Stories the reply left out stay open: the modal keeps showing their follow-up instead of closing.
     if (followUpPrompt !== '') {
-      setAiAssistResponseParseError(`Applied ${items.length} estimate(s). Some stories were left out or pointed off the scale — copy the follow-up below into the same AI chat, then paste its reply here.`);
+      setAiAssistResponseParseError(`Applied ${items.length} estimate(s). Some stories were left out or pointed off the scale — copy the follow-up below into the same Copilot chat, then paste its reply here.`);
       return;
     }
     setIsAiAssistModalVisible(false);
@@ -6515,7 +6515,7 @@ function ReleasesTab({
               </button>
             </div>
             <label className={styles.releasePromptInstructions} htmlFor="dev-skip-risk-report-reply">
-              Paste the assistant&apos;s Markdown report here
+              Paste Copilot&apos;s Markdown report here
             </label>
             <textarea
               aria-label="Dev-skip test risk report reply"

@@ -24,7 +24,7 @@ export interface AiAssistPromptSession {
   applyButtonLabel: string;
   /**
    * Consumes the pasted reply. Returns the status to show, whether the reply was used, and — when the reply strayed from
-   * the asked-for form or left items out — a follow-up for the same AI chat (GH #499).
+   * the asked-for form or left items out — a follow-up for the same Copilot chat (GH #499).
    */
   applyReply: (replyText: string) => { statusMessage: string; wasApplied: boolean; followUpPrompt?: string };
 }
@@ -83,7 +83,7 @@ export function AiAssistPromptModal({ session, onClose }: AiAssistPromptModalPro
           </button>
         </div>
         <label className={styles.promptInstructions} htmlFor={REPLY_FIELD_ID}>
-          Paste the assistant&apos;s reply here
+          Paste Copilot&apos;s reply here
         </label>
         <textarea
           className={styles.promptTextArea}
@@ -104,7 +104,7 @@ export function AiAssistPromptModal({ session, onClose }: AiAssistPromptModalPro
         {applyStatus !== null ? <p className={styles.promptInstructions} role="status">{applyStatus}</p> : null}
         {followUpPrompt ? (
           <>
-            <label className={styles.promptInstructions} htmlFor={FOLLOW_UP_FIELD_ID}>Follow-up for the same AI chat</label>
+            <label className={styles.promptInstructions} htmlFor={FOLLOW_UP_FIELD_ID}>Follow-up for the same Copilot chat</label>
             <textarea className={styles.promptTextArea} id={FOLLOW_UP_FIELD_ID} readOnly value={followUpPrompt} />
             <div className={styles.promptActions}>
               <button

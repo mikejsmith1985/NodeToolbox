@@ -79,7 +79,7 @@ const MILLISECONDS_PER_MINUTE = 60_000;
 const FORM_DATE_TIME_LENGTH = 16;
 const NOT_A_TIMING_MESSAGE = '⚠️ No task timings could be read from that reply. Each task needs its id (T1, T2…) and three '
   + 'lengths — implementation, validation and backout — not start and end times or one duration. Copy the follow-up below '
-  + 'into the same AI chat, then paste its whole reply here.';
+  + 'into the same Copilot chat, then paste its whole reply here.';
 
 /** "T1", "T2": how the prompt names each card, so the reply can say which is which. */
 function readTaskPromptId(taskIndex: number): string {
@@ -470,6 +470,6 @@ export function readTaskTimelineReply(replyText: string, cards: readonly CtaskTe
   const untimedLabels = untimedCards.map((card) => describeTaskCard(card, cards.indexOf(card)));
   const message = untimedLabels.length === 0
     ? `✓ Every task is timed (${timedCount}). The schedule below shows when each one runs.`
-    : `Timed ${timedCount} of ${cards.length}. The reply left out ${untimedLabels.join(', ')} — copy the follow-up below into the same AI chat, then paste its reply here.`;
+    : `Timed ${timedCount} of ${cards.length}. The reply left out ${untimedLabels.join(', ')} — copy the follow-up below into the same Copilot chat, then paste its reply here.`;
   return { isUsable: true, message, estimatesByTaskId, placementsByTaskId, followUpPrompt };
 }

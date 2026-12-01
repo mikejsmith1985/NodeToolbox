@@ -75,15 +75,15 @@ describe('PiPlanPanel', () => {
     fireEvent.change(screen.getByLabelText(/PI Planner reply/), { target: { value: tableReply } });
     fireEvent.click(screen.getByRole('button', { name: /Ingest plan reply/i }));
     await waitFor(() => expect(screen.getByText('Story A')).toBeInTheDocument());
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
   });
 
-  it('offers a follow-up for the same AI chat when the reply could not be read', async () => {
+  it('offers a follow-up for the same Copilot chat when the reply could not be read', async () => {
     useAiAssistStore.setState({ isAiAssistUnlocked: true });
     render(<PiPlanPanel {...props()} />);
     fireEvent.change(screen.getByLabelText(/PI Planner reply/), { target: { value: 'ABC-1 could be two stories.' } });
     fireEvent.click(screen.getByRole('button', { name: /Ingest plan reply/i }));
-    const followUpBox = await screen.findByLabelText(/follow-up for the same ai chat/i);
+    const followUpBox = await screen.findByLabelText(/follow-up for the same copilot chat/i);
     expect((followUpBox as HTMLTextAreaElement).value).toMatch(/not in the form I need[\s\S]*ABC-1 \| Login/);
   });
 

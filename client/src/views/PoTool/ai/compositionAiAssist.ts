@@ -199,7 +199,7 @@ function readPayloadObject(responseText: string, isEnrichingExisting: boolean): 
   if (reading.missingSections.length > 0) {
     const missingNames = reading.missingSections.map((section) => section.marker).join(', ');
     return {
-      error: `The reply left out ${missingNames}. Copy the follow-up below into the same AI chat, add its reply under this one, then read it again.`,
+      error: `The reply left out ${missingNames}. Copy the follow-up below into the same Copilot chat, add its reply under this one, then read it again.`,
       followUpPrompt,
     };
   }

@@ -4,7 +4,7 @@
 // a document instead: an intro line, a summary under a heading, markdown tables, and a closing offer. So the prompt
 // now ends with a form the assistant only has to fill in: a RELEASE_SUMMARY line, a table listing every release item
 // by key, and a table listing every Feature by key. This module reads that form back. Rows it left out, or left with
-// a blank cell, are never written by Toolbox: they are named in a follow-up for the same AI chat.
+// a blank cell, are never written by Toolbox: they are named in a follow-up for the same Copilot chat.
 
 import {
   buildRecordFillInTable,

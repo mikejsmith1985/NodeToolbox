@@ -113,7 +113,7 @@ describe('PoAiPanel — the round trip', () => {
     const { onIngest } = renderPanel();
     await userEvent.click(screen.getByRole('button', { name: /build the prompt/i }));
 
-    await userEvent.type(screen.getByLabelText(/paste the assistant/i), '{{"kind":"x"}');
+    await userEvent.type(screen.getByLabelText(/paste copilot/i), '{{"kind":"x"}');
     await userEvent.click(screen.getByRole('button', { name: /read the reply/i }));
 
     expect(onIngest).toHaveBeenCalledWith('{"kind":"x"}');
@@ -122,7 +122,7 @@ describe('PoAiPanel — the round trip', () => {
   it('says plainly that nothing is in Jira yet', async () => {
     renderPanel();
     await userEvent.click(screen.getByRole('button', { name: /build the prompt/i }));
-    await userEvent.type(screen.getByLabelText(/paste the assistant/i), 'reply');
+    await userEvent.type(screen.getByLabelText(/paste copilot/i), 'reply');
     await userEvent.click(screen.getByRole('button', { name: /read the reply/i }));
 
     expect(screen.getByText(/nothing is in Jira yet/i)).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('PoAiPanel — what it says about a bad reply (SC-009)', () => {
       }),
     });
     await userEvent.click(screen.getByRole('button', { name: /build the prompt/i }));
-    await userEvent.type(screen.getByLabelText(/paste the assistant/i), 'wrong kind');
+    await userEvent.type(screen.getByLabelText(/paste copilot/i), 'wrong kind');
     await userEvent.click(screen.getByRole('button', { name: /read the reply/i }));
 
     const problems = screen.getByLabelText('Problems with the reply');
@@ -157,7 +157,7 @@ describe('PoAiPanel — what it says about a bad reply (SC-009)', () => {
       }),
     });
     await userEvent.click(screen.getByRole('button', { name: /build the prompt/i }));
-    await userEvent.type(screen.getByLabelText(/paste the assistant/i), 'partly good');
+    await userEvent.type(screen.getByLabelText(/paste copilot/i), 'partly good');
     await userEvent.click(screen.getByRole('button', { name: /read the reply/i }));
 
     expect(screen.getByText(/2 proposal\(s\) added below/i)).toBeInTheDocument();
@@ -167,10 +167,10 @@ describe('PoAiPanel — what it says about a bad reply (SC-009)', () => {
   it('keeps the reply on screen when nothing could be read, so the PO can look at it', async () => {
     renderPanel({ onIngest: vi.fn().mockReturnValue({ acceptedCount: 0, errors: ['No JSON object found.'] }) });
     await userEvent.click(screen.getByRole('button', { name: /build the prompt/i }));
-    await userEvent.type(screen.getByLabelText(/paste the assistant/i), 'garbage');
+    await userEvent.type(screen.getByLabelText(/paste copilot/i), 'garbage');
     await userEvent.click(screen.getByRole('button', { name: /read the reply/i }));
 
-    expect(screen.getByLabelText(/paste the assistant/i)).toHaveValue('garbage');
+    expect(screen.getByLabelText(/paste copilot/i)).toHaveValue('garbage');
   });
 });
 
@@ -181,7 +181,7 @@ describe('PoAiPanel — the follow-up for a reply in the wrong shape (GH #499)',
 
   async function readReply(): Promise<void> {
     await userEvent.click(screen.getByRole('button', { name: /build the prompt/i }));
-    await userEvent.type(screen.getByLabelText(/paste the assistant/i), 'an answer engine reply');
+    await userEvent.type(screen.getByLabelText(/paste copilot/i), 'an answer engine reply');
     await userEvent.click(screen.getByRole('button', { name: /read the reply/i }));
   }
 
@@ -189,14 +189,14 @@ describe('PoAiPanel — the follow-up for a reply in the wrong shape (GH #499)',
     renderPanel({ onIngest: vi.fn().mockReturnValue({ acceptedCount: 0, errors: ['No JSON object found.'], followUpPrompt: 'PUT IT IN THE TABLE' }) });
     await readReply();
 
-    expect(screen.getByLabelText(/follow-up for the same ai chat/i)).toHaveValue('PUT IT IN THE TABLE');
+    expect(screen.getByLabelText(/follow-up for the same copilot chat/i)).toHaveValue('PUT IT IN THE TABLE');
   });
 
   it('shows no follow-up when the reply was read in full', async () => {
     renderPanel();
     await readReply();
 
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
   });
 
   it('drops an old follow-up once a fresh prompt is built', async () => {
@@ -204,7 +204,7 @@ describe('PoAiPanel — the follow-up for a reply in the wrong shape (GH #499)',
     await readReply();
     await userEvent.click(screen.getByRole('button', { name: /build the prompt/i }));
 
-    expect(screen.queryByLabelText(/follow-up for the same ai chat/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/follow-up for the same copilot chat/i)).not.toBeInTheDocument();
   });
 });
 
