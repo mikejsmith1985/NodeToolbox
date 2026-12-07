@@ -1,4 +1,4 @@
-// WizardHome.tsx — The Wizard's home: three large choices, one per job, held closed until ServiceNow and Jira are
+// WizardHome.tsx — The Wizard's home: four large choices, one per job, held closed until ServiceNow and Jira are
 // connected, then each opens its own guided job.
 
 import { useUnsavedCreatedChangeNumbers } from '../change/changeWizardSession.ts';
@@ -11,11 +11,12 @@ interface WizardJobChoice {
   description: string;
 }
 
-/** The three jobs, in the words the user would use for them. */
+/** The jobs, in the words the user would use for them. */
 const WIZARD_JOB_CHOICES: readonly WizardJobChoice[] = [
   { jobId: 'change', title: 'Make or change a change', description: 'Build a new change step by step, or fix one that already exists.' },
   { jobId: 'prb', title: 'Turn a problem into Jira work', description: 'Find a problem record and create its Defect, SL story and QE story together.' },
   { jobId: 'review', title: 'Review a change', description: 'Check any change against the review rules and get a plain-English note for its author.' },
+  { jobId: 'releases', title: 'Write up my releases', description: 'Gather your ESI recon releases from the last 3 months into a report you can share.' },
 ];
 
 const NOT_READY_REASON = 'Connect ServiceNow and Jira first';

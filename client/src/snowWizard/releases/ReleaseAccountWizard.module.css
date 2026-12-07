@@ -1,0 +1,46 @@
+/* ReleaseAccountWizard.module.css — Look of the "Write up my releases" job; extends WizardShell.module.css with the
+   same tokens (change list rows, the account and prompt boxes, the warning line). */
+
+.job {
+  display: flex;
+  flex-direction: column;
+}
+
+.problem {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-tone-warning-bg);
+  color: var(--color-text-primary);
+}
+
+.changeList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs, 4px);
+  margin: var(--spacing-sm, 8px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changeRow {
+  display: flex;
+  gap: var(--spacing-sm, 8px);
+  align-items: flex-start;
+  padding: var(--spacing-xs, 4px) var(--spacing-sm, 8px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.changeText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reportField {
+  min-height: 280px;
+  resize: vertical;
+  line-height: 1.5;
+  font-family: inherit;
+}

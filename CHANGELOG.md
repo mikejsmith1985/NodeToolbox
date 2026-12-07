@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **SNow Wizard: "Write up my releases".** A fourth job on the Wizard's Home gathers every change assigned to you with
+  a planned start in the last 3 months (up to today), keeps only the ones that mention ESI recon, and writes them up
+  as a readable Markdown account: a headline count, an at-a-glance list, then each release's dates, outcome,
+  service/CI, what it delivered, why, how it was tested and its close notes. Matching ignores capitals, spaces and
+  dashes ("ESI-Recon", "ESIRecon" and "ESI reconciliation" all count), the words can be changed and are remembered,
+  and your other changes in the period are listed so any can be ticked in. Copy the account, save it as a file, or
+  copy a Copilot prompt that turns it into a short "what we shipped" post using only the account's facts. The job
+  only reads ServiceNow (the Review job's read-only guard).
+
 ### Fixed
 - **AI feature names now say Copilot.** "AI Assist" is now "Copilot" everywhere it is shown: buttons, headings,
   the unlock panel, the risk check ("Copilot Risk Check") and the task timing card ("Time the tasks with
