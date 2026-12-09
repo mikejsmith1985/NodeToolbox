@@ -152,6 +152,48 @@ describe('useCrgTemplates', () => {
     expect(result.current.templates).toHaveLength(0);
   });
 
+  it('renames a template when an update carries a new name', () => {
+    const existingTemplate = makeMinimalTemplate({ id: 'tpl-rename' });
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify([existingTemplate]));
+    const { result } = renderHook(() => useCrgTemplates());
+
+    act(() => {
+      result.current.updateTemplate('tpl-rename', makeTemplateData(existingTemplate), '  Renamed  ');
+    });
+
+    expect(result.current.templates[0]).toMatchObject({ id: 'tpl-rename', name: 'Renamed', createdAt: existingTemplate.createdAt });
+  });
+
+  it('duplicates a template directly beneath itself under a copy name', () => {
+    const firstTemplate = makeMinimalTemplate({ id: 'tpl-a', name: 'Alpha' });
+    const secondTemplate = makeMinimalTemplate({ id: 'tpl-b', name: 'Beta' });
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify([firstTemplate, secondTemplate]));
+    const { result } = renderHook(() => useCrgTemplates());
+
+    let copyId: string | null = null;
+    act(() => {
+      copyId = result.current.duplicateTemplate('tpl-a');
+    });
+
+    expect(result.current.templates.map((template) => template.name)).toEqual(['Alpha', 'Alpha (copy)', 'Beta']);
+    expect(result.current.templates[1].id).toBe(copyId);
+    expect(result.current.templates[1].chgBasicInfo).toEqual(firstTemplate.chgBasicInfo);
+  });
+
+  it('refuses to duplicate when the library is full', () => {
+    const fullLibrary = Array.from({ length: 20 }, (_, templateIndex) => makeMinimalTemplate({ id: `tpl-${templateIndex}`, name: `T${templateIndex}` }));
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(fullLibrary));
+    const { result } = renderHook(() => useCrgTemplates());
+
+    let copyId: string | null = 'not-run';
+    act(() => {
+      copyId = result.current.duplicateTemplate('tpl-0');
+    });
+
+    expect(copyId).toBeNull();
+    expect(result.current.templates).toHaveLength(20);
+  });
+
   it('returns an empty list gracefully if localStorage contains malformed JSON', () => {
     localStorage.setItem(LOCAL_STORAGE_KEY, 'not valid json {{{');
 

@@ -26,8 +26,8 @@ export interface TasksStepProps extends ChangeStepProps {
 const TYPES_LOADING_TEXT = 'Getting ServiceNow’s task types…';
 const TYPES_FAILED_TEXT = 'ServiceNow’s task types are not available';
 
-/** "Add a task" and "Add from a saved task". */
-function AddTaskControls({ crg, library }: Pick<TasksStepProps, 'crg' | 'library'>) {
+/** "Add a task" and "Add from a saved task" (the template editor offers the same two). */
+export function AddTaskControls({ crg, library }: Pick<TasksStepProps, 'crg' | 'library'>) {
   const savedTaskOptions = library.ctaskTemplates.map((ctaskTemplate) => ({ value: ctaskTemplate.id, label: ctaskTemplate.name }));
   function addFromSavedTask(templateId: string) {
     const chosenTemplate = library.ctaskTemplates.find((ctaskTemplate) => ctaskTemplate.id === templateId);

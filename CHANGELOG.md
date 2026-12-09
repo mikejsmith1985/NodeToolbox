@@ -16,6 +16,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   words saved by the first version carry over. The report and the Copilot prompt now name the period searched.
 
 ### Added
+- **SNow Wizard: a template library you can manage on its own.** "Your templates" now adds, edits, duplicates and
+  deletes change (CHG) templates and saved tasks (CTASK templates) without making a change. "Add a template" and
+  "Edit" open a template editor with the template's picks: category, type, people, group, configuration item,
+  planning answers, environments and tasks. It follows the Wizard's rule that a template never keeps a change's
+  writing or dates. Saved tasks get their own Add, Edit and Duplicate.
+- **Make a template from an existing CHG or CTASK.** Search ServiceNow by number or by words in the short description,
+  then either save the ticket as a template as it is (one click, named from its short description) or open it in the
+  editor first and adjust it. A CHG brings its CTASKs along as the template's tasks. The library checks there is room
+  before saving instead of dropping the oldest template.
 - **Default CHG and CTASK templates in every install.** Toolbox and the SNow Wizard now start with a bundled set of
   change and task templates (`client/src/views/SnowHub/defaultTemplates/bundledTemplateLibrary.ts`, filled from SNow
   Hub's "Download all templates" file). At start, each install adds any default it has never been offered: a template

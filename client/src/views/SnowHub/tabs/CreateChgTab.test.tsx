@@ -166,6 +166,7 @@ const {
     updateEnvironment: vi.fn(),
     addChangeTask: vi.fn(),
     setCtaskTimelinePlan: vi.fn(),
+    loadChgSnapshot: vi.fn(),
     removeChangeTask: vi.fn(),
     updateChangeTask: vi.fn(),
     duplicateChangeTask: vi.fn(),

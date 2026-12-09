@@ -13,6 +13,9 @@ const DEFAULT_TEMPLATE_ID_STORAGE_KEY = 'ntbx-crg-default-template-id';
 // Maximum templates allowed to prevent unbounded localStorage growth.
 export const MAX_TEMPLATES = 20;
 
+// Added to a duplicated template's name so the copy is never mistaken for the original.
+const DUPLICATE_NAME_SUFFIX = ' (copy)';
+
 type CrgTemplateData = Omit<CrgTemplate, 'id' | 'name' | 'createdAt'>;
 
 /**
@@ -71,8 +74,13 @@ interface UseCrgTemplatesResult {
    * immediately apply it or highlight it in the UI.
    */
   saveTemplate: (name: string, templateData: CrgTemplateData) => string;
-  /** Replaces the stored values in an existing template while keeping its name and identity. */
-  updateTemplate: (templateId: string, templateData: CrgTemplateData) => void;
+  /** Replaces the stored values in an existing template, keeping its identity; a non-blank name renames it. */
+  updateTemplate: (templateId: string, templateData: CrgTemplateData, name?: string) => void;
+  /**
+   * Copies a template directly beneath itself and returns the copy's id, or null when the library is full
+   * (a copy never pushes out the oldest template the way a fresh save does).
+   */
+  duplicateTemplate: (templateId: string) => string | null;
   /** Permanently deletes the template with the given ID. */
   deleteTemplate: (templateId: string) => void;
   /** Marks a template as the default Step 3 starter. */
@@ -121,7 +129,7 @@ export function useCrgTemplates(): UseCrgTemplatesResult {
     [],
   );
 
-  const updateTemplate = useCallback((templateId: string, templateData: CrgTemplateData) => {
+  const updateTemplate = useCallback((templateId: string, templateData: CrgTemplateData, name?: string) => {
     setTemplates((previousTemplates) =>
       previousTemplates.map((template) =>
         template.id === templateId
@@ -129,13 +137,30 @@ export function useCrgTemplates(): UseCrgTemplatesResult {
             ...template,
             ...templateData,
             id:        template.id,
-            name:      template.name,
+            name:      name?.trim() || template.name,
             createdAt: template.createdAt,
           }
           : template,
       ),
     );
   }, []);
+
+  const duplicateTemplate = useCallback((templateId: string): string | null => {
+    const sourceTemplate = templates.find((template) => template.id === templateId);
+    if (!sourceTemplate || templates.length >= MAX_TEMPLATES) return null;
+    const templateCopy: CrgTemplate = {
+      ...sourceTemplate,
+      id:        crypto.randomUUID(),
+      name:      `${sourceTemplate.name}${DUPLICATE_NAME_SUFFIX}`,
+      createdAt: new Date().toISOString(),
+    };
+    setTemplates((previousTemplates) => {
+      const sourceIndex = previousTemplates.findIndex((template) => template.id === templateId);
+      if (sourceIndex < 0) return previousTemplates;
+      return [...previousTemplates.slice(0, sourceIndex + 1), templateCopy, ...previousTemplates.slice(sourceIndex + 1)];
+    });
+    return templateCopy.id;
+  }, [templates]);
 
   const deleteTemplate = useCallback((templateId: string) => {
     setTemplates((previousTemplates) =>
@@ -159,6 +184,7 @@ export function useCrgTemplates(): UseCrgTemplatesResult {
     defaultTemplateId,
     saveTemplate,
     updateTemplate,
+    duplicateTemplate,
     deleteTemplate,
     setDefaultTemplateId,
     clearDefaultTemplateId,
