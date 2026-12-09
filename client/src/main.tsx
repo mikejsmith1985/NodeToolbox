@@ -10,12 +10,16 @@ import './styles/global.css';
 import './utils/demoModeStorage.ts';
 import App from './App.tsx';
 import { resolveStoredTheme, resolveStoredToolTextSize } from './store/settingsStore.ts';
+import { seedBundledTemplatesIntoBrowser } from './views/SnowHub/defaultTemplates/seedBundledTemplates.ts';
 
 const rootElement = document.getElementById('root');
 
 if (!rootElement) {
   throw new Error('Root element #root not found — check index.html');
 }
+
+// Before any screen reads its templates, so a new install opens with the bundled default CHG/CTASK set.
+seedBundledTemplatesIntoBrowser();
 
 document.documentElement.setAttribute('data-theme', resolveStoredTheme());
 document.documentElement.setAttribute('data-tool-text-size', resolveStoredToolTextSize());

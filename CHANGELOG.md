@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Default CHG and CTASK templates in every install.** Toolbox and the SNow Wizard now start with a bundled set of
+  change and task templates (`client/src/views/SnowHub/defaultTemplates/bundledTemplateLibrary.ts`, filled from SNow
+  Hub's "Download all templates" file). At start, each install adds any default it has never been offered: a template
+  the user already has by name is left alone, defaults go below the user's own templates, a default the user deletes
+  does not come back, and nothing is saved past the 20-template / 100-task limits (what did not fit is offered again
+  once there is room). Later releases that bundle more templates add only the new ones.
 - **SNow Wizard: "Write up my releases".** A fourth job on the Wizard's Home gathers every change assigned to you with
   a planned start in the last 3 months (up to today), keeps only the ones that mention ESI recon, and writes them up
   as a readable Markdown account: a headline count, an at-a-glance list, then each release's dates, outcome,
