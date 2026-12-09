@@ -89,7 +89,7 @@ describe('PrbResultStep', () => {
   it('names a story that was made but not linked, and offers Retry the rest', () => {
     const onRetry = vi.fn();
     const createResult = {
-      progress: { createdKeys: { defect: 'A-1', sl: 'A-2', qe: 'A-3' }, linkedRoles: ['sl' as const], labelledRoles: [], isProblemStamped: false },
+      progress: { createdKeys: { defect: 'A-1', sl: 'A-2', qe: 'A-3' }, linkedRoles: ['sl' as const], labelledRoles: [], isProblemStamped: false, isWorkNoteAdded: false },
       failures: [{ role: 'qe' as const, stage: 'link' as const, message: 'Link refused' }],
       isComplete: false,
     };
@@ -102,7 +102,7 @@ describe('PrbResultStep', () => {
 
   it('links the problem and says its Problem statement now names the Defect', () => {
     const createResult = {
-      progress: { createdKeys: { defect: 'A-1' }, linkedRoles: [], labelledRoles: [], isProblemStamped: true },
+      progress: { createdKeys: { defect: 'A-1' }, linkedRoles: [], labelledRoles: [], isProblemStamped: true, isWorkNoteAdded: false },
       failures: [],
       isComplete: true,
     };
@@ -111,5 +111,19 @@ describe('PrbResultStep', () => {
       keptRoles={['defect']} onRetry={vi.fn()} />);
     expect(screen.getByRole('link', { name: 'PRB0041664' }).getAttribute('href')).toBe('https://snow.example.com/problem.do?sysparm_query=number%3DPRB0041664');
     expect(screen.getByText(/Problem statement ends with "- A-1"/)).toBeTruthy();
+  });
+
+  it('says the key went to the work notes when the Problem statement was locked', () => {
+    const createResult = {
+      progress: { createdKeys: { defect: 'A-1' }, linkedRoles: [], labelledRoles: [], isProblemStamped: false, isWorkNoteAdded: true },
+      failures: [{ role: 'defect' as const, stage: 'problem' as const, message: 'ServiceNow did not save the change' }],
+      isComplete: true,
+    };
+    const problem = { sysId: 's1', number: 'PRB0041664', shortDescription: 'Fix', description: '', stateLabel: 'Resolved' };
+    render(<PrbResultStep isCreating={false} createResult={createResult} jiraUrl="https://jira.example.com" snowUrl="https://snow.example.com" problem={problem}
+      keptRoles={['defect']} onRetry={vi.fn()} />);
+    expect(screen.getByText(/a work note says "Being tracked in Jira via defect A-1"/)).toBeTruthy();
+    expect(screen.getByText(/did not save the change\. The key is in the problem's work notes instead\./)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retry the rest' })).toBeNull();
   });
 });

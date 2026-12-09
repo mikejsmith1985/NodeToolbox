@@ -35,6 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only reads ServiceNow (the Review job's read-only guard).
 
 ### Fixed
+- **SNow Wizard PRB job: the Defect key now reliably reaches the problem.** ServiceNow answers "saved" even when it
+  quietly drops a field the caller may not change (for example a Problem statement locked by the problem's state), so
+  the job could report the key as added when it was not. It now checks the saved statement and says plainly when the
+  key did not land. It also adds a work note to the problem, "Being tracked in Jira via defect <key>", which can be
+  written in any state; a note already naming the key is not added again. When the statement is locked but the work
+  note landed, the job counts the problem as done and says the key is in the work notes instead.
 - **AI feature names now say Copilot.** "AI Assist" is now "Copilot" everywhere it is shown: buttons, headings,
   the unlock panel, the risk check ("Copilot Risk Check") and the task timing card ("Time the tasks with
   Copilot"). The SNow Wizard's writing step is now "Copilot writes it". Only on-screen wording changed; the
