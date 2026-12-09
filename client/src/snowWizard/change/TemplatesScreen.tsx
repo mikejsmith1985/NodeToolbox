@@ -14,6 +14,7 @@ import CopyButton from '../shell/CopyButton.tsx';
 import shellStyles from '../shell/WizardShell.module.css';
 import styles from './ChangeWizard.module.css';
 import SnowTicketFinder from './SnowTicketFinder.tsx';
+import ExportAllTemplates from './ExportAllTemplates.tsx';
 import TaskTemplatesSection from './TaskTemplatesSection.tsx';
 import TemplateEditor from './TemplateEditor.tsx';
 import { buildTemplateEditorSaveDraft, countNewTaskTemplates } from './templateEditorDraft.ts';
@@ -231,6 +232,7 @@ export default function TemplatesScreen({ library, onUseTemplate, onBack, useLab
       </ul>
       <SnowTicketFinder ticketKind="chg" onSaveAsIs={ticketActions.saveAsIs} onEditFirst={ticketActions.editFirst} />
       <TaskTemplatesSection library={library} />
+      <ExportAllTemplates library={library} />
       <ImportPanel library={library} />
       <div className={styles.buttonRow}><button type="button" className={shellStyles.secondaryButton} onClick={onBack}>Back</button></div>
     </section>

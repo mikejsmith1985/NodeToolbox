@@ -19,6 +19,7 @@ import {
   type PrbRoleMode,
 } from './prbJiraPlan.ts';
 import type { EpicSearchResult, PrbSearchResult } from './prbLookups.ts';
+import { buildDefectWorkNote } from './prbProblemStatement.ts';
 import styles from './PrbWizard.module.css';
 import { hasExistingWork, type ExistingWorkCheck, type LoadedList, type PrbDraftEdit, type RoleIssueSearch } from './usePrbWizardState.ts';
 
@@ -360,10 +361,16 @@ export interface PrbResultStepProps {
   onRetry: () => void;
 }
 
-function describeFailure(failure: PrbCreateFailure): string {
+const WORK_NOTE_FALLBACK_TEXT = " The key is in the problem's work notes instead.";
+
+function describeFailure(failure: PrbCreateFailure, isWorkNoteAdded: boolean): string {
   const roleName = PRB_ROLE_NAMES[failure.role];
+  if (failure.stage === 'problem' && isWorkNoteAdded) {
+    return `${roleName} is in Jira, but its key could not be added to the problem's Problem statement — ${failure.message.replace(/\.$/, '')}.${WORK_NOTE_FALLBACK_TEXT}`;
+  }
   if (failure.stage === 'link') return `${roleName} is in Jira but not linked to the Defect — ${failure.message}`;
   if (failure.stage === 'problem') return `${roleName} is in Jira, but its key could not be added to the problem's Problem statement — ${failure.message}`;
+  if (failure.stage === 'workNote') return `${roleName} is in Jira, but the work note naming it could not be added to the problem — ${failure.message}`;
   if (failure.stage === 'label') return `${roleName} is used, but the problem's label could not be added — ${failure.message}`;
   return `${roleName} was not created — ${failure.message}`;
 }
@@ -371,10 +378,12 @@ function describeFailure(failure: PrbCreateFailure): string {
 function ResultItem({ role, result, jiraUrl }: { role: PrbJiraRole; result: PrbCreateResult; jiraUrl: string }) {
   const issueKey = result.progress.createdKeys[role];
   const failures = result.failures.filter((failure) => failure.role === role);
+  // A locked Problem statement is not a failure once the work note carries the key: the whole job is then complete.
+  const isDone = Boolean(issueKey) && (failures.length === 0 || result.isComplete);
   return (
-    <li className={styles.resultItem} data-outcome={issueKey && failures.length === 0 ? 'done' : 'failed'}>
+    <li className={styles.resultItem} data-outcome={isDone ? 'done' : 'failed'}>
       {issueKey ? <>{`${PRB_ROLE_NAMES[role]}: `}<JiraKeyLink jiraUrl={jiraUrl} issueKey={issueKey} /></> : PRB_ROLE_NAMES[role]}
-      {failures.map((failure) => <p key={failure.stage} className={shellStyles.hint}>{describeFailure(failure)}</p>)}
+      {failures.map((failure) => <p key={failure.stage} className={shellStyles.hint}>{describeFailure(failure, result.progress.isWorkNoteAdded)}</p>)}
     </li>
   );
 }
@@ -386,13 +395,24 @@ function describeCompletion(createResult: PrbCreateResult): string {
   return hasLinkedStory ? 'Everything you chose is in Jira, and the stories are linked to the Defect.' : 'Everything you chose is in Jira.';
 }
 
-/** The problem, linked, and whether its Problem statement now names the Defect. */
+/** Where the problem now names the Defect: its Problem statement, its work notes, both, or (null) neither yet. */
+function describeWhereProblemNamesDefect(createResult: PrbCreateResult): string | null {
+  const { createdKeys, isProblemStamped, isWorkNoteAdded } = createResult.progress;
+  const defectKey = createdKeys.defect;
+  if (!defectKey) return null;
+  const statementText = `its Problem statement ends with "- ${defectKey}"`;
+  const workNoteText = `a work note says "${buildDefectWorkNote(defectKey)}"`;
+  if (isProblemStamped && isWorkNoteAdded) return ` — ${statementText}, and ${workNoteText}.`;
+  if (isProblemStamped) return ` — ${statementText}.`;
+  return isWorkNoteAdded ? ` — ${workNoteText}.` : null;
+}
+
+/** The problem, linked, and where it now names the Defect. */
 function ProblemLine({ snowUrl, problem, createResult }: { snowUrl: string; problem: PrbSearchResult; createResult: PrbCreateResult }) {
-  const defectKey = createResult.progress.createdKeys.defect;
   return (
     <p className={shellStyles.hint}>
       {'Problem: '}<ProblemLink snowUrl={snowUrl} prbNumber={problem.number} />
-      {defectKey && createResult.progress.isProblemStamped ? ` — its Problem statement ends with "- ${defectKey}".` : null}
+      {describeWhereProblemNamesDefect(createResult)}
     </p>
   );
 }

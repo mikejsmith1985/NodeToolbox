@@ -1,6 +1,7 @@
 // prbJiraCreate.ts — Makes the problem's Jira work the user chose: creates the items wanted new (Defect, SL Story,
 // QE Story) on the Epic, labels any issue picked from Jira so it counts as this problem's, links each story to the
-// Defect — and on a retry does only what is still missing.
+// Defect, puts the Defect's key on the problem (Problem statement and a work note) — and on a retry does only what is
+// still missing.
 //
 // Framework-first: every write goes through Toolbox's own jiraApi (createIssue, createIssueLink, jiraPut, createmeta
 // readers) and the Epic Link field is found BY NAME through jiraFieldMapping. What is custom is only the order and the
@@ -30,7 +31,7 @@ import {
   type PrbRoleChoices,
 } from './prbJiraPlan.ts';
 import { EXISTING_ISSUE_FIELDS, readExistingIssue, type JiraSearchIssue } from './prbLookups.ts';
-import { stampDefectKeyOnProblem, statementHasDefectKey } from './prbProblemStatement.ts';
+import { addDefectWorkNoteToProblem, stampDefectKeyOnProblem, statementHasDefectKey } from './prbProblemStatement.ts';
 
 // ── Types ──
 
@@ -44,12 +45,14 @@ export interface PrbCreateProgress {
   labelledRoles: PrbJiraRole[];
   /** True once the problem's Problem statement ends with the Defect's key (GH #475). */
   isProblemStamped: boolean;
+  /** True once the problem has the work note "Being tracked in Jira via defect <key>" (or one already named the key). */
+  isWorkNoteAdded: boolean;
 }
 
 /** One thing that did not happen, in words the user can act on. */
 export interface PrbCreateFailure {
   role: PrbJiraRole;
-  stage: 'prepare' | 'create' | 'label' | 'link' | 'problem';
+  stage: 'prepare' | 'create' | 'label' | 'link' | 'problem' | 'workNote';
   message: string;
 }
 
@@ -77,7 +80,9 @@ export interface PrbCreateRequest {
 }
 
 /** Nothing done yet. */
-export const EMPTY_PRB_PROGRESS: PrbCreateProgress = { createdKeys: {}, linkedRoles: [], labelledRoles: [], isProblemStamped: false };
+export const EMPTY_PRB_PROGRESS: PrbCreateProgress = {
+  createdKeys: {}, linkedRoles: [], labelledRoles: [], isProblemStamped: false, isWorkNoteAdded: false,
+};
 
 /** The Jira link type joining each story to the Defect. */
 export const RELATES_LINK_TYPE_NAME = 'Relates';
@@ -152,6 +157,7 @@ export function buildStartingProgress(
     linkedRoles: [...earlierProgress.linkedRoles],
     labelledRoles: [...earlierProgress.labelledRoles],
     isProblemStamped: earlierProgress.isProblemStamped,
+    isWorkNoteAdded: earlierProgress.isWorkNoteAdded,
   };
   for (const role of PRB_JIRA_ROLES) {
     const pickedIssue = readPickedIssue(choices, role);
@@ -170,15 +176,16 @@ export function buildStartingProgress(
 
 /**
  * True when every chosen item is in Jira, every picked one is labelled, every story is linked to the Defect, and the
- * problem's Problem statement names the Defect.
+ * problem names the Defect — in its Problem statement or in a work note. Either one is enough: a problem whose state
+ * locks the statement still carries the key in its work notes, and a Retry could never change that lock.
  */
 export function isPrbWorkComplete(progress: PrbCreateProgress, choices: PrbRoleChoices): boolean {
   const isEveryItemThere = PRB_JIRA_ROLES.every((role) => choices[role].mode === 'skip' || Boolean(progress.createdKeys[role]));
   const isEveryPickLabelled = PRB_JIRA_ROLES.every((role) => choices[role].mode !== 'existing' || progress.labelledRoles.includes(role));
   const isEveryStoryLinked = !progress.createdKeys.defect
     || STORY_ROLES.every((role) => !progress.createdKeys[role] || progress.linkedRoles.includes(role));
-  const isProblemStamped = !progress.createdKeys.defect || progress.isProblemStamped;
-  return isEveryItemThere && isEveryPickLabelled && isEveryStoryLinked && isProblemStamped;
+  const isProblemNamingDefect = !progress.createdKeys.defect || progress.isProblemStamped || progress.isWorkNoteAdded;
+  return isEveryItemThere && isEveryPickLabelled && isEveryStoryLinked && isProblemNamingDefect;
 }
 
 /** True when pressing Create would change anything in Jira — false when everything chosen is already done. */
@@ -360,6 +367,10 @@ async function linkStoriesToDefect(progress: PrbCreateProgress): Promise<PrbCrea
 }
 
 /** Ends the problem's Problem statement with " - <Defect key>" once the Defect exists (GH #475). */
+function describeSnowRefusal(caught: unknown): string {
+  return caught instanceof Error && caught.message.trim() !== '' ? caught.message : 'ServiceNow refused the change';
+}
+
 async function stampProblemStatement(request: PrbCreateRequest, progress: PrbCreateProgress): Promise<PrbCreateFailure[]> {
   const defectKey = progress.createdKeys.defect;
   if (!defectKey || progress.isProblemStamped) return [];
@@ -368,8 +379,20 @@ async function stampProblemStatement(request: PrbCreateRequest, progress: PrbCre
     progress.isProblemStamped = true;
     return [];
   } catch (caught) {
-    const message = caught instanceof Error && caught.message.trim() !== '' ? caught.message : 'ServiceNow refused the change';
-    return [{ role: 'defect', stage: 'problem', message }];
+    return [{ role: 'defect', stage: 'problem', message: describeSnowRefusal(caught) }];
+  }
+}
+
+/** Adds "Being tracked in Jira via defect <key>" to the problem's work notes once the Defect exists. */
+async function addProblemWorkNote(request: PrbCreateRequest, progress: PrbCreateProgress): Promise<PrbCreateFailure[]> {
+  const defectKey = progress.createdKeys.defect;
+  if (!defectKey || progress.isWorkNoteAdded) return [];
+  try {
+    await addDefectWorkNoteToProblem(request.problemSysId, defectKey);
+    progress.isWorkNoteAdded = true;
+    return [];
+  } catch (caught) {
+    return [{ role: 'defect', stage: 'workNote', message: describeSnowRefusal(caught) }];
   }
 }
 
@@ -380,7 +403,7 @@ function prepareFailures(roles: readonly PrbJiraRole[], message: string): PrbCre
 /**
  * Does what the user chose for this problem, in order: labels any issue picked from Jira, makes each item wanted new
  * (Defect, SL Story, QE Story) on the Epic, links each story to the Defect, then puts the Defect's key on the end of
- * the problem's Problem statement. Anything that fails is reported per
+ * the problem's Problem statement and in a work note on the problem. Anything that fails is reported per
  * item and left for "Retry the rest"; what is already done is never done twice.
  */
 export async function createPrbJiraWork(request: PrbCreateRequest): Promise<PrbCreateResult> {
@@ -396,6 +419,7 @@ export async function createPrbJiraWork(request: PrbCreateRequest): Promise<PrbC
   const createFailures = await createMissingIssues(request, progress, placements);
   const linkFailures = await linkStoriesToDefect(progress);
   const problemFailures = await stampProblemStatement(request, progress);
-  const failures = [...labelFailures, ...createFailures, ...linkFailures, ...problemFailures];
+  const workNoteFailures = await addProblemWorkNote(request, progress);
+  const failures = [...labelFailures, ...createFailures, ...linkFailures, ...problemFailures, ...workNoteFailures];
   return { progress, failures, isComplete: isPrbWorkComplete(progress, request.roleChoices) };
 }

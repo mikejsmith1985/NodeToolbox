@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **SNow Wizard "Write up my releases": any search, any period.** The job is no longer fixed to ESI recon over the
+  last 3 months. Pick the period from Last 1 / 3 / 6 / 12 months or your own From and To dates (by planned start);
+  type any search words (or none, for every change in the period) and optional words to leave out; choose your own
+  changes or anyone's that mention the words (ServiceNow narrows those by the words as typed in the title,
+  description or justification); and leave out cancelled changes (on by default). The whole form is remembered, and
+  words saved by the first version carry over. The report and the Copilot prompt now name the period searched.
+
 ### Added
 - **SNow Wizard: a template library you can manage on its own.** "Your templates" now adds, edits, duplicates and
   deletes change (CHG) templates and saved tasks (CTASK templates) without making a change. "Add a template" and
@@ -17,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   then either save the ticket as a template as it is (one click, named from its short description) or open it in the
   editor first and adjust it. A CHG brings its CTASKs along as the template's tasks. The library checks there is room
   before saving instead of dropping the oldest template.
+- **Default CHG and CTASK templates in every install.** Toolbox and the SNow Wizard now start with a bundled set of
+  change and task templates (`client/src/views/SnowHub/defaultTemplates/bundledTemplateLibrary.ts`, filled from SNow
+  Hub's "Download all templates" file). At start, each install adds any default it has never been offered: a template
+  the user already has by name is left alone, defaults go below the user's own templates, a default the user deletes
+  does not come back, and nothing is saved past the 20-template / 100-task limits (what did not fit is offered again
+  once there is room). Later releases that bundle more templates add only the new ones.
+- **SNow Wizard: "Download all templates".** "Start from a template" now has an *Export all your templates* card that
+  downloads every change and task template in the Wizard as one `all-templates.snow-library.json`, the same file
+  Toolbox's export makes, so a Wizard-built set can be imported elsewhere or bundled as the defaults.
 - **SNow Wizard: "Write up my releases".** A fourth job on the Wizard's Home gathers every change assigned to you with
   a planned start in the last 3 months (up to today), keeps only the ones that mention ESI recon, and writes them up
   as a readable Markdown account: a headline count, an at-a-glance list, then each release's dates, outcome,
@@ -27,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only reads ServiceNow (the Review job's read-only guard).
 
 ### Fixed
+- **SNow Wizard PRB job: the Defect key now reliably reaches the problem.** ServiceNow answers "saved" even when it
+  quietly drops a field the caller may not change (for example a Problem statement locked by the problem's state), so
+  the job could report the key as added when it was not. It now checks the saved statement and says plainly when the
+  key did not land. It also adds a work note to the problem, "Being tracked in Jira via defect <key>", which can be
+  written in any state; a note already naming the key is not added again. When the statement is locked but the work
+  note landed, the job counts the problem as done and says the key is in the work notes instead.
 - **AI feature names now say Copilot.** "AI Assist" is now "Copilot" everywhere it is shown: buttons, headings,
   the unlock panel, the risk check ("Copilot Risk Check") and the task timing card ("Time the tasks with
   Copilot"). The SNow Wizard's writing step is now "Copilot writes it". Only on-screen wording changed; the

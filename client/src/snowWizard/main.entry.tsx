@@ -3,6 +3,7 @@
 
 import { createRoot } from 'react-dom/client';
 
+import { seedBundledTemplatesIntoBrowser } from '../views/SnowHub/defaultTemplates/seedBundledTemplates.ts';
 import WizardApp from './shell/WizardApp.tsx';
 import type { WizardAppDependencies } from './shell/useWizardConnections.ts';
 
@@ -28,6 +29,9 @@ const WIZARD_DEPENDENCIES: WizardAppDependencies = {
   helloTimeoutMs: HELLO_TIMEOUT_MS,
   requestTimeoutMs: REQUEST_TIMEOUT_MS,
 };
+
+// The Wizard has its own storage (ServiceNow's site), so it seeds the bundled default templates itself.
+seedBundledTemplatesIntoBrowser();
 
 const appVersion = typeof __WIZARD_VERSION__ === 'string' ? __WIZARD_VERSION__ : 'dev';
 createRoot(resolveMountRoot()).render(<WizardApp dependencies={WIZARD_DEPENDENCIES} appVersion={appVersion} />);
