@@ -14,10 +14,11 @@ const jiraApiMock = vi.hoisted(() => ({
 }));
 vi.mock('../../services/jiraApi.ts', () => jiraApiMock);
 
-const { stampMock } = vi.hoisted(() => ({ stampMock: vi.fn() }));
+const { stampMock, workNoteMock } = vi.hoisted(() => ({ stampMock: vi.fn(), workNoteMock: vi.fn() }));
 vi.mock('./prbProblemStatement.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./prbProblemStatement.ts')>()),
   stampDefectKeyOnProblem: stampMock,
+  addDefectWorkNoteToProblem: workNoteMock,
 }));
 
 import {
@@ -89,6 +90,7 @@ beforeEach(() => {
   jiraApiMock.createIssueLink.mockResolvedValue(undefined);
   jiraApiMock.jiraPut.mockResolvedValue(undefined);
   stampMock.mockResolvedValue('Broken login - ENCUC-1');
+  workNoteMock.mockResolvedValue(true);
 });
 
 describe('the Problem statement (GH #475)', () => {
@@ -101,18 +103,42 @@ describe('the Problem statement (GH #475)', () => {
     expect(result.isComplete).toBe(true);
   });
 
-  it('reports a refused write against the Defect, and a retry only writes the statement again', async () => {
+  it('adds the work note "Being tracked in Jira via defect <key>" beside the statement', async () => {
+    arrangeCreatesInOrder('ENCUC-1', 'ENCUC-2', 'ENCUC-3');
+    const result = await createPrbJiraWork(BASE_REQUEST);
+
+    expect(workNoteMock).toHaveBeenCalledWith('prb-sys-1', 'ENCUC-1');
+    expect(result.progress.isWorkNoteAdded).toBe(true);
+  });
+
+  it('counts a locked statement as done once the work note names the Defect, and says why', async () => {
+    arrangeCreatesInOrder('ENCUC-1', 'ENCUC-2', 'ENCUC-3');
+    stampMock.mockRejectedValueOnce(new Error('state locks it'));
+    const result = await createPrbJiraWork(BASE_REQUEST);
+
+    expect(result.failures).toEqual([{ role: 'defect', stage: 'problem', message: 'state locks it' }]);
+    expect(result.progress.isWorkNoteAdded).toBe(true);
+    expect(result.isComplete).toBe(true);
+  });
+
+  it('reports both refusals when neither the statement nor the work note can be written, and a retry does only those', async () => {
     arrangeCreatesInOrder('ENCUC-1', 'ENCUC-2', 'ENCUC-3');
     stampMock.mockRejectedValueOnce(new Error('ACL denied'));
+    workNoteMock.mockRejectedValueOnce(new Error('relay down'));
     const firstResult = await createPrbJiraWork(BASE_REQUEST);
-    expect(firstResult.failures).toEqual([{ role: 'defect', stage: 'problem', message: 'ACL denied' }]);
+    expect(firstResult.failures).toEqual([
+      { role: 'defect', stage: 'problem', message: 'ACL denied' },
+      { role: 'defect', stage: 'workNote', message: 'relay down' },
+    ]);
     expect(firstResult.isComplete).toBe(false);
 
     vi.clearAllMocks();
     stampMock.mockResolvedValue('Broken login - ENCUC-1');
+    workNoteMock.mockResolvedValue(true);
     const retryResult = await createPrbJiraWork({ ...BASE_REQUEST, startingProgress: firstResult.progress });
     expect(jiraApiMock.createIssue).not.toHaveBeenCalled();
     expect(stampMock).toHaveBeenCalledTimes(1);
+    expect(workNoteMock).toHaveBeenCalledTimes(1);
     expect(retryResult.isComplete).toBe(true);
   });
 
@@ -120,6 +146,7 @@ describe('the Problem statement (GH #475)', () => {
     arrangeCreatesInOrder('ENCUC-2', 'ENCUC-3');
     await createPrbJiraWork({ ...BASE_REQUEST, roleChoices: { ...ALL_NEW, defect: { mode: 'skip' } } });
     expect(stampMock).not.toHaveBeenCalled();
+    expect(workNoteMock).not.toHaveBeenCalled();
   });
 
   it('counts a picked Defect already named in the statement as done, and one missing from it as work to do', () => {
