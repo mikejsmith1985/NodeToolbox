@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the user already has by name is left alone, defaults go below the user's own templates, a default the user deletes
   does not come back, and nothing is saved past the 20-template / 100-task limits (what did not fit is offered again
   once there is room). Later releases that bundle more templates add only the new ones.
+- **SNow Wizard: "Download all templates".** "Start from a template" now has an *Export all your templates* card that
+  downloads every change and task template in the Wizard as one `all-templates.snow-library.json`, the same file
+  Toolbox's export makes, so a Wizard-built set can be imported elsewhere or bundled as the defaults.
 - **SNow Wizard: "Write up my releases".** A fourth job on the Wizard's Home gathers every change assigned to you with
   a planned start in the last 3 months (up to today), keeps only the ones that mention ESI recon, and writes them up
   as a readable Markdown account: a headline count, an at-a-glance list, then each release's dates, outcome,
