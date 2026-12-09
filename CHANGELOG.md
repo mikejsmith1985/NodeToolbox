@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **SNow Wizard "Write up my releases": any search, any period.** The job is no longer fixed to ESI recon over the
+  last 3 months. Pick the period from Last 1 / 3 / 6 / 12 months or your own From and To dates (by planned start);
+  type any search words (or none, for every change in the period) and optional words to leave out; choose your own
+  changes or anyone's that mention the words (ServiceNow narrows those by the words as typed in the title,
+  description or justification); and leave out cancelled changes (on by default). The whole form is remembered, and
+  words saved by the first version carry over. The report and the Copilot prompt now name the period searched.
+
 ### Added
 - **SNow Wizard: "Write up my releases".** A fourth job on the Wizard's Home gathers every change assigned to you with
   a planned start in the last 3 months (up to today), keeps only the ones that mention ESI recon, and writes them up

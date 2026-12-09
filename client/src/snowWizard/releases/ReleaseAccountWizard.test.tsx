@@ -1,5 +1,6 @@
-// ReleaseAccountWizard.test.tsx — Proves the release job is read-only, finds the user's ESI recon releases, lets the
-// user tick changes in or out of the account, and offers the account and a Copilot prompt to copy.
+// ReleaseAccountWizard.test.tsx — Proves the release job is read-only, searches with whatever words, period and
+// scope the user sets (remembering them), lets the user tick changes in or out of the account, and offers the account
+// and a Copilot prompt to copy.
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installWizardTransports, readSnowTransport, resetWizardTransports, type SnowTransport } from '../transport/wizardTransports.ts';
 import { isReadOnlySnowTransport } from '../review/readOnlyTransport.ts';
 import { readReleaseAccount, type ReleaseChange } from './releaseAccount.ts';
-import ReleaseAccountWizard from './ReleaseAccountWizard.tsx';
+import ReleaseAccountWizard, { RELEASE_SEARCH_STORAGE_KEY } from './ReleaseAccountWizard.tsx';
 
 vi.mock('./releaseAccount.ts', async (importOriginal) => {
   const actualModule = await importOriginal<typeof import('./releaseAccount.ts')>();
@@ -27,6 +28,7 @@ function buildChange(number: string, shortDescription: string): ReleaseChange {
 
 const ESI_CHANGE = buildChange('CHG1', 'ESI Recon release');
 const OTHER_CHANGE = buildChange('CHG2', 'Payroll release');
+const EMPTY_READ = { windowStart: new Date(2026, 0, 1), windowEnd: new Date(2026, 2, 31), allChanges: [], matchingChanges: [] };
 
 beforeEach(() => {
   localStorage.clear();
@@ -37,7 +39,11 @@ beforeEach(() => {
 afterEach(() => { resetWizardTransports(); });
 
 async function findReleases() {
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Find my releases' })); });
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Find releases' })); });
+}
+
+function readLastCriteria() {
+  return mockedReadReleaseAccount.mock.calls.at(-1)?.[0];
 }
 
 describe('ReleaseAccountWizard', () => {
@@ -48,32 +54,78 @@ describe('ReleaseAccountWizard', () => {
     expect(readSnowTransport()).toBe(ORIGINAL_TRANSPORT);
   });
 
-  it('starts with ESI recon and remembers the words the user searched with', async () => {
-    mockedReadReleaseAccount.mockResolvedValue({ windowStart: new Date(), windowEnd: new Date(), allChanges: [], matchingChanges: [] });
+  it('starts with ESI recon, my changes, the last 3 months and no cancelled changes', async () => {
+    mockedReadReleaseAccount.mockResolvedValue(EMPTY_READ);
     render(<ReleaseAccountWizard onExit={vi.fn()} />);
-    const termsField = screen.getByLabelText(/Keep changes that mention/) as HTMLInputElement;
-    expect(termsField.value).toBe('ESI recon');
-
-    fireEvent.change(termsField, { target: { value: 'ESI recon, Recon Service' } });
     await findReleases();
 
-    expect(mockedReadReleaseAccount).toHaveBeenCalledWith(['ESI recon', 'Recon Service']);
-    expect(localStorage.getItem('snowWizard:releaseTopicTerms')).toBe('ESI recon, Recon Service');
+    const criteria = readLastCriteria();
+    expect(criteria?.includeTerms).toEqual(['ESI recon']);
+    expect(criteria?.scope).toBe('mine');
+    expect(criteria?.shouldSkipCancelled).toBe(true);
+    expect((screen.getByLabelText(/^Period/) as HTMLSelectElement).value).toBe('3');
+  });
+
+  it('searches any words, words to leave out, anyone\'s changes and the user\'s own dates — and remembers them', async () => {
+    mockedReadReleaseAccount.mockResolvedValue(EMPTY_READ);
+    const { unmount } = render(<ReleaseAccountWizard onExit={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/Keep changes that mention/), { target: { value: 'Facets, EGWP' } });
+    fireEvent.change(screen.getByLabelText(/Leave out changes that mention/), { target: { value: 'rollback' } });
+    fireEvent.click(screen.getByLabelText(/Anyone's changes/));
+    fireEvent.change(screen.getByLabelText(/^Period/), { target: { value: 'custom' } });
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-01-01' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-03-31' } });
+    await findReleases();
+
+    const criteria = readLastCriteria();
+    expect(criteria?.includeTerms).toEqual(['Facets', 'EGWP']);
+    expect(criteria?.excludeTerms).toEqual(['rollback']);
+    expect(criteria?.scope).toBe('anyone');
+    expect(criteria?.windowStart).toEqual(new Date(2026, 0, 1));
+    expect(criteria?.windowEnd).toEqual(new Date(2026, 2, 31));
+    expect(localStorage.getItem(RELEASE_SEARCH_STORAGE_KEY)).toContain('Facets, EGWP');
+
+    unmount();
+    render(<ReleaseAccountWizard onExit={vi.fn()} />);
+    expect((screen.getByLabelText(/Keep changes that mention/) as HTMLInputElement).value).toBe('Facets, EGWP');
+    expect((screen.getByLabelText('From') as HTMLInputElement).value).toBe('2026-01-01');
+  });
+
+  it('carries over words saved by the first version of the job', () => {
+    localStorage.setItem('snowWizard:releaseTopicTerms', 'ESI recon, Recon Service');
+    render(<ReleaseAccountWizard onExit={vi.fn()} />);
+    expect((screen.getByLabelText(/Keep changes that mention/) as HTMLInputElement).value).toBe('ESI recon, Recon Service');
+  });
+
+  it('holds the search, with the reason, while the dates are backwards or anyone\'s changes have no words', () => {
+    render(<ReleaseAccountWizard onExit={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText(/^Period/), { target: { value: 'custom' } });
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-05-01' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-04-01' } });
+    expect(screen.getByRole('button', { name: 'Find releases' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('status').textContent).toContain('after');
+
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-06-01' } });
+    fireEvent.change(screen.getByLabelText(/Keep changes that mention/), { target: { value: '' } });
+    fireEvent.click(screen.getByLabelText(/Anyone's changes/));
+    expect(screen.getByRole('status').textContent).toContain('search word');
   });
 
   it('ticks the matching releases into the account and lets the user add another', async () => {
-    mockedReadReleaseAccount.mockResolvedValue({ windowStart: new Date(), windowEnd: new Date(), allChanges: [ESI_CHANGE, OTHER_CHANGE], matchingChanges: [ESI_CHANGE] });
+    mockedReadReleaseAccount.mockResolvedValue({ ...EMPTY_READ, allChanges: [ESI_CHANGE, OTHER_CHANGE], matchingChanges: [ESI_CHANGE] });
     render(<ReleaseAccountWizard onExit={vi.fn()} />);
     await findReleases();
 
-    expect(screen.getByText('1 of your 2 changes mention ESI recon')).toBeTruthy();
+    expect(screen.getByText('1 of 2 changes read match your search')).toBeTruthy();
     const accountField = screen.getByLabelText(/Ready to copy or save/) as HTMLTextAreaElement;
     expect(accountField.value).toContain('CHG1: ESI Recon release');
     expect(accountField.value).not.toContain('CHG2');
 
     fireEvent.click(within(screen.getByRole('list', { name: 'Other changes' })).getByLabelText('Include CHG2'));
     expect((screen.getByLabelText(/Ready to copy or save/) as HTMLTextAreaElement).value).toContain('CHG2: Payroll release');
-    expect((screen.getByLabelText('Copilot prompt') as HTMLTextAreaElement).value).toContain('CHG1: ESI Recon release');
+    const promptText = (screen.getByLabelText('Copilot prompt') as HTMLTextAreaElement).value;
+    expect(promptText).toContain('CHG1: ESI Recon release');
+    expect(promptText).toContain('January 1, 2026 to March 31, 2026');
   });
 
   it('says so in words when ServiceNow cannot be read', async () => {

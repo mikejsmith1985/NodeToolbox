@@ -1,10 +1,11 @@
-// releaseAccount.ts — Builds an account of the user's releases: reads the ServiceNow changes they delivered over the
-// last few months, keeps only the ones about one piece of work (ESI recon by default), and writes them up as a
-// readable report plus a Copilot prompt that turns the report into a short "what we shipped" post.
+// releaseAccount.ts — Builds an account of releases: reads the ServiceNow changes planned in a chosen period (the
+// user's own, or anyone's that mention the search words), keeps the ones that match the user's search (ESI recon by
+// default), and writes them up as a readable report plus a Copilot prompt that turns it into a short "what we shipped"
+// post.
 //
 // Framework-first: the read goes through Toolbox's own snowFetch (so the Wizard's ServiceNow tab carries it), and the
 // user is named the way "Load My Open Changes" names them (javascript:gs.getUserID()). What is new is only the
-// date window, the topic match and the write-up — no existing reader lists closed changes over a period.
+// date window, the search match and the write-up — no existing reader lists closed changes over a period.
 
 import { snowFetch } from '../../services/snowApi.ts';
 import { normalizeRichTextToPlainText } from '../../utils/richTextPlainText.ts';
@@ -32,7 +33,21 @@ export interface ReleaseChange {
   closeNotes: string;
 }
 
-/** The read's result: every change in the window, and those about the chosen topic. */
+/** Whose changes are read: only those assigned to the signed-in user, or anyone's that mention the search words. */
+export type ReleaseSearchScope = 'mine' | 'anyone';
+
+/** Everything the user can choose about a search. An empty word list means "every change in the period". */
+export interface ReleaseSearchCriteria {
+  includeTerms: string[];
+  excludeTerms: string[];
+  scope: ReleaseSearchScope;
+  shouldSkipCancelled: boolean;
+  /** The first and last days of the period, both counted in full. */
+  windowStart: Date;
+  windowEnd: Date;
+}
+
+/** The read's result: every change in the window, and those that match the search. */
 export interface ReleaseAccountRead {
   windowStart: Date;
   windowEnd: Date;
@@ -42,8 +57,10 @@ export interface ReleaseAccountRead {
 
 // ── Constants ──
 
-/** How far back the account looks: the user's "last 3 months". */
+/** How far back the account looks unless the user picks another period: the user's original "last 3 months". */
 export const RELEASE_WINDOW_MONTHS = 3;
+/** The quick choices of period offered beside "pick your own dates". */
+export const RELEASE_WINDOW_PRESET_MONTHS: readonly number[] = [1, 3, 6, 12];
 /** What the account is about unless the user says otherwise. Matching ignores case, spaces and dashes. */
 export const DEFAULT_RELEASE_TOPIC_TERMS: readonly string[] = ['ESI recon'];
 /** Where the user's own topic words are remembered between visits. */
@@ -60,6 +77,12 @@ const CHANGE_FIELDS = [
 /** Long text is trimmed in the report so a post-sized summary stays readable; the change link has the rest. */
 const REPORT_TEXT_LIMIT = 600;
 const TERM_SEPARATOR_PATTERN = /[,\n]/;
+// "^" separates conditions in a ServiceNow query, so it can never be part of a searched word.
+const SNOW_QUERY_SEPARATOR_PATTERN = /\^/g;
+/** The text fields ServiceNow itself searches when reading anyone's changes (it cannot ignore spaces the way we do). */
+const SERVER_SEARCH_FIELDS: readonly string[] = ['short_description', 'description', 'justification'];
+const CANCELLED_STATE_PATTERN = /cancel/i;
+const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 // ── Reading ServiceNow ──
 
@@ -68,21 +91,56 @@ export function calculateWindowStart(now: Date, months: number = RELEASE_WINDOW_
   return new Date(now.getFullYear(), now.getMonth() - months, now.getDate());
 }
 
-function formatDateOnly(dateValue: Date): string {
+/** A "YYYY-MM-DD" date from a date picker as the local calendar day, or null when it is not a real date. */
+export function parseDateOnly(dateText: string): Date | null {
+  const dateMatch = DATE_ONLY_PATTERN.exec(dateText.trim());
+  if (!dateMatch) return null;
+  const parsedDate = new Date(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]));
+  return parsedDate.getDate() === Number(dateMatch[3]) ? parsedDate : null;
+}
+
+/** A local calendar day as "YYYY-MM-DD", the form date pickers and ServiceNow's gs.dateGenerate both read. */
+export function formatDateOnly(dateValue: Date): string {
   const monthText = String(dateValue.getMonth() + 1).padStart(2, '0');
   const dayText = String(dateValue.getDate()).padStart(2, '0');
   return `${dateValue.getFullYear()}-${monthText}-${dayText}`;
 }
 
+function cleanQueryWord(term: string): string {
+  return term.replace(SNOW_QUERY_SEPARATOR_PATTERN, ' ').trim();
+}
+
+/** "Any of these fields contains any of these words" as a ServiceNow condition group. */
+function buildServerWordCondition(terms: readonly string[]): string {
+  return terms.map(cleanQueryWord).filter((term) => term !== '')
+    .flatMap((term) => SERVER_SEARCH_FIELDS.map((fieldName) => `${fieldName}LIKE${term}`))
+    .join('^OR');
+}
+
 /**
- * The request for the signed-in user's changes planned to start on or after `windowStart`, oldest first.
- * "Planned start" is the release date the change was scheduled for, so it is what places a release in the window.
+ * The request for the changes planned to start within the period, oldest first. "Planned start" is the release date
+ * the change was scheduled for, so it is what places a release in the period. Reading anyone's changes always narrows
+ * by the search words on the server too, or the read would return every change in the company.
  */
-export function buildMyReleasesPath(windowStart: Date): string {
-  const startText = formatDateOnly(windowStart);
-  const query = `assigned_to=javascript:gs.getUserID()^start_date>=javascript:gs.dateGenerate('${startText}','00:00:00')^ORDERBYstart_date`;
-  return `${CHANGE_TABLE_PATH}?sysparm_query=${encodeURIComponent(query)}`
+export function buildReleaseSearchPath(criteria: Pick<ReleaseSearchCriteria, 'includeTerms' | 'scope' | 'windowStart' | 'windowEnd'>): string {
+  const startText = formatDateOnly(criteria.windowStart);
+  const endText = formatDateOnly(criteria.windowEnd);
+  const queryParts = [
+    criteria.scope === 'mine' ? 'assigned_to=javascript:gs.getUserID()' : '',
+    `start_date>=javascript:gs.dateGenerate('${startText}','00:00:00')`,
+    `start_date<=javascript:gs.dateGenerate('${endText}','23:59:59')`,
+    criteria.scope === 'anyone' ? buildServerWordCondition(criteria.includeTerms) : '',
+    'ORDERBYstart_date',
+  ].filter((queryPart) => queryPart !== '');
+  return `${CHANGE_TABLE_PATH}?sysparm_query=${encodeURIComponent(queryParts.join('^'))}`
     + `&sysparm_limit=${RELEASE_READ_LIMIT}&sysparm_fields=${CHANGE_FIELDS}&sysparm_display_value=all`;
+}
+
+/** Whether the search can run, or the plain-English reason it cannot. */
+export function describeSearchProblem(criteria: ReleaseSearchCriteria): string | null {
+  if (criteria.windowStart.getTime() > criteria.windowEnd.getTime()) return 'The "from" date is after the "to" date.';
+  if (criteria.scope === 'anyone' && criteria.includeTerms.length === 0) return 'Add at least one search word to look through everyone\'s changes.';
+  return null;
 }
 
 function readDisplayText(fieldValue: unknown): string {
@@ -124,18 +182,6 @@ export function parseReleaseChange(changeRecord: Record<string, unknown>): Relea
   };
 }
 
-/**
- * Whether a change was planned to start no later than `windowEnd`. Changes still scheduled for the future are not
- * releases "we've made" yet. A change with no readable stored date is kept rather than silently lost.
- */
-export function isPlannedByWindowEnd(change: ReleaseChange, windowEnd: Date): boolean {
-  const storedText = change.plannedStartValue.trim();
-  if (storedText === '') return true;
-  // ServiceNow stores dates in UTC as "YYYY-MM-DD HH:mm:ss".
-  const plannedStartTime = Date.parse(`${storedText.replace(' ', 'T')}Z`);
-  return Number.isNaN(plannedStartTime) || plannedStartTime <= windowEnd.getTime();
-}
-
 // ── Topic matching ──
 
 /** Lower case with every run of spaces, dashes and punctuation removed, so "ESI-Recon" and "esirecon" agree. */
@@ -155,23 +201,39 @@ function readSearchableText(change: ReleaseChange): string {
   ].join(' ');
 }
 
-/** Whether the change mentions any of the topic words anywhere a person would describe what it delivered. */
-export function isChangeAboutTopic(change: ReleaseChange, topicTerms: readonly string[]): boolean {
-  const squashedChangeText = squashText(readSearchableText(change));
-  return topicTerms.some((term) => {
+function mentionsAnyTerm(squashedChangeText: string, terms: readonly string[]): boolean {
+  return terms.some((term) => {
     const squashedTerm = squashText(term);
     return squashedTerm !== '' && squashedChangeText.includes(squashedTerm);
   });
 }
 
-/** Reads the user's changes in the window and keeps those about the topic. A failed read throws ServiceNow's reason. */
-export async function readReleaseAccount(topicTerms: readonly string[], now: Date = new Date()): Promise<ReleaseAccountRead> {
-  const windowStart = calculateWindowStart(now);
-  const reply = await snowFetch<{ result?: Array<Record<string, unknown>> }>(buildMyReleasesPath(windowStart));
-  const allChanges = (reply?.result ?? [])
-    .map(parseReleaseChange)
-    .filter((change) => change.number !== '' && isPlannedByWindowEnd(change, now));
-  return { windowStart, windowEnd: now, allChanges, matchingChanges: allChanges.filter((change) => isChangeAboutTopic(change, topicTerms)) };
+/** Whether the change mentions any of the topic words anywhere a person would describe what it delivered. */
+export function isChangeAboutTopic(change: ReleaseChange, topicTerms: readonly string[]): boolean {
+  return mentionsAnyTerm(squashText(readSearchableText(change)), topicTerms);
+}
+
+/**
+ * Whether a change matches the whole search: it mentions a search word (or there are none), mentions none of the
+ * words to leave out, and — when asked — was not cancelled, since a cancelled change was never released.
+ */
+export function isChangeMatchingSearch(change: ReleaseChange, criteria: Pick<ReleaseSearchCriteria, 'includeTerms' | 'excludeTerms' | 'shouldSkipCancelled'>): boolean {
+  if (criteria.shouldSkipCancelled && CANCELLED_STATE_PATTERN.test(change.stateLabel)) return false;
+  const squashedChangeText = squashText(readSearchableText(change));
+  if (mentionsAnyTerm(squashedChangeText, criteria.excludeTerms)) return false;
+  return criteria.includeTerms.length === 0 || mentionsAnyTerm(squashedChangeText, criteria.includeTerms);
+}
+
+/** Reads the changes in the period and keeps those matching the search. A failed read throws ServiceNow's reason. */
+export async function readReleaseAccount(criteria: ReleaseSearchCriteria): Promise<ReleaseAccountRead> {
+  const reply = await snowFetch<{ result?: Array<Record<string, unknown>> }>(buildReleaseSearchPath(criteria));
+  const allChanges = (reply?.result ?? []).map(parseReleaseChange).filter((change) => change.number !== '');
+  return {
+    windowStart: criteria.windowStart,
+    windowEnd: criteria.windowEnd,
+    allChanges,
+    matchingChanges: allChanges.filter((change) => isChangeMatchingSearch(change, criteria)),
+  };
 }
 
 // ── Writing the account ──
@@ -184,6 +246,11 @@ function trimForReport(text: string): string {
 
 function formatLongDate(dateValue: Date): string {
   return dateValue.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+/** "September 7, 2026 to December 7, 2026". */
+export function describeReleasePeriod(window: Pick<ReleaseAccountRead, 'windowStart' | 'windowEnd'>): string {
+  return `${formatLongDate(window.windowStart)} to ${formatLongDate(window.windowEnd)}`;
 }
 
 function buildChangeSection(change: ReleaseChange): string {
@@ -205,14 +272,17 @@ function buildChangeSection(change: ReleaseChange): string {
 
 /** A readable Markdown account of the matching changes: a headline, a one-line-per-release list, then the details. */
 export function renderReleaseAccount(accountRead: ReleaseAccountRead, topicTerms: readonly string[]): string {
-  const topicName = topicTerms[0] ?? 'the chosen topic';
-  const periodText = `${formatLongDate(accountRead.windowStart)} to ${formatLongDate(accountRead.windowEnd)}`;
+  const titleText = topicTerms.length > 0 ? `${topicTerms[0]} releases` : 'Releases';
+  const periodText = describeReleasePeriod(accountRead);
   const changes = accountRead.matchingChanges;
-  if (changes.length === 0) return `# ${topicName} releases\n\n_${periodText}_\n\nNo changes assigned to you in this period mention ${topicTerms.join(', ')}.`;
+  if (changes.length === 0) {
+    const searchText = topicTerms.length > 0 ? ` that mention ${topicTerms.join(', ')}` : '';
+    return `# ${titleText}\n\n_${periodText}_\n\nNo changes in this period${searchText} were found.`;
+  }
   const releaseWord = changes.length === 1 ? 'release' : 'releases';
   const listLines = changes.map((change) => `- **${change.plannedStart || 'date not set'}** — ${change.number}: ${change.shortDescription || '(no title)'}`);
   return [
-    `# ${topicName} releases`,
+    `# ${titleText}`,
     `_${periodText}_`,
     `**${changes.length} ${releaseWord}** delivered in this period.`,
     '## At a glance',
@@ -223,10 +293,10 @@ export function renderReleaseAccount(accountRead: ReleaseAccountRead, topicTerms
 }
 
 /** A Copilot prompt that turns the account into a short, upbeat team post without inventing anything. */
-export function buildReleasePostPrompt(accountText: string, topicTerms: readonly string[]): string {
-  const topicName = topicTerms[0] ?? 'this work';
+export function buildReleasePostPrompt(accountText: string, topicTerms: readonly string[], periodText: string): string {
+  const topicText = topicTerms.length > 0 ? `${topicTerms[0]} ` : '';
   return [
-    `Below is an account of the ${topicName} releases I delivered over the last ${RELEASE_WINDOW_MONTHS} months, taken from our ServiceNow change records.`,
+    `Below is an account of the ${topicText}releases delivered from ${periodText}, taken from our ServiceNow change records.`,
     `Write a short, upbeat post (a "what we shipped" brag post) celebrating this work for my team and leadership.`,
     'Rules:',
     '- Use only facts in the account. Do not invent numbers, outcomes, people or dates.',
