@@ -32,10 +32,12 @@ export interface TaskCardProps {
   onRemove: () => void;
   /** Saves the card as a reusable task template under the name given. */
   onSaveAsTemplate: (templateName: string) => void;
+  /** False in the template editor: a template never keeps a task's description, so the box is not offered. */
+  isDescriptionShown?: boolean;
 }
 
 /** The short description and the longer description. */
-function TaskWords({ task, onChange }: Pick<TaskCardProps, 'task' | 'onChange'>) {
+function TaskWords({ task, onChange, isDescriptionShown = true }: Pick<TaskCardProps, 'task' | 'onChange' | 'isDescriptionShown'>) {
   const titleFieldId = useId();
   const descriptionFieldId = useId();
   return (
@@ -45,11 +47,13 @@ function TaskWords({ task, onChange }: Pick<TaskCardProps, 'task' | 'onChange'>)
         <input id={titleFieldId} className={styles.inputField} value={task.shortDescription} placeholder="For example: Smoke test the payments page"
           onChange={(changeEvent) => onChange({ ...task, shortDescription: changeEvent.target.value })} />
       </div>
-      <div className={styles.fieldGroup}>
-        <label className={styles.fieldLabel} htmlFor={descriptionFieldId}>Description</label>
-        <textarea id={descriptionFieldId} className={styles.textArea} value={task.description} placeholder="What to do, step by step"
-          onChange={(changeEvent) => onChange({ ...task, description: changeEvent.target.value })} />
-      </div>
+      {isDescriptionShown ? (
+        <div className={styles.fieldGroup}>
+          <label className={styles.fieldLabel} htmlFor={descriptionFieldId}>Description</label>
+          <textarea id={descriptionFieldId} className={styles.textArea} value={task.description} placeholder="What to do, step by step"
+            onChange={(changeEvent) => onChange({ ...task, description: changeEvent.target.value })} />
+        </div>
+      ) : null}
     </>
   );
 }
@@ -117,7 +121,7 @@ export default function TaskCard(props: TaskCardProps) {
     <li className={styles.card}>
       <h3 className={styles.cardTitle}>{`Task ${taskIndex + 1}: ${describeTaskCard(task, taskIndex)}`}</h3>
       {isExistingTask ? <p className={styles.hint}>Already on this change. Your edits update it.</p> : null}
-      <TaskWords task={task} onChange={onChange} />
+      <TaskWords task={task} onChange={onChange} isDescriptionShown={props.isDescriptionShown} />
       <ChoiceSelect label="Task type" options={typeOptions} value={task.changeTaskType ?? ''} unavailableText={typeUnavailableText}
         onChange={(changeTaskType) => onChange({ ...task, changeTaskType })} />
       <SnowLookupField label="Assignment group" tableName="sys_user_group" value={task.assignmentGroup} onChange={(assignmentGroup) => onChange({ ...task, assignmentGroup })} />

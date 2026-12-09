@@ -1,4 +1,7 @@
-// TemplatesScreen.tsx — "Your templates": open one in a new change, share it as a code or a file, delete it, or add one someone shared.
+// TemplatesScreen.tsx — "Your templates": add, edit, duplicate or delete a template, make one from an existing change, open one in a new change, share it, or add one someone shared.
+//
+// Templates are managed here, apart from making a change: "Add a template" and "Edit" open the template editor, and a
+// change found in ServiceNow can be saved as a template just as it is, or opened in the editor first.
 //
 // Sharing needs no server: a template travels as a code people paste into Teams or an email, or as a downloaded file.
 // The same place takes a task code — from another Wizard, or from Toolbox's "Share all" — and lists the saved tasks.
@@ -6,11 +9,16 @@
 import { useId, useState, type ChangeEvent } from 'react';
 
 import { decodeCtaskTemplatesShare, downloadShareFile, isCtaskTemplatesShareText } from '../../views/SnowHub/ctaskTemplateShare.ts';
-import type { CrgTemplate } from '../../views/SnowHub/hooks/useCrgState.ts';
+import { fetchChgSnapshot, type ChgSnapshot, type CrgTemplate } from '../../views/SnowHub/hooks/useCrgState.ts';
 import CopyButton from '../shell/CopyButton.tsx';
 import shellStyles from '../shell/WizardShell.module.css';
 import styles from './ChangeWizard.module.css';
+import SnowTicketFinder from './SnowTicketFinder.tsx';
 import TaskTemplatesSection from './TaskTemplatesSection.tsx';
+import TemplateEditor from './TemplateEditor.tsx';
+import { buildTemplateEditorSaveDraft, countNewTaskTemplates } from './templateEditorDraft.ts';
+import type { SnowTicketSummary } from './ticketSearch.ts';
+import { buildTemplateDraftFromChgSnapshot, buildTicketTemplateName, describeNoRoomForChgTemplate, type TemplateEditorSession } from './ticketTemplates.ts';
 import { decodeTemplateLibraryShare, isTemplateLibraryShareText, type LibraryImportOutcome } from './templateLibraryShare.ts';
 import { buildTemplateShareFile, decodeTemplateShare, encodeTemplateShareCode } from './templateShare.ts';
 import type { TemplateLibrary } from './useTemplateLibrary.ts';
@@ -92,9 +100,9 @@ function SharePanel({ template, library }: { template: CrgTemplate; library: Tem
 }
 
 /** One template, with everything that can be done to it. */
-type TemplateCardProps = { template: CrgTemplate } & Pick<TemplatesScreenProps, 'library' | 'onUseTemplate' | 'useLabel'>;
+type TemplateCardProps = { template: CrgTemplate; onEdit: () => void; onDuplicate: () => void } & Pick<TemplatesScreenProps, 'library' | 'onUseTemplate' | 'useLabel'>;
 
-function TemplateCard({ template, library, onUseTemplate, useLabel = 'Open it in a new change' }: TemplateCardProps) {
+function TemplateCard({ template, library, onUseTemplate, onEdit, onDuplicate, useLabel = 'Open it in a new change' }: TemplateCardProps) {
   const [isSharing, setIsSharing] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   return (
@@ -103,6 +111,8 @@ function TemplateCard({ template, library, onUseTemplate, useLabel = 'Open it in
       <p className={styles.hint}>{describeTemplate(template)}</p>
       <div className={styles.buttonRow}>
         <button type="button" className={styles.actionButton} onClick={() => onUseTemplate(template.id)}>{useLabel}</button>
+        <button type="button" className={styles.secondaryButton} aria-label={`Edit ${template.name}`} onClick={onEdit}>Edit</button>
+        <button type="button" className={styles.secondaryButton} aria-label={`Duplicate ${template.name}`} onClick={onDuplicate}>Duplicate</button>
         <button type="button" className={styles.secondaryButton} aria-expanded={isSharing} onClick={() => setIsSharing(!isSharing)}>Share</button>
         <button type="button" className={styles.secondaryButton} onClick={() => downloadTemplateFile(template, library)}>Download</button>
         <button type="button" className={styles.secondaryButton} onClick={() => setIsConfirmingDelete(true)}>Delete</button>
@@ -159,18 +169,67 @@ function ImportPanel({ library }: { library: TemplateLibrary }) {
   );
 }
 
+/** Reads a change from ServiceNow, or says plainly that there is none with that number. */
+async function readChgSnapshot(changeNumber: string): Promise<ChgSnapshot> {
+  const chgSnapshot = await fetchChgSnapshot(changeNumber);
+  if (!chgSnapshot) throw new Error(`${changeNumber} was not found in ServiceNow.`);
+  return chgSnapshot;
+}
+
+/** "Save as a template" and "Edit it first" for a change found in ServiceNow. */
+function useChangeTicketActions(library: TemplateLibrary, openEditor: (session: TemplateEditorSession) => void) {
+  const existingNames = library.templates.map((template) => template.name);
+  async function saveAsIs(ticket: SnowTicketSummary): Promise<string> {
+    const saveDraft = buildTemplateEditorSaveDraft(buildTemplateDraftFromChgSnapshot(await readChgSnapshot(ticket.number)), library.ctaskTemplates);
+    const roomProblem = describeNoRoomForChgTemplate(library.templates.length, library.ctaskTemplates.length, countNewTaskTemplates(saveDraft, library.ctaskTemplates));
+    if (roomProblem) throw new Error(roomProblem);
+    const templateName = buildTicketTemplateName(ticket, existingNames);
+    library.saveDraftAsTemplate(templateName, saveDraft);
+    return `Saved ${ticket.number} as the template “${templateName}”, with ${saveDraft.changeTasks.length} task${saveDraft.changeTasks.length === 1 ? '' : 's'} ✓`;
+  }
+  async function editFirst(ticket: SnowTicketSummary): Promise<void> {
+    openEditor({ kind: 'ticket', chgSnapshot: await readChgSnapshot(ticket.number), suggestedName: buildTicketTemplateName(ticket, existingNames) });
+  }
+  return { saveAsIs, editFirst };
+}
+
+/** "Duplicate", saying so when the library has no room for the copy. */
+function duplicateTemplate(library: TemplateLibrary, template: CrgTemplate): string {
+  return library.duplicateTemplate(template.id) === null
+    ? `There is no room to copy “${template.name}” — the Wizard keeps 20 change templates. Delete one first.`
+    : `Copied “${template.name}” ✓`;
+}
+
 /** The "Your templates" screen. */
 export default function TemplatesScreen({ library, onUseTemplate, onBack, useLabel }: TemplatesScreenProps) {
+  const [editorSession, setEditorSession] = useState<TemplateEditorSession | null>(null);
+  const [statusMessage, setStatusMessage] = useState('');
+  const ticketActions = useChangeTicketActions(library, setEditorSession);
+  if (editorSession) {
+    return (
+      <TemplateEditor library={library} session={editorSession} onCancel={() => setEditorSession(null)}
+        onSaved={(message) => { setEditorSession(null); setStatusMessage(message); }} />
+    );
+  }
   return (
     <section aria-labelledby="templates-heading">
       <h2 id="templates-heading" className={shellStyles.cardTitle}>Your templates</h2>
-      <p className={styles.stepIntro}>A template remembers a change’s details, plan, environments and tasks. Share one with your team by sending its code or file.</p>
+      <p className={styles.stepIntro}>A template remembers a change’s picks — details, planning answers, environments and tasks. Add or edit one here, make one from a change already in ServiceNow, or share one with your team.</p>
+      <div className={styles.buttonRow}>
+        <button type="button" className={styles.actionButton} onClick={() => { setStatusMessage(''); setEditorSession({ kind: 'new' }); }}>Add a template</button>
+      </div>
+      {statusMessage ? <p className={styles.successText} role="status">{statusMessage}</p> : null}
       {library.templates.length === 0
-        ? <p className={styles.hint}>You have no templates in this Wizard yet. Paste a template code or add a template file below — or save one on the last step of any change.</p>
+        ? <p className={styles.hint}>You have no templates in this Wizard yet. Add one, make one from an existing change below, paste a template code — or save one on the last step of any change.</p>
         : null}
       <ul className={styles.itemList} aria-label="Saved templates">
-        {library.templates.map((template) => <TemplateCard key={template.id} template={template} library={library} onUseTemplate={onUseTemplate} useLabel={useLabel} />)}
+        {library.templates.map((template) => (
+          <TemplateCard key={template.id} template={template} library={library} onUseTemplate={onUseTemplate} useLabel={useLabel}
+            onEdit={() => { setStatusMessage(''); setEditorSession({ kind: 'existing', templateId: template.id }); }}
+            onDuplicate={() => setStatusMessage(duplicateTemplate(library, template))} />
+        ))}
       </ul>
+      <SnowTicketFinder ticketKind="chg" onSaveAsIs={ticketActions.saveAsIs} onEditFirst={ticketActions.editFirst} />
       <TaskTemplatesSection library={library} />
       <ImportPanel library={library} />
       <div className={styles.buttonRow}><button type="button" className={shellStyles.secondaryButton} onClick={onBack}>Back</button></div>

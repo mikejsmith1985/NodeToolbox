@@ -23,12 +23,18 @@ export interface TemplateLibrary {
   ctaskTemplates: CtaskTemplate[];
   findTemplateByName: (name: string) => CrgTemplate | undefined;
   listLinkedTasks: (template: CrgTemplate) => CtaskTemplate[];
-  /** Saves the draft as a new template, or over `replaceTemplateId` when given. */
+  /** Saves the draft as a new template, or over `replaceTemplateId` when given (renaming it to `name`). */
   saveDraftAsTemplate: (name: string, draft: TemplateDraft, replaceTemplateId?: string) => void;
+  /** Copies a change template beneath itself; returns the copy's id, or null when the library is full. */
+  duplicateTemplate: (templateId: string) => string | null;
   deleteTemplate: (templateId: string) => void;
   importShared: (payload: SharedTemplatePayload) => { templateId: string; templateName: string };
   /** Saves one task as a reusable task template; returns its id. */
   saveCtaskTemplate: (name: string, templateData: CtaskTemplateData) => string;
+  /** Replaces a task template's values; a non-blank name renames it. */
+  updateCtaskTemplate: (templateId: string, templateData: CtaskTemplateData, name?: string) => void;
+  /** Copies a task template beneath itself and returns the copy's id. */
+  duplicateCtaskTemplate: (templateId: string) => string;
   deleteCtaskTemplate: (templateId: string) => void;
   /** Saves shared task templates as the user's own; returns the names they were saved under. */
   importSharedTasks: (ctaskTemplates: readonly CtaskTemplate[]) => string[];
@@ -38,8 +44,14 @@ export interface TemplateLibrary {
 
 /** Saved change templates and their task templates, with the Wizard's save / share / import actions. */
 export function useTemplateLibrary(): TemplateLibrary {
-  const { templates, saveTemplate, updateTemplate, deleteTemplate } = useCrgTemplates();
-  const { templates: ctaskTemplates, saveTemplate: saveCtaskTemplate, deleteTemplate: deleteCtaskTemplate } = useCtaskTemplates();
+  const { templates, saveTemplate, updateTemplate, duplicateTemplate, deleteTemplate } = useCrgTemplates();
+  const {
+    templates: ctaskTemplates,
+    saveTemplate: saveCtaskTemplate,
+    updateTemplate: updateCtaskTemplate,
+    duplicateTemplate: duplicateCtaskTemplate,
+    deleteTemplate: deleteCtaskTemplate,
+  } = useCtaskTemplates();
 
   const listLinkedTasks = useCallback((template: CrgTemplate) => {
     const linkedIds = template.ctaskTemplateIds ?? [];
@@ -50,7 +62,7 @@ export function useTemplateLibrary(): TemplateLibrary {
     const linkedIds = planStagedTaskLinks(draft.changeTasks, ctaskTemplates)
       .map((link) => (link.kind === 'reuse' ? link.ctaskTemplateId : saveCtaskTemplate(link.name, link.taskData)));
     const templateData = { ...buildCurrentTemplateData(draft), ctaskTemplateIds: linkedIds };
-    if (replaceTemplateId) updateTemplate(replaceTemplateId, templateData);
+    if (replaceTemplateId) updateTemplate(replaceTemplateId, templateData, name);
     else saveTemplate(name, templateData);
   }, [ctaskTemplates, saveCtaskTemplate, saveTemplate, updateTemplate]);
 
@@ -77,11 +89,17 @@ export function useTemplateLibrary(): TemplateLibrary {
     findTemplateByName: (name: string) => findTemplateByName(templates, name),
     listLinkedTasks,
     saveDraftAsTemplate,
+    duplicateTemplate,
     deleteTemplate,
     importShared,
     saveCtaskTemplate,
+    updateCtaskTemplate,
+    duplicateCtaskTemplate,
     deleteCtaskTemplate,
     importSharedTasks,
     importSharedLibrary,
-  }), [templates, ctaskTemplates, listLinkedTasks, saveDraftAsTemplate, deleteTemplate, importShared, saveCtaskTemplate, deleteCtaskTemplate, importSharedTasks, importSharedLibrary]);
+  }), [
+    templates, ctaskTemplates, listLinkedTasks, saveDraftAsTemplate, duplicateTemplate, deleteTemplate, importShared,
+    saveCtaskTemplate, updateCtaskTemplate, duplicateCtaskTemplate, deleteCtaskTemplate, importSharedTasks, importSharedLibrary,
+  ]);
 }

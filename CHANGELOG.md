@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **SNow Wizard: a template library you can manage on its own.** "Your templates" now adds, edits, duplicates and
+  deletes change (CHG) templates and saved tasks (CTASK templates) without making a change. "Add a template" and
+  "Edit" open a template editor with the template's picks: category, type, people, group, configuration item,
+  planning answers, environments and tasks. It follows the Wizard's rule that a template never keeps a change's
+  writing or dates. Saved tasks get their own Add, Edit and Duplicate.
+- **Make a template from an existing CHG or CTASK.** Search ServiceNow by number or by words in the short description,
+  then either save the ticket as a template as it is (one click, named from its short description) or open it in the
+  editor first and adjust it. A CHG brings its CTASKs along as the template's tasks. The library checks there is room
+  before saving instead of dropping the oldest template.
 - **SNow Wizard: "Write up my releases".** A fourth job on the Wizard's Home gathers every change assigned to you with
   a planned start in the last 3 months (up to today), keeps only the ones that mention ESI recon, and writes them up
   as a readable Markdown account: a headline count, an at-a-glance list, then each release's dates, outcome,

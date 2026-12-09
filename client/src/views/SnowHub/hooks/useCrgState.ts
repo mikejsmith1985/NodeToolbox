@@ -527,6 +527,8 @@ interface CrgActions {
   setCloneChgNumber: (chgNumber: string) => void;
   /** Fetches a SNow CHG by number and pre-populates all form fields with its values. */
   cloneFromChg: () => Promise<void>;
+  /** Lays an already-fetched CHG onto this draft without leaving the current step (the template editor's "edit first"). */
+  loadChgSnapshot: (chgSnapshot: ChgSnapshot) => void;
   /**
    * Applies a saved template's field values to the current form state. When the
    * template links CTASK templates, the matching entries from availableCtaskTemplates
@@ -2000,6 +2002,114 @@ function buildClonedEnvironmentState(
 }
 
 /**
+ * Everything a CHG in ServiceNow carries that a draft (or a template) can reuse: its record, read once, and its
+ * change tasks. Fetched by fetchChgSnapshot and laid onto a draft by applyChgSnapshot, so cloning a change and
+ * turning a change into a template read the very same fields.
+ */
+export interface ChgSnapshot {
+  chgRecord: Record<string, unknown>;
+  changeTasks: CtaskTemplate[];
+}
+
+/**
+ * Reads a CHG and its change tasks from ServiceNow by number. Uses sysparm_display_value=all to get both sys_id
+ * (needed for submission) and display name (shown in the UI) in one request. Returns null when no CHG has the number.
+ */
+export async function fetchChgSnapshot(chgNumber: string): Promise<ChgSnapshot | null> {
+  const encodedNumber = encodeURIComponent(chgNumber.trim());
+  const response = await snowFetch<{ result: Record<string, unknown>[] }>(
+    `/api/now/table/change_request?sysparm_query=number%3D${encodedNumber}&sysparm_limit=1&sysparm_display_value=all`,
+  );
+  const chgRecord = response.result?.[0];
+  if (!chgRecord) return null;
+
+  // A clone reproduces the whole change, so copy its CTASKs too and overwrite ServiceNow's
+  // auto-created ones on create — this is what makes cloning better than the native SNow copy.
+  const changeTasks = await fetchClonedChangeTasks(extractReferenceSysId(chgRecord.sys_id));
+  return { chgRecord, changeTasks };
+}
+
+/** Lays a fetched CHG onto a draft: every reusable field, its environment and its change tasks. */
+export function applyChgSnapshot(previousState: CrgState, chgSnapshot: ChgSnapshot): CrgState {
+  const chg = chgSnapshot.chgRecord;
+  const clonedEnvironmentValue = extractChoiceValue(chg.u_environment);
+  const clonedConfigItem = extractSnowReference(chg.cmdb_ci);
+  // Read planning fields through their alias lists so values stored under this instance's
+  // column names carry over — the same resolution the submit and verify paths already use.
+  const clonedPlanningAssessment = buildClonedPlanningAssessment(chg);
+  const clonedPlanningContent = buildClonedPlanningContent(chg);
+  const clonedImpactedPersonsAware = clonedPlanningAssessment.impactedPersonsAware;
+  const clonedChangeManager = extractSnowReferenceFromFieldAliases(chg, CHANGE_MANAGER_ALIAS_FIELD_NAMES);
+
+  return {
+    ...previousState,
+    changeTasks: chgSnapshot.changeTasks,
+    reconcileAutoCtasks: true,
+    inspectedSnowFields: buildInspectedSnowFields(chg),
+    generatedShortDescription: extractStringValue(chg.short_description),
+    generatedDescription:      extractStringValue(chg.description),
+    generatedJustification:    extractStringValue(chg.justification),
+    generatedRiskImpact:       extractStringValue(chg.risk_impact_analysis),
+    chgBasicInfo: {
+      category:        extractChoiceValue(chg.category),
+      changeType:      extractChoiceValue(chg.type),
+      environment:     clonedEnvironmentValue,
+      requestedBy:     extractSnowReference(chg.requested_by),
+      configItem:      clonedConfigItem,
+      assignmentGroup: extractSnowReference(chg.assignment_group),
+      assignedTo:      extractSnowReference(chg.assigned_to),
+      changeManager:   clonedChangeManager,
+      tester:          extractSnowReference(chg.u_tester),
+      serviceManager:  extractSnowReference(chg.u_service_manager),
+      isExpedited:     extractChoiceValue(chg.u_expedited) === 'true',
+    },
+    ...buildClonedEnvironmentState(previousState, clonedEnvironmentValue, clonedConfigItem, clonedImpactedPersonsAware),
+    chgPlanningAssessment: clonedPlanningAssessment,
+    chgPlanningContent: clonedPlanningContent,
+  };
+}
+
+/** A fresh, empty draft — the base a template built straight from a ticket is laid onto. */
+export function buildEmptyCrgDraft(): CrgState {
+  return createDefaultCrgState();
+}
+
+/**
+ * Reads one existing ServiceNow CTASK by number as template fields. Throws a readable error when the number is blank,
+ * the CTASK does not exist, or ServiceNow refuses the read.
+ */
+export async function fetchCtaskAsTemplateData(ctaskNumber: string): Promise<CtaskTemplateData> {
+  const normalizedCtaskNumber = ctaskNumber.trim().toUpperCase();
+  if (!normalizedCtaskNumber) {
+    throw new Error('Enter a CTASK number before cloning a template.');
+  }
+
+  let ctaskRecord: Record<string, unknown> | undefined;
+  try {
+    const encodedQuery = encodeURIComponent(`number=${normalizedCtaskNumber}`);
+    const responseData = await snowFetch<{ result: Record<string, unknown>[] }>(
+      `/api/now/table/change_task?sysparm_query=${encodedQuery}&sysparm_limit=1&sysparm_fields=${CTASK_CLONE_FIELDS}&sysparm_display_value=all`,
+    );
+    ctaskRecord = responseData.result?.[0];
+  } catch (unknownError) {
+    const errorMessage = unknownError instanceof Error ? unknownError.message : 'CTASK clone failed';
+    if (errorMessage.includes('401')) {
+      throw new Error('SNow returned 401 while cloning the CTASK. Refresh a full ServiceNow form or list page, click the latest Toolbox Relay bookmarklet, then try again.', {
+        cause: unknownError,
+      });
+    }
+    throw new Error(errorMessage, { cause: unknownError });
+  }
+
+  if (!ctaskRecord) {
+    throw new Error(`${normalizedCtaskNumber} was not found in ServiceNow.`);
+  }
+
+  return buildCtaskTemplateDataFromRecord(ctaskRecord);
+}
+
+
+/**
  * Manages the Change Request Generator wizard state so the tab can guide users
  * from Jira issue lookup all the way through final ServiceNow submission.
  * The wizard follows a six-step flow:
@@ -2337,12 +2447,8 @@ export function useCrgState(options?: UseCrgStateOptions): { state: CrgState; ac
     setState((previousState) => ({ ...previousState, isCloning: true, cloneError: null }));
 
     try {
-      const encodedNumber = encodeURIComponent(chgNumber);
-      const response = await snowFetch<{ result: Record<string, unknown>[] }>(
-        `/api/now/table/change_request?sysparm_query=number%3D${encodedNumber}&sysparm_limit=1&sysparm_display_value=all`,
-      );
-
-      if (!response.result?.length) {
+      const chgSnapshot = await fetchChgSnapshot(chgNumber);
+      if (!chgSnapshot) {
         setState((previousState) => ({
           ...previousState,
           isCloning: false,
@@ -2350,52 +2456,12 @@ export function useCrgState(options?: UseCrgStateOptions): { state: CrgState; ac
         }));
         return;
       }
-
-      const chg = response.result[0];
-      const clonedEnvironmentValue = extractChoiceValue(chg.u_environment);
-      const clonedConfigItem = extractSnowReference(chg.cmdb_ci);
-      // Read planning fields through their alias lists so values stored under this instance's
-      // column names carry over — the same resolution the submit and verify paths already use.
-      const clonedPlanningAssessment = buildClonedPlanningAssessment(chg);
-      const clonedPlanningContent = buildClonedPlanningContent(chg);
-      const clonedImpactedPersonsAware = clonedPlanningAssessment.impactedPersonsAware;
-      const clonedChangeManager = extractSnowReferenceFromFieldAliases(chg, CHANGE_MANAGER_ALIAS_FIELD_NAMES);
-      const inspectedSnowFields = buildInspectedSnowFields(chg);
-
-      // A clone reproduces the whole change, so copy its CTASKs too and overwrite ServiceNow's
-      // auto-created ones on create — this is what makes cloning better than the native SNow copy.
-      const sourceChgSysId = extractReferenceSysId(chg.sys_id);
-      const clonedChangeTasks = await fetchClonedChangeTasks(sourceChgSysId);
-
+      // Cloning is not templating: land on Review & Create with the change fully reproduced.
       setState((previousState) => ({
-        ...previousState,
+        ...applyChgSnapshot(previousState, chgSnapshot),
         isCloning: false,
         cloneError: null,
-        // Cloning is not templating: land on Review & Create with the change fully reproduced.
         currentStep: 6,
-        changeTasks: clonedChangeTasks,
-        reconcileAutoCtasks: true,
-        inspectedSnowFields,
-        generatedShortDescription: extractStringValue(chg.short_description),
-        generatedDescription:      extractStringValue(chg.description),
-        generatedJustification:    extractStringValue(chg.justification),
-        generatedRiskImpact:       extractStringValue(chg.risk_impact_analysis),
-        chgBasicInfo: {
-          category:        extractChoiceValue(chg.category),
-          changeType:      extractChoiceValue(chg.type),
-          environment:     clonedEnvironmentValue,
-          requestedBy:     extractSnowReference(chg.requested_by),
-          configItem:      clonedConfigItem,
-          assignmentGroup: extractSnowReference(chg.assignment_group),
-          assignedTo:      extractSnowReference(chg.assigned_to),
-          changeManager:   clonedChangeManager,
-          tester:          extractSnowReference(chg.u_tester),
-          serviceManager:  extractSnowReference(chg.u_service_manager),
-          isExpedited:     extractChoiceValue(chg.u_expedited) === 'true',
-        },
-        ...buildClonedEnvironmentState(previousState, clonedEnvironmentValue, clonedConfigItem, clonedImpactedPersonsAware),
-        chgPlanningAssessment: clonedPlanningAssessment,
-        chgPlanningContent: clonedPlanningContent,
       }));
     } catch (unknownError) {
       let errorMessage = unknownError instanceof Error ? unknownError.message : 'Failed to load CHG';
@@ -2405,6 +2471,10 @@ export function useCrgState(options?: UseCrgStateOptions): { state: CrgState; ac
       setState((previousState) => ({ ...previousState, isCloning: false, cloneError: errorMessage }));
     }
   }, [state.cloneChgNumber]);
+
+  const loadChgSnapshot = useCallback((chgSnapshot: ChgSnapshot) => {
+    setState((previousState) => applyChgSnapshot(previousState, chgSnapshot));
+  }, []);
 
   /**
    * Applies a saved CRG template to the current form state, filling all dropdowns
@@ -2643,35 +2713,7 @@ export function useCrgState(options?: UseCrgStateOptions): { state: CrgState; ac
     }
   }, [state, draftStorageKey]);
 
-  const cloneCtaskTemplate = useCallback(async (ctaskNumber: string): Promise<CtaskTemplateData> => {
-    const normalizedCtaskNumber = ctaskNumber.trim().toUpperCase();
-    if (!normalizedCtaskNumber) {
-      throw new Error('Enter a CTASK number before cloning a template.');
-    }
-
-    let ctaskRecord: Record<string, unknown> | undefined;
-    try {
-      const encodedQuery = encodeURIComponent(`number=${normalizedCtaskNumber}`);
-      const responseData = await snowFetch<{ result: Record<string, unknown>[] }>(
-        `/api/now/table/change_task?sysparm_query=${encodedQuery}&sysparm_limit=1&sysparm_fields=${CTASK_CLONE_FIELDS}&sysparm_display_value=all`,
-      );
-      ctaskRecord = responseData.result?.[0];
-    } catch (unknownError) {
-      const errorMessage = unknownError instanceof Error ? unknownError.message : 'CTASK clone failed';
-      if (errorMessage.includes('401')) {
-        throw new Error('SNow returned 401 while cloning the CTASK. Refresh a full ServiceNow form or list page, click the latest Toolbox Relay bookmarklet, then try again.', {
-          cause: unknownError,
-        });
-      }
-      throw new Error(errorMessage, { cause: unknownError });
-    }
-
-    if (!ctaskRecord) {
-      throw new Error(`${normalizedCtaskNumber} was not found in ServiceNow.`);
-    }
-
-    return buildCtaskTemplateDataFromRecord(ctaskRecord);
-  }, []);
+  const cloneCtaskTemplate = useCallback((ctaskNumber: string): Promise<CtaskTemplateData> => fetchCtaskAsTemplateData(ctaskNumber), []);
 
   const updateEnvironment = useCallback((environmentKey: EnvironmentKey, update: Partial<EnvironmentConfig>) => {
     const environmentStateKey = getEnvironmentStateKey(environmentKey);
@@ -2894,6 +2936,7 @@ export function useCrgState(options?: UseCrgStateOptions): { state: CrgState; ac
       removeCustomSnowField,
       setCloneChgNumber,
       cloneFromChg,
+      loadChgSnapshot,
       applyTemplate,
       addChangeTask,
       adoptIssues,
@@ -2918,7 +2961,7 @@ export function useCrgState(options?: UseCrgStateOptions): { state: CrgState; ac
     setShortDescriptionConfig,
     setChgBasicInfo, setChgPlanningAssessment, setChgPlanningContent,
     pinCustomSnowField, removeCustomSnowField,
-    setCloneChgNumber, cloneFromChg, applyTemplate, addChangeTask, adoptIssues, removeChangeTask,
+    setCloneChgNumber, cloneFromChg, loadChgSnapshot, applyTemplate, addChangeTask, adoptIssues, removeChangeTask,
     updateChangeTask, duplicateChangeTask, moveChangeTask,
     setLinkedCtaskTemplateIds, setReconcileAutoCtasks, setCtaskTimelinePlan,
     appendTasksToExistingChg, cloneCtaskTemplate, updateEnvironment, goToStep, reset, createChg,
