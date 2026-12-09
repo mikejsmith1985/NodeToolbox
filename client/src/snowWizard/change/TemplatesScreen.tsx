@@ -10,6 +10,7 @@ import type { CrgTemplate } from '../../views/SnowHub/hooks/useCrgState.ts';
 import CopyButton from '../shell/CopyButton.tsx';
 import shellStyles from '../shell/WizardShell.module.css';
 import styles from './ChangeWizard.module.css';
+import ExportAllTemplates from './ExportAllTemplates.tsx';
 import TaskTemplatesSection from './TaskTemplatesSection.tsx';
 import { decodeTemplateLibraryShare, isTemplateLibraryShareText, type LibraryImportOutcome } from './templateLibraryShare.ts';
 import { buildTemplateShareFile, decodeTemplateShare, encodeTemplateShareCode } from './templateShare.ts';
@@ -172,6 +173,7 @@ export default function TemplatesScreen({ library, onUseTemplate, onBack, useLab
         {library.templates.map((template) => <TemplateCard key={template.id} template={template} library={library} onUseTemplate={onUseTemplate} useLabel={useLabel} />)}
       </ul>
       <TaskTemplatesSection library={library} />
+      <ExportAllTemplates library={library} />
       <ImportPanel library={library} />
       <div className={styles.buttonRow}><button type="button" className={shellStyles.secondaryButton} onClick={onBack}>Back</button></div>
     </section>
