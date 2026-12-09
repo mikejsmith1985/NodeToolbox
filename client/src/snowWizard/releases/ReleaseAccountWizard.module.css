@@ -44,3 +44,30 @@
   line-height: 1.5;
   font-family: inherit;
 }
+
+.dateRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md, 16px);
+}
+
+.dateField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs, 4px);
+}
+
+.scopeGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs, 4px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choiceLabel {
+  display: flex;
+  gap: var(--spacing-sm, 8px);
+  align-items: center;
+}
