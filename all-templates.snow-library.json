@@ -1,0 +1,709 @@
+{
+  "version": 1,
+  "kind": "templateLibrary",
+  "templates": [
+    {
+      "id": "7f6ea494-888d-4bdb-961b-7e402c30cfd0",
+      "name": "CUC Standard Deployment",
+      "createdAt": "2026-11-19T22:46:09.343Z",
+      "chgBasicInfo": {
+        "category": "Software",
+        "changeType": "standard",
+        "environment": "",
+        "requestedBy": {
+          "sysId": "f70907338321929016817310feaad363",
+          "displayName": "Neal, Jeremiah"
+        },
+        "configItem": {
+          "sysId": "f6020f2a93496e50f64fb3fdfaba10f1",
+          "displayName": "DMOM Enrollment - EAM Facets Integration - AWS - Production"
+        },
+        "assignmentGroup": {
+          "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+          "displayName": "MA Growth IT - Enrollment Integration Delivery"
+        },
+        "assignedTo": {
+          "sysId": "12994bf78321929016817310feaad372",
+          "displayName": "Smith, Michael"
+        },
+        "changeManager": {
+          "sysId": "9869cf378321929016817310feaad3a8",
+          "displayName": "Foreman, Renee"
+        },
+        "tester": {
+          "sysId": "85f887ff83ed529016817310feaad3c3",
+          "displayName": "Bowman, Tommy"
+        },
+        "serviceManager": {
+          "sysId": "4851b47a83ce9a1016817310feaad37b",
+          "displayName": "Burton, Trevon"
+        },
+        "isExpedited": false
+      },
+      "chgPlanningAssessment": {
+        "impact": "1-High",
+        "systemAvailabilityImplication": "c_func",
+        "hasBeenTested": "yes",
+        "impactedPersonsAware": "userteamval",
+        "hasBeenPerformedPreviously": "successful",
+        "successProbability": "vcon",
+        "canBeBackedOut": "yes"
+      },
+      "chgPlanningContent": {
+        "implementationPlan": "",
+        "backoutPlan": "",
+        "testPlan": ""
+      },
+      "shortDescriptionConfig": {
+        "application": "",
+        "team": "",
+        "changeDetailsOverride": ""
+      },
+      "relEnvironment": {
+        "isEnabled": false,
+        "plannedStartDate": "",
+        "plannedEndDate": "",
+        "configItem": {
+          "sysId": "7bd07bb8b2faaa50880f412739a053f3",
+          "displayName": "DMOM Enrollment - EAM Facets Integration - AWS  - Release"
+        },
+        "impactedPersonsAware": "",
+        "snowEnvironmentValue": "release_nonprod"
+      },
+      "prdEnvironment": {
+        "isEnabled": true,
+        "plannedStartDate": "",
+        "plannedEndDate": "",
+        "configItem": {
+          "sysId": "f6020f2a93496e50f64fb3fdfaba10f1",
+          "displayName": "DMOM Enrollment - EAM Facets Integration - AWS - Production"
+        },
+        "impactedPersonsAware": "",
+        "snowEnvironmentValue": "production"
+      },
+      "pfixEnvironment": {
+        "isEnabled": false,
+        "plannedStartDate": "",
+        "plannedEndDate": "",
+        "configItem": {
+          "sysId": "",
+          "displayName": ""
+        },
+        "impactedPersonsAware": "",
+        "snowEnvironmentValue": ""
+      },
+      "reconcileAutoCtasks": false,
+      "ctaskTemplateIds": [
+        "86295c4b-2e3e-4c1a-9cc9-1747b2b15865",
+        "1f9b1161-27d8-4337-829b-136cc592817d",
+        "fc0412f3-6439-4629-8019-4c89060b54d3",
+        "f2239606-1a90-473f-be9a-3ffa81fbb51d"
+      ]
+    },
+    {
+      "id": "c022e1e3-b0ac-4c1f-9bcc-ae18ab4f8a8e",
+      "name": "Transformers Deployment",
+      "createdAt": "2026-11-11T11:27:00.171Z",
+      "chgBasicInfo": {
+        "category": "Software",
+        "changeType": "standard",
+        "environment": "",
+        "requestedBy": {
+          "sysId": "f70907338321929016817310feaad363",
+          "displayName": "Neal, Jeremiah"
+        },
+        "configItem": {
+          "sysId": "f6020f2a93496e50f64fb3fdfaba10f1",
+          "displayName": "DMOM Enrollment - EAM Facets Integration - AWS - Production"
+        },
+        "assignmentGroup": {
+          "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+          "displayName": "MA Growth IT - Enrollment Integration Delivery"
+        },
+        "assignedTo": {
+          "sysId": "12994bf78321929016817310feaad372",
+          "displayName": "Smith, Michael"
+        },
+        "changeManager": {
+          "sysId": "9869cf378321929016817310feaad3a8",
+          "displayName": "Foreman, Renee"
+        },
+        "tester": {
+          "sysId": "85f887ff83ed529016817310feaad3c3",
+          "displayName": "Bowman, Tommy"
+        },
+        "serviceManager": {
+          "sysId": "4851b47a83ce9a1016817310feaad37b",
+          "displayName": "Burton, Trevon"
+        },
+        "isExpedited": false
+      },
+      "chgPlanningAssessment": {
+        "impact": "1-High",
+        "systemAvailabilityImplication": "c_func",
+        "hasBeenTested": "yes",
+        "impactedPersonsAware": "userteamval",
+        "hasBeenPerformedPreviously": "successful",
+        "successProbability": "vcon",
+        "canBeBackedOut": "yes"
+      },
+      "chgPlanningContent": {
+        "implementationPlan": "",
+        "backoutPlan": "",
+        "testPlan": ""
+      },
+      "shortDescriptionConfig": {
+        "application": "",
+        "team": "",
+        "changeDetailsOverride": ""
+      },
+      "relEnvironment": {
+        "isEnabled": true,
+        "plannedStartDate": "",
+        "plannedEndDate": "",
+        "configItem": {
+          "sysId": "7bd07bb8b2faaa50880f412739a053f3",
+          "displayName": "DMOM Enrollment - EAM Facets Integration - AWS  - Release"
+        },
+        "impactedPersonsAware": "",
+        "snowEnvironmentValue": "release_nonprod"
+      },
+      "prdEnvironment": {
+        "isEnabled": true,
+        "plannedStartDate": "",
+        "plannedEndDate": "",
+        "configItem": {
+          "sysId": "f6020f2a93496e50f64fb3fdfaba10f1",
+          "displayName": "DMOM Enrollment - EAM Facets Integration - AWS - Production"
+        },
+        "impactedPersonsAware": "",
+        "snowEnvironmentValue": "production"
+      },
+      "pfixEnvironment": {
+        "isEnabled": false,
+        "plannedStartDate": "",
+        "plannedEndDate": "",
+        "configItem": {
+          "sysId": "",
+          "displayName": ""
+        },
+        "impactedPersonsAware": "",
+        "snowEnvironmentValue": ""
+      },
+      "reconcileAutoCtasks": false,
+      "ctaskTemplateIds": [
+        "8e87b76e-0bbc-4b66-8522-fe208064d641",
+        "03fdd2a5-0311-440f-a369-2eb664f9506d",
+        "e518a75f-0ca0-4af6-8073-4ed2765ec698",
+        "c7dd3b1d-8900-492a-ac75-f73528f49a11",
+        "1f9b1161-27d8-4337-829b-136cc592817d"
+      ]
+    }
+  ],
+  "ctaskTemplates": [
+    {
+      "id": "f2239606-1a90-473f-be9a-3ffa81fbb51d",
+      "name": "Technical Checkout - CUC",
+      "createdAt": "",
+      "shortDescription": "Technical Checkout - CUC",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "895947378321929016817310feaad3bc",
+        "displayName": "Jordan, John"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review",
+      "durationEstimates": {
+        "implementationMinutes": "30",
+        "validationMinutes": "15",
+        "backoutMinutes": "15"
+      },
+      "timelinePlacement": {
+        "runMode": "inOrder"
+      }
+    },
+    {
+      "id": "fc0412f3-6439-4629-8019-4c89060b54d3",
+      "name": "Business Checkout - CUC",
+      "createdAt": "",
+      "shortDescription": "Business Checkout - CUC",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "f8c9437b8321929016817310feaad3e3",
+        "displayName": "Phatate, Smita"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review",
+      "durationEstimates": {
+        "implementationMinutes": "45",
+        "validationMinutes": "20",
+        "backoutMinutes": "15"
+      },
+      "environmentKeys": [
+        "PRD"
+      ],
+      "timelinePlacement": {
+        "runMode": "inOrder"
+      }
+    },
+    {
+      "id": "86295c4b-2e3e-4c1a-9cc9-1747b2b15865",
+      "name": "Enrollment - AWS - PRD",
+      "createdAt": "",
+      "shortDescription": "Enrollment - AWS - PRD",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "862c39dd2bbf9e50e2b4f21a6e91bf99",
+        "displayName": "USGov  ST - SCM"
+      },
+      "assignedTo": {
+        "sysId": "",
+        "displayName": ""
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation",
+      "durationEstimates": {
+        "implementationMinutes": "45",
+        "validationMinutes": "20",
+        "backoutMinutes": "30"
+      },
+      "environmentKeys": [
+        "PRD"
+      ],
+      "timelinePlacement": {
+        "runMode": "inOrder"
+      }
+    },
+    {
+      "id": "32f7280a-81d9-4eea-aba5-651953efbb1e",
+      "name": "Technical Checkout - CUC",
+      "createdAt": "",
+      "shortDescription": "Technical Checkout - CUC",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "895947378321929016817310feaad3bc",
+        "displayName": "Jordan, John"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review"
+    },
+    {
+      "id": "1a231818-d7e4-4a42-b0ef-9b5337b8420f",
+      "name": "Technical Checkout - CUC",
+      "createdAt": "",
+      "shortDescription": "Technical Checkout - CUC",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "cb59cb378321929016817310feaad3a2",
+        "displayName": "Sabne, Sidhant"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review"
+    },
+    {
+      "id": "443c9d6b-5f10-4f05-92a7-d9e69843a242",
+      "name": "Business Checkout - CUC",
+      "createdAt": "",
+      "shortDescription": "Business Checkout - CUC",
+      "description": "Objective:\nPerform a final business-layer validation of production data to ensure the Change Ticket has been implemented successfully and is producing accurate results in the live environment.\n\nTasks:\n\nProduction Data Monitoring: Access live dashboards or reporting tools to monitor real-time data flow. Confirm that volume, velocity, and basic metrics align with expected post-change behavior.\n\nSelective Spot Checks: Perform unannounced spot checks on a random sample of new records or modified fields. Cross-reference specific values against source documentation or pre-calculated expectations to verify data integrity.\n\nBusiness Logic Confirmation: Verify that the primary business intent of the change—such as new pricing, tax calculations, or routing rules—is reflected correctly in the production output.\n\nIssue Reporting: Document any discrepancies or unexpected data patterns immediately. If critical anomalies are found, escalate per the Standard Business Verification protocol to trigger a rollback or hotfix.\n\nSuccess Criteria:\nThe task is complete when a representative sample of production data is manually verified and no critical business logic failures are identified.",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "f8c9437b8321929016817310feaad3e3",
+        "displayName": "Phatate, Smita"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review",
+      "environmentKeys": [
+        "PRD"
+      ]
+    },
+    {
+      "id": "1f9b1161-27d8-4337-829b-136cc592817d",
+      "name": "Prod Support Awareness - Enrollment Release",
+      "createdAt": "",
+      "shortDescription": "Prod Support Awareness - Enrollment Release",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "12994bf78321929016817310feaad372",
+        "displayName": "Smith, Michael"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation",
+      "durationEstimates": {
+        "implementationMinutes": "5",
+        "validationMinutes": "5",
+        "backoutMinutes": "5"
+      },
+      "timelinePlacement": {
+        "runMode": "wholeWindow"
+      }
+    },
+    {
+      "id": "c7dd3b1d-8900-492a-ac75-f73528f49a11",
+      "name": "Business Checkout - Transformers",
+      "createdAt": "",
+      "shortDescription": "Business Checkout - Transformers",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "2709c3338321929016817310feaad3b2",
+        "displayName": "Watkins, Jennifer"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review",
+      "durationEstimates": {
+        "implementationMinutes": "30",
+        "validationMinutes": "15",
+        "backoutMinutes": "15"
+      },
+      "environmentKeys": [
+        "PRD"
+      ]
+    },
+    {
+      "id": "e518a75f-0ca0-4af6-8073-4ed2765ec698",
+      "name": "Enrollment - AWS - PRD",
+      "createdAt": "",
+      "shortDescription": "Enrollment - AWS - PRD",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "862c39dd2bbf9e50e2b4f21a6e91bf99",
+        "displayName": "USGov  ST - SCM"
+      },
+      "assignedTo": {
+        "sysId": "",
+        "displayName": ""
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation",
+      "durationEstimates": {
+        "implementationMinutes": "30",
+        "validationMinutes": "15",
+        "backoutMinutes": "20"
+      },
+      "environmentKeys": [
+        "PRD"
+      ]
+    },
+    {
+      "id": "03fdd2a5-0311-440f-a369-2eb664f9506d",
+      "name": "Technical Checkout - Transformers",
+      "createdAt": "",
+      "shortDescription": "Technical Checkout - Transformers",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "cb59cb378321929016817310feaad3a2",
+        "displayName": "Sabne, Sidhant"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review",
+      "durationEstimates": {
+        "implementationMinutes": "15",
+        "validationMinutes": "15",
+        "backoutMinutes": "10"
+      },
+      "environmentKeys": [
+        "REL",
+        "PRD"
+      ]
+    },
+    {
+      "id": "8e87b76e-0bbc-4b66-8522-fe208064d641",
+      "name": "Enrollment - AWS - REL",
+      "createdAt": "",
+      "shortDescription": "Enrollment - AWS - REL",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "862c39dd2bbf9e50e2b4f21a6e91bf99",
+        "displayName": "USGov  ST - SCM"
+      },
+      "assignedTo": {
+        "sysId": "",
+        "displayName": ""
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation",
+      "durationEstimates": {
+        "implementationMinutes": "30",
+        "validationMinutes": "15",
+        "backoutMinutes": "20"
+      },
+      "environmentKeys": [
+        "REL"
+      ]
+    },
+    {
+      "id": "e62d5b08-5fba-4ab5-a1c8-2fa3d424336f",
+      "name": "Business Checkout - Transformers",
+      "createdAt": "",
+      "shortDescription": "Business Checkout - Transformers",
+      "description": "Objective:\nPerform a final business-layer validation of production data to ensure the Change Ticket has been implemented successfully and is producing accurate results in the live environment.\n\nTasks:\n\nProduction Data Monitoring: Access live dashboards or reporting tools to monitor real-time data flow. Confirm that volume, velocity, and basic metrics align with expected post-change behavior.\n\nSelective Spot Checks: Perform unannounced spot checks on a random sample of new records or modified fields. Cross-reference specific values against source documentation or pre-calculated expectations to verify data integrity.\n\nBusiness Logic Confirmation: Verify that the primary business intent of the change—such as new pricing, tax calculations, or routing rules—is reflected correctly in the production output.\n\nIssue Reporting: Document any discrepancies or unexpected data patterns immediately. If critical anomalies are found, escalate per the Standard Business Verification protocol to trigger a rollback or hotfix.\n\nSuccess Criteria:\nThe task is complete when a representative sample of production data is manually verified and no critical business logic failures are identified.",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "2709c3338321929016817310feaad3b2",
+        "displayName": "Watkins, Jennifer"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review",
+      "environmentKeys": [
+        "PRD"
+      ]
+    },
+    {
+      "id": "e0563c48-7668-424d-99ec-d5b89aca42da",
+      "name": "Prod Support Awareness - Enrollment Release",
+      "createdAt": "",
+      "shortDescription": "Prod Support Awareness - Enrollment Release",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "12994bf78321929016817310feaad372",
+        "displayName": "Smith, Michael"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation"
+    },
+    {
+      "id": "a59fc92f-33cb-48f1-987c-4e30545ca7d9",
+      "name": "Enrollment - AWS - PRD",
+      "createdAt": "",
+      "shortDescription": "Enrollment - AWS - PRD",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "862c39dd2bbf9e50e2b4f21a6e91bf99",
+        "displayName": "USGov  ST - SCM"
+      },
+      "assignedTo": {
+        "sysId": "",
+        "displayName": ""
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation",
+      "environmentKeys": [
+        "PRD"
+      ]
+    },
+    {
+      "id": "4cc15be5-a49e-4436-b95a-c99343a07800",
+      "name": "Enrollment - AWS - REL",
+      "createdAt": "",
+      "shortDescription": "Enrollment - AWS - REL",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "862c39dd2bbf9e50e2b4f21a6e91bf99",
+        "displayName": "USGov  ST - SCM"
+      },
+      "assignedTo": {
+        "sysId": "",
+        "displayName": ""
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation"
+    },
+    {
+      "id": "6e623b36-27a2-43b5-929d-357b5a40b6f9",
+      "name": "Business Checkout - Transformers",
+      "createdAt": "",
+      "shortDescription": "Business Checkout - Transformers",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "2709c3338321929016817310feaad3b2",
+        "displayName": "Watkins, Jennifer"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "",
+      "environmentKeys": [
+        "PRD"
+      ]
+    },
+    {
+      "id": "6d4a7f4d-a4fd-4db0-aefa-1eeb6075686e",
+      "name": "Technical Checkout - Transformers",
+      "createdAt": "",
+      "shortDescription": "Technical Checkout - Transformers",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "cb59cb378321929016817310feaad3a2",
+        "displayName": "Sabne, Sidhant"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review"
+    },
+    {
+      "id": "9b6a1351-8e89-4196-bcad-e4c90f47ee39",
+      "name": "Prod Support Awareness - Enrollment Release",
+      "createdAt": "",
+      "shortDescription": "Prod Support Awareness - Enrollment Release",
+      "description": "This task is for situational awareness only related to the upcoming Enrollment prod release.\nThis release includes:\nEnrollment automation updates\nDefect fixes within the enrollment workflow\nAn AWS glue job upgrade (vX to vX) intended to improve processing efficiency\n\nNo action is required from prod support unless unexpected degradation or alerts are observed during or after the deployment window.\nChange Window:\nPlanned Start\nPlanned End\n\nWe are monitoring for:\nIncreased glue job runtimes or failures\nEnrollment processing delays or backlog\nElevated error rates or downstream alerts tied to enrollment integrations\nWhen to Engage:\nBackout Awareness:\nA rollback plan is in place and can be executed by the delivery team if required.",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "12994bf78321929016817310feaad372",
+        "displayName": "Smith, Michael"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation"
+    },
+    {
+      "id": "66a31e7d-3523-4565-978a-c74ce01facbc",
+      "name": "Enrollment - AWS - PRD",
+      "createdAt": "",
+      "shortDescription": "Enrollment - AWS - PRD",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "862c39dd2bbf9e50e2b4f21a6e91bf99",
+        "displayName": "USGov  ST - SCM"
+      },
+      "assignedTo": {
+        "sysId": "",
+        "displayName": ""
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation",
+      "environmentKeys": [
+        "PRD"
+      ]
+    },
+    {
+      "id": "a682c49b-c47a-4634-86d5-b55fd452f14f",
+      "name": "Enrollment - AWS - REL",
+      "createdAt": "",
+      "shortDescription": "Enrollment - AWS - REL",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "862c39dd2bbf9e50e2b4f21a6e91bf99",
+        "displayName": "USGov  ST - SCM"
+      },
+      "assignedTo": {
+        "sysId": "",
+        "displayName": ""
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "implementation"
+    },
+    {
+      "id": "81485f1a-99f4-4844-9e5b-8cad4cd07a1d",
+      "name": "Enrollment - AWS - REL",
+      "createdAt": "",
+      "shortDescription": "Enrollment - AWS - REL",
+      "description": "",
+      "assignmentGroup": {
+        "sysId": "862c39dd2bbf9e50e2b4f21a6e91bf99",
+        "displayName": "USGov  ST - SCM"
+      },
+      "assignedTo": {
+        "sysId": "",
+        "displayName": ""
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": ""
+    },
+    {
+      "id": "f72a4140-23ef-4ffe-ae62-fa7f28115f0e",
+      "name": "Technical Checkout - Transformers",
+      "createdAt": "",
+      "shortDescription": "Technical Checkout - Transformers",
+      "description": "Objective:\nValidate the technical integrity and health of the live environment following a code promotion using CLI tools and GitHub deployment history.\n\nTasks:\n\nVersion Verification: Confirm the active environment is running the correct build by checking GitHub deployment tags or querying a /version endpoint.\n\nService Health Checks: Use console tools or cURL to probe production endpoints and verify core services return 200 OK.\n\nDatabase Write Validation: Verify migration scripts executed successfully and that new records are being written correctly.\n\nLog & Error Monitoring: Review real-time application logs for anomalies, exceptions, or connection timeouts immediately following traffic shift.\n\nSuccess Criteria:\nDeployment is technically verified when the system version is confirmed, database connectivity is stable, and logs show zero critical errors post-launch.",
+      "assignmentGroup": {
+        "sysId": "a12cf5dd2bbf9e50e2b4f21a6e91bfd4",
+        "displayName": "MA Growth IT - Enrollment Integration Delivery"
+      },
+      "assignedTo": {
+        "sysId": "cb59cb378321929016817310feaad3a2",
+        "displayName": "Sabne, Sidhant"
+      },
+      "plannedStartDate": "",
+      "plannedEndDate": "",
+      "closeNotes": "",
+      "changeTaskType": "review"
+    }
+  ]
+}
