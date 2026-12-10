@@ -16,6 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   words saved by the first version carry over. The report and the Copilot prompt now name the period searched.
 
 ### Added
+- **Bundled default templates filled in.** New installs of Toolbox and the SNow Wizard now start with *CUC Standard
+  Deployment* and *Transformers Deployment* and the eight task templates they use (from GH #529). The Transformers PRD
+  task is named *Enrollment - AWS - PRD - Transformers* so it is not mistaken for the CUC one.
+- **README: SNow Wizard section.** Documents the Wizard's four jobs, the template library (manage, make from a ticket,
+  share, export all, bundled defaults) and the "Write up my releases" research job.
 - **SNow Wizard: a template library you can manage on its own.** "Your templates" now adds, edits, duplicates and
   deletes change (CHG) templates and saved tasks (CTASK templates) without making a change. "Add a template" and
   "Edit" open a template editor with the template's picks: category, type, people, group, configuration item,
