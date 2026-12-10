@@ -5,6 +5,7 @@ import { useState, type ReactElement } from 'react';
 
 import ChangeWizard from '../change/ChangeWizard.tsx';
 import PrbWizard from '../prb/PrbWizard.tsx';
+import ReleaseNotesWizard from '../releaseNotes/ReleaseNotesWizard.tsx';
 import ReleaseAccountWizard from '../releases/ReleaseAccountWizard.tsx';
 import ReviewWizard from '../review/ReviewWizard.tsx';
 import ConnectStep from './ConnectStep.tsx';
@@ -23,6 +24,7 @@ const WIZARD_JOB_SCREENS: Record<WizardJobId, (props: WizardJobProps) => ReactEl
   prb: PrbWizard,
   review: ReviewWizard,
   releases: ReleaseAccountWizard,
+  releaseNotes: ReleaseNotesWizard,
 };
 
 interface WizardAppProps {

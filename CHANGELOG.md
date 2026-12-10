@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **SNow Wizard: "Write release notes".** A fifth job on the Wizard's Home brings the Team Dashboard Releases tab's
+  release notes into the Wizard, so they can be made without Toolbox. Pick a Jira project and one of its unreleased
+  releases, copy the Copilot prompt, paste the reply back, and get notes grouped by Feature with an email-ready copy,
+  a plain-text copy and an HTML file. Rows Copilot left out get a follow-up for the same chat. Notes are kept per
+  release. It reuses the Releases tab's prompt, reply form, Feature grouping (defects placed through their linked
+  story) and email table unchanged; only the release reading (`snowWizard/releaseNotes/releaseNotesGather.ts`) and the
+  screen are new. Read-only; Confluence publishing stays in Toolbox. The README's SNow Wizard section describes it.
+
 ### Changed
 - **SNow Wizard "Write up my releases": any search, any period.** The job is no longer fixed to ESI recon over the
   last 3 months. Pick the period from Last 1 / 3 / 6 / 12 months or your own From and To dates (by planned start);

@@ -1,0 +1,57 @@
+/* ReleaseNotesWizard.module.css — Look of the "Write release notes" job; extends WizardShell.module.css with the same
+   tokens as the "Write up my releases" job (the warning line, the text boxes) plus the release-notes table. */
+
+.job {
+  display: flex;
+  flex-direction: column;
+}
+
+.problem {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-tone-warning-bg);
+  color: var(--color-text-primary);
+}
+
+.textBox {
+  min-height: 200px;
+  resize: vertical;
+  line-height: 1.5;
+  font-family: inherit;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.notesTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.notesTable th,
+.notesTable td {
+  padding: 6px 8px;
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.notesTable th {
+  background: var(--color-surface-3);
+  font-weight: 600;
+}
+
+.groupRow td {
+  background: var(--color-surface-2);
+  font-weight: 700;
+}
+
+.groupNarrative {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  color: var(--color-text-secondary);
+}
