@@ -285,6 +285,8 @@ through the tabs it opens; press **Connect** on its Home and sign in when asked.
   author.
 - **Write up my releases** gathers changes and writes them up as a readable Markdown account you can copy, save, or
   turn into a short "what we shipped" post with a Copilot prompt.
+- **Write release notes** turns one upcoming Jira release (fixVersion) into release notes grouped by Feature, ready
+  to paste into an email. It is the Team Dashboard **Releases** tab's release notes, without Toolbox running.
 - **Your templates** is the template library: change (CHG) templates and the saved tasks (CTASK templates) they use.
 
 **Template library**
@@ -312,6 +314,23 @@ through the tabs it opens; press **Connect** on its Home and sign in when asked.
 - The account has a headline count, an at-a-glance list, then each change's dates, outcome, service/CI, what it
   delivered, why, how it was tested and its close notes. The report and the Copilot prompt name the period searched.
   The job only reads ServiceNow.
+
+**Release notes (Write release notes)**
+1. Pick the Jira project and one of its unreleased releases, soonest first. A team name is optional; it goes in the
+   heading, for example *Transformers 2026.12.17 Release Notes*.
+2. **Read the release** reads up to 100 of the release's items, with counts of done, in progress and to do. It warns
+   when the release holds more. Each item is filed under the Feature Jira links it to. A defect with no Feature of its
+   own is placed through the story or QA issue it is linked to, the same way the Roll-Up Board does it.
+3. Copy the prompt into a new Copilot chat. It ends with a form, one row per item and per Feature, for Copilot to fill
+   in. A long prompt can be copied in parts or saved as a file.
+4. Paste Copilot's whole reply and press **Make the release notes**. If rows were left out, the job shows the rows it
+   could read and gives you a follow-up for the same chat. Paste that reply under the first one and press again.
+5. **Copy the release notes** puts an email-ready table on the clipboard, with the same notes as plain text for fields
+   that only take text. **Copy as text** and **Save as a file** (HTML) are there too. The notes are kept for each
+   release, so closing the window loses nothing. **Start these notes again** clears them.
+
+The grouping always comes from Jira, never from Copilot. The job only reads Jira. Publishing the notes to Confluence
+is still done from Toolbox's Releases tab, because the Wizard cannot reach Confluence.
 
 **Troubleshooting**
 - If a job will not open, press **Connect** on Home and finish signing in to ServiceNow and Jira in the tabs it opens.
