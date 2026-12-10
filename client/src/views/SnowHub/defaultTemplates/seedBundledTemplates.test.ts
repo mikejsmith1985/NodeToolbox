@@ -122,10 +122,25 @@ describe('seedBundledTemplates', () => {
 
   it('does nothing for an empty or damaged bundle and never throws on damaged storage', () => {
     const storage = buildStorage();
-    expect(seedInto(storage, BUNDLED_TEMPLATE_LIBRARY)).toEqual({ addedTemplateNames: [], addedTaskNames: [] });
+    expect(seedInto(storage, buildLibrary([], []))).toEqual({ addedTemplateNames: [], addedTaskNames: [] });
     expect(seedInto(storage, { kind: 'nonsense' })).toEqual({ addedTemplateNames: [], addedTaskNames: [] });
     storage.setItem(CRG_KEY, '{not json');
     storage.setItem(SEEDED_TEMPLATE_NAMES_STORAGE_KEY, '{not json');
     expect(seedInto(storage, DEFAULT_LIBRARY).addedTemplateNames).toEqual(['Monthly release', 'Hotfix']);
+  });
+});
+
+describe('the bundled default set', () => {
+  it('seeds both deployment templates into a new install with every linked task, under its own name', () => {
+    const storage = buildStorage();
+    const outcome = seedInto(storage, BUNDLED_TEMPLATE_LIBRARY);
+    expect(outcome.addedTemplateNames).toEqual(['CUC Standard Deployment', 'Transformers Deployment']);
+    const savedTemplates = storage.readJson<CrgTemplate[]>(CRG_KEY);
+    const savedTasks = storage.readJson<CtaskTemplate[]>(CTASK_KEY);
+    expect(savedTasks).toHaveLength(8);
+    expect(savedTasks.some((task) => task.name.includes('(shared'))).toBe(false);
+    const taskIds = new Set(savedTasks.map((task) => task.id));
+    expect(savedTemplates.map((template) => template.ctaskTemplateIds?.length)).toEqual([4, 5]);
+    expect(savedTemplates.every((template) => (template.ctaskTemplateIds ?? []).every((taskId) => taskIds.has(taskId)))).toBe(true);
   });
 });
