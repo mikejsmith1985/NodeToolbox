@@ -257,6 +257,7 @@ The sections below explain what each major tool is for, who usually uses it, and
 **Feature map**
 - **CHG** guides users through a multi-step change-request workflow based on Jira-backed release inputs.
 - **Configuration** stores reusable change-request defaults, mappings, and template-like setup.
+- **Create CHG → Templates & Defaults** holds the CHG and CTASK templates, including the bundled defaults and **Download all templates** (see [SNow Wizard](#snow-wizard)).
 - **PRB Generator** turns ServiceNow problem records into paired Jira work.
 - **PRB Sync Monitor** watches and runs Jira-ServiceNow synchronization with activity history.
 - **Release Management** tracks active changes, state, risk, assignees, and recent activity.
@@ -269,6 +270,53 @@ The sections below explain what each major tool is for, who usually uses it, and
 **Troubleshooting**
 - If choice fields do not load, confirm the ServiceNow connection and credentials from Admin Hub or Settings.
 - If sync activity looks wrong, review the current mappings and recent monitor log before forcing repeated manual runs.
+
+### SNow Wizard
+
+**What it covers:** a standalone, single-file version of the SNow Hub jobs (`snow-hub-wizard.html`, attached to each
+release) that runs inside ServiceNow's own site, so it needs no Toolbox server. It reaches ServiceNow and Jira
+through the tabs it opens; press **Connect** on its Home and sign in when asked.
+
+**Feature map**
+- **Make or change a change** builds a new CHG step by step (from Jira work, a template, or a change you raised
+  before), starts one from a template, or loads an existing change by number to fix and save it.
+- **Turn a problem into Jira work** finds a problem record and creates its Defect, SL story and QE story together.
+- **Review a change** checks any change against the review rules, read-only, and writes a plain-English note for its
+  author.
+- **Write up my releases** gathers changes and writes them up as a readable Markdown account you can copy, save, or
+  turn into a short "what we shipped" post with a Copilot prompt.
+- **Your templates** is the template library: change (CHG) templates and the saved tasks (CTASK templates) they use.
+
+**Template library**
+- **Manage templates without making a change:** from **Make or change a change → Start from a template**, add, edit,
+  duplicate and delete CHG templates and saved tasks. A template keeps a change's picks (category, type, people,
+  group, configuration item, planning answers, environments and tasks), never its writing or dates.
+- **Make a template from an existing ticket:** search ServiceNow by CHG or CTASK number or by words in the short
+  description, then save it as it is or adjust it in the editor first. A CHG brings its CTASKs along as tasks.
+- **Share and move templates:** each template has **Share** (a code) and **Download** (a file). **Download all
+  templates** saves every template and task as one `all-templates.snow-library.json`; SNow Hub's *Create CHG →
+  Templates & Defaults* has the same export. Add any code or file under *Add something someone shared*; names you
+  already have are left as they are.
+- **Bundled defaults:** every Toolbox and Wizard install starts with a default set of templates, kept in
+  `client/src/views/SnowHub/defaultTemplates/bundledTemplateLibrary.ts`. On start, an install adds each default it has
+  never been offered. Your own same-named templates win, a default you delete does not come back, and the library
+  limits (20 change templates, 100 tasks) are respected. To change the set, paste a fresh "Download all templates"
+  file into that module and release.
+
+**Release research (Write up my releases)**
+- Pick the period: Last 1 / 3 / 6 / 12 months, or your own From and To dates (by planned start).
+- Type any search words (or none, for every change in the period) and optional words to leave out. Matching ignores
+  capitals, spaces and dashes.
+- Choose your own changes, or anyone's that mention the words, and leave out cancelled changes (on by default). Your
+  other changes in the period are listed so any can be ticked in. The whole form is remembered.
+- The account has a headline count, an at-a-glance list, then each change's dates, outcome, service/CI, what it
+  delivered, why, how it was tested and its close notes. The report and the Copilot prompt name the period searched.
+  The job only reads ServiceNow.
+
+**Troubleshooting**
+- If a job will not open, press **Connect** on Home and finish signing in to ServiceNow and Jira in the tabs it opens.
+- Templates live in the browser storage of the site the Wizard runs on, separate from Toolbox's. Use **Download all
+  templates** and *Add something someone shared* to move them between the two.
 
 ### Text Tools
 
