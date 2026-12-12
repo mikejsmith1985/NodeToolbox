@@ -5,10 +5,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { AiPromptParts } from '../../components/AiPromptParts/index.tsx';
 import { buildChangeLink } from '../change/createOutcome.ts';
 import { installReadOnlySnowTransport } from '../review/readOnlyTransport.ts';
 import CopyButton from '../shell/CopyButton.tsx';
+import PromptPartsSender from '../shell/PromptPartsSender.tsx';
 import type { WizardJobProps } from '../shell/wizardJobProps.ts';
 import { loadSnowUrl } from '../shell/wizardSettings.ts';
 import shellStyles from '../shell/WizardShell.module.css';
@@ -28,7 +28,6 @@ const PERIOD_FIELD_ID = 'release-period';
 const FROM_FIELD_ID = 'release-from-date';
 const TO_FIELD_ID = 'release-to-date';
 const ACCOUNT_FIELD_ID = 'release-account-text';
-const PROMPT_FIELD_ID = 'release-post-prompt';
 const READ_ONLY_NOTICE = 'This only reads ServiceNow — nothing is changed.';
 const READ_FAILED_TEXT = 'We couldn\'t read the changes just now. Make sure ServiceNow is connected, then try again.';
 const DOWNLOAD_FILE_NAME = 'release-account.md';
@@ -306,12 +305,8 @@ function AccountCard({ job, accountRead }: { job: ReleaseAccountJob; accountRead
       {includedChanges.length > 0 && (
         <div className={shellStyles.card}>
           <h3 className={shellStyles.cardTitle}>Turn it into a post with Copilot (optional)</h3>
-          <p className={shellStyles.hint}>Paste this into Copilot for a short, upbeat &quot;what we shipped&quot; post built only from the account above.</p>
-          <AiPromptParts promptText={promptText} />
-          <textarea id={PROMPT_FIELD_ID} className={`${shellStyles.inputField} ${styles.reportField}`} readOnly value={promptText} aria-label="Copilot prompt" />
-          <div className={shellStyles.actions}>
-            <CopyButton text={promptText} label="Copy the prompt" fallbackTargetId={PROMPT_FIELD_ID} />
-          </div>
+          <p className={shellStyles.hint}>Send this to Copilot for a short, upbeat &quot;what we shipped&quot; post built only from the account above.</p>
+          <PromptPartsSender promptText={promptText} />
         </div>
       )}
     </>

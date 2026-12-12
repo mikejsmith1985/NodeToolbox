@@ -8,7 +8,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { AiPromptParts } from '../../components/AiPromptParts/index.tsx';
 import { jiraGet } from '../../services/jiraApi.ts';
 import type { JiraProject } from '../../types/jira.ts';
 import { loadConfiguredFeatureLinkFieldId } from '../../utils/featureLink.ts';
@@ -21,6 +20,7 @@ import { describeGroupHeading, groupReleaseRowsByFeature, isGroupingWorthShowing
 import { fetchUnreleasedVersions, type ReleaseVersionOption } from '../../views/SprintDashboard/releaseDocument/releaseDocumentJira.ts';
 import { loadJiraProjects } from '../prb/prbLookups.ts';
 import CopyButton from '../shell/CopyButton.tsx';
+import PromptPartsSender from '../shell/PromptPartsSender.tsx';
 import ProjectKeyPicker from '../shell/ProjectKeyPicker.tsx';
 import type { WizardJobProps } from '../shell/wizardJobProps.ts';
 import shellStyles from '../shell/WizardShell.module.css';
@@ -35,7 +35,6 @@ import styles from './ReleaseNotesWizard.module.css';
 
 const VERSION_FIELD_ID = 'release-notes-version';
 const TEAM_FIELD_ID = 'release-notes-team';
-const PROMPT_FIELD_ID = 'release-notes-prompt';
 const REPLY_FIELD_ID = 'release-notes-reply';
 const FOLLOW_UP_FIELD_ID = 'release-notes-follow-up';
 const READ_ONLY_NOTICE = 'This only reads Jira — nothing is changed.';
@@ -211,12 +210,8 @@ function PromptCard({ gatheredRelease }: { gatheredRelease: GatheredRelease }) {
       <h3 className={shellStyles.cardTitle}>2. Ask Copilot</h3>
       <p className={shellStyles.hint}>{`${readCount} items read: ✅ ${promptInput.doneCount} done · 🔄 ${promptInput.progressCount} in progress · ⬜ ${promptInput.todoCount} to do.`}</p>
       {totalIssueCount > readCount && <p className={styles.problem} role="alert">{`This release holds ${totalIssueCount} items; only the first ${RELEASE_NOTES_READ_LIMIT} were read.`}</p>}
-      <p className={shellStyles.hint}>Copy this into a new Copilot chat. It ends with a form for Copilot to fill in, one row per item.</p>
-      <AiPromptParts promptText={promptText} />
-      <textarea id={PROMPT_FIELD_ID} className={`${shellStyles.inputField} ${styles.textBox}`} readOnly value={promptText} aria-label="Copilot prompt" />
-      <div className={shellStyles.actions}>
-        <CopyButton text={promptText} label="Copy the prompt" fallbackTargetId={PROMPT_FIELD_ID} />
-      </div>
+      <p className={shellStyles.hint}>The prompt ends with a form for Copilot to fill in, one row per item.</p>
+      <PromptPartsSender promptText={promptText} answerDestinationText="Paste that answer in step 3." />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { loadJiraProjects } from '../prb/prbLookups.ts';
 import { gatherReleaseNotes, type GatheredRelease } from './releaseNotesGather.ts';
 import { loadReleaseNotesDocument, saveReleaseNotesChoice } from './releaseNotesOutput.ts';
 import ReleaseNotesWizard from './ReleaseNotesWizard.tsx';
+import { copyEveryPromptPart } from '../shell/promptPartsTestSupport.ts';
 
 vi.mock('../prb/prbLookups.ts', () => ({ loadJiraProjects: vi.fn() }));
 vi.mock('../../views/SprintDashboard/releaseDocument/releaseDocumentJira.ts', () => ({ fetchUnreleasedVersions: vi.fn() }));
@@ -80,7 +81,7 @@ describe('ReleaseNotesWizard', () => {
 
   it('builds the Copilot prompt from every item read', async () => {
     await openAndReadRelease();
-    const promptText = (screen.getByLabelText('Copilot prompt') as HTMLTextAreaElement).value;
+    const promptText = await copyEveryPromptPart();
     expect(promptText).toContain('Issue Key: ENCUC-1');
     expect(promptText).toContain('Issue Key: ENCUC-2');
     expect(screen.getByText(/2 items read/)).toBeTruthy();

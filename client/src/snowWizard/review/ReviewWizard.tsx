@@ -189,7 +189,7 @@ function DiscussionCard({ job, review }: { job: ReviewJob; review: ChangeReviewR
     <div className={shellStyles.card}>
       <h3 className={shellStyles.cardTitle}>Talk it through with Copilot (optional)</h3>
       <p className={shellStyles.hint}>{`Copy this into Copilot to question the change and test these findings — it has the change's text, every check above and the rules behind them, and it will ask you what it cannot tell from the record. When you agree, type "${WRITE_NOTE_COMMAND}" in its chat and paste its reply below: that becomes the note for ${creatorName}.`}</p>
-      <PromptRound promptText={promptText} copyLabel="Copy the prompt" readButtonLabel="Use Copilot's note" onReadReply={readReply} />
+      <PromptRound promptText={promptText} readButtonLabel="Use Copilot's note" onReadReply={readReply} />
     </div>
   );
 }

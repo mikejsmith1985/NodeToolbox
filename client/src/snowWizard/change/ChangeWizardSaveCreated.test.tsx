@@ -13,6 +13,7 @@ import { snowFetch } from '../../services/snowApi.ts';
 import { useWizardJobStore } from '../shell/wizardJobStore.ts';
 import ChangeWizard from './ChangeWizard.tsx';
 import { buildChangeStorageKey, createChangeWizardSession, useChangeWizardSessionStore } from './changeWizardSession.ts';
+import { copyEveryPromptPart } from '../shell/promptPartsTestSupport.ts';
 
 vi.mock('../../services/jiraApi.ts', () => ({ jiraGet: vi.fn() }));
 vi.mock('../../services/snowApi.ts', () => ({ snowFetch: vi.fn() }));
@@ -181,9 +182,8 @@ function openCreatedJob() {
 async function writeCheckAndSave() {
   await expectStep('Copilot writes it');
   expect(screen.getByText(/CHG0052017 and CHG0052018 are in ServiceNow but not finished/)).toBeTruthy();
-  // The prompt may come as one message or, past AI Mode's size, in parts — read it whole either way.
-  const promptFields = [screen.queryByLabelText(/Copy this and paste it/), ...screen.queryAllByLabelText(/^Part \d+ of \d+$/)];
-  const promptText = promptFields.filter(Boolean).map((promptField) => (promptField as HTMLTextAreaElement).value).join('\n');
+  // The prompt goes out part by part (usually part 1 of 1) — copy every part to read it whole.
+  const promptText = await copyEveryPromptPart();
   expect(promptText).toContain('ENCUC-2334');
   fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: [
     'IMPLEMENTATION_PLAN: 1. SCM deploys the release (CTASK0100002).', 'TEST_PLAN: 1. Business checkout (CTASK0100003).', 'BACKOUT_PLAN: 1. If checkout fails, SCM redeploys the prior build.',

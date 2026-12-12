@@ -1,13 +1,14 @@
 // PromptRound.tsx — One copy-the-prompt / paste-the-reply round, laid out as numbered steps on the page.
 //
 // The same round trip as Toolbox's AiAssistPromptModal (copy out, paste back, the round's own handler reads it),
-// drawn inline in the Wizard's style with the Wizard's confirming CopyButton. Nothing is sent anywhere by itself.
+// drawn inline in the Wizard's style. The prompt goes out only through PromptPartsSender — part 1 of 1 for a short
+// prompt — and exactly one thing comes back: Copilot's final answer. Nothing is sent anywhere by itself.
 
 import { useId, useState, type ClipboardEvent } from 'react';
 
 import CopyButton from '../shell/CopyButton.tsx';
+import PromptPartsSender from '../shell/PromptPartsSender.tsx';
 import styles from './ChangeWizard.module.css';
-import { AiPromptParts } from '../../components/AiPromptParts/index.tsx';
 
 /** What a reader says about a reply, and — when the reply strayed from the asked-for form — a follow-up to send. */
 export interface PromptRoundOutcome {
@@ -18,7 +19,6 @@ export interface PromptRoundOutcome {
 
 interface PromptRoundProps {
   promptText: string;
-  copyLabel: string;
   readButtonLabel: string;
   /** Reads the pasted reply and returns what to tell the user, with a follow-up when the reply strayed. */
   onReadReply: (replyText: string) => string | PromptRoundOutcome;
@@ -47,8 +47,7 @@ async function readClipboardText(waitMs = CLIPBOARD_WAIT_MS): Promise<string | n
 }
 
 /** Copy the prompt, paste Copilot's reply, read it. */
-export default function PromptRound({ promptText, copyLabel, readButtonLabel, onReadReply }: PromptRoundProps) {
-  const promptFieldId = useId();
+export default function PromptRound({ promptText, readButtonLabel, onReadReply }: PromptRoundProps) {
   const replyFieldId = useId();
   const followUpFieldId = useId();
   const [replyText, setReplyText] = useState('');
@@ -93,12 +92,9 @@ export default function PromptRound({ promptText, copyLabel, readButtonLabel, on
 
   return (
     <div className={styles.card}>
-      {/* Past one Copilot message, the parts are the way in; the whole prompt stays below to read or copy. */}
-      <AiPromptParts promptText={promptText} />
-      <label className={styles.fieldLabel} htmlFor={promptFieldId}>1. Copy this and paste it into Copilot</label>
-      <textarea id={promptFieldId} className={styles.textArea} readOnly value={promptText} />
-      <div className={styles.buttonRow}><CopyButton text={promptText} label={copyLabel} fallbackTargetId={promptFieldId} /></div>
-      <label className={styles.fieldLabel} htmlFor={replyFieldId}>2. Paste Copilot’s whole reply here</label>
+      <p className={styles.fieldLabel}>1. Send the prompt to Copilot</p>
+      <PromptPartsSender promptText={promptText} answerDestinationText="Paste that answer in step 2." />
+      <label className={styles.fieldLabel} htmlFor={replyFieldId}>2. Paste Copilot’s answer here</label>
       <textarea id={replyFieldId} className={styles.textArea} value={replyText} onPaste={handleReplyPaste}
         onChange={(changeEvent) => setReplyText(changeEvent.target.value)} />
       <div className={styles.buttonRow}>

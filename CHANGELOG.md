@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **SNow Wizard: one way to send a prompt to Copilot.** Every Copilot step in the Wizard (Copilot writes it, Risk
+  Check, task timings, the Production approval email, RM Review, release notes and the release post) now sends its
+  prompt only through the part-by-part sender: press "Copy part 1 of N" and the button steps to the next part, and a
+  short prompt is simply "part 1 of 1". The whole-prompt box and its separate copy button are gone, so the paste-back
+  step no longer reads as if it wants one paste per part: it asks for Copilot's one answer. When the browser blocks
+  copying, the part appears selected for Ctrl+C; "Save prompt to file" still sends the whole prompt as one
+  attachment. Toolbox's own AI panels are unchanged.
+
 ### Added
 - **SNow Wizard: "Write release notes".** A fifth job on the Wizard's Home brings the Team Dashboard Releases tab's
   release notes into the Wizard, so they can be made without Toolbox. Pick a Jira project and one of its unreleased

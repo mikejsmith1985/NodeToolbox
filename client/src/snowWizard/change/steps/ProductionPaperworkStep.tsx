@@ -80,7 +80,7 @@ export default function ProductionPaperworkStep({ crg, session, updateSession, p
       <ul className={styles.itemList} aria-label="Restricted change period rules">
         {evaluation.results.map((result) => <li key={result.ruleId} className={styles.hint}>{`${RULE_STATUS_WORDS[result.status]} — ${result.title}: ${result.detail}`}</li>)}
       </ul>
-      <PromptRound promptText={buildRcpApprovalEmailPrompt(emailContext, processOwnerName)} copyLabel="Copy the email prompt" readButtonLabel="Read the email" onReadReply={(replyText) => {
+      <PromptRound promptText={buildRcpApprovalEmailPrompt(emailContext, processOwnerName)} readButtonLabel="Read the email" onReadReply={(replyText) => {
         // The assistant's question is answered in its own chat — it must never become the email (GH #499).
         if (isRcpEmailQuestionReply(replyText)) return QUESTION_PASTED_TEXT;
         const readEmail = readRcpEmailReply(replyText).emailText;

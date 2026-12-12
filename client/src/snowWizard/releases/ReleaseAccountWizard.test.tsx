@@ -9,6 +9,7 @@ import { installWizardTransports, readSnowTransport, resetWizardTransports, type
 import { isReadOnlySnowTransport } from '../review/readOnlyTransport.ts';
 import { readReleaseAccount, type ReleaseChange } from './releaseAccount.ts';
 import ReleaseAccountWizard, { RELEASE_SEARCH_STORAGE_KEY } from './ReleaseAccountWizard.tsx';
+import { copyEveryPromptPart } from '../shell/promptPartsTestSupport.ts';
 
 vi.mock('./releaseAccount.ts', async (importOriginal) => {
   const actualModule = await importOriginal<typeof import('./releaseAccount.ts')>();
@@ -123,7 +124,7 @@ describe('ReleaseAccountWizard', () => {
 
     fireEvent.click(within(screen.getByRole('list', { name: 'Other changes' })).getByLabelText('Include CHG2'));
     expect((screen.getByLabelText(/Ready to copy or save/) as HTMLTextAreaElement).value).toContain('CHG2: Payroll release');
-    const promptText = (screen.getByLabelText('Copilot prompt') as HTMLTextAreaElement).value;
+    const promptText = await copyEveryPromptPart();
     expect(promptText).toContain('CHG1: ESI Recon release');
     expect(promptText).toContain('January 1, 2026 to March 31, 2026');
   });

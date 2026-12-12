@@ -95,7 +95,7 @@ describe('ChangeWizard — new change', () => {
   it('runs Copilot (Toolbox\u2019s prompt) for everyone, no unlock, before the change is created', async () => {
     openJobAt('aiDraft');
     expect(screen.getByRole('heading', { name: 'Step 6 of 10 — Copilot writes it' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Copy the prompt' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/passphrase|unlock/i);
     fireEvent.click(readNextButton());
     expect(screen.getByRole('heading', { name: 'Step 7 of 10 — Create in ServiceNow' })).toBeTruthy();

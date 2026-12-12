@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CrgHook } from '../changeDraft.ts';
 import type { ChangeWizardSession } from '../changeWizardSession.ts';
 import AiDraftStep from './AiDraftStep.tsx';
+import { copyEveryPromptPart } from '../../shell/promptPartsTestSupport.ts';
 
 function buildCrg() {
   const emptyEnvironment = { isEnabled: false, plannedStartDate: '', plannedEndDate: '' };
@@ -32,11 +33,11 @@ function pasteReply(replyText: string) {
 }
 
 describe('AiDraftStep', () => {
-  it('shows a prompt that asks for the texts only', () => {
+  it('shows a prompt that asks for the texts only', async () => {
     renderStep(buildCrg());
-    const promptField = screen.getByLabelText(/Copy this and paste it/) as HTMLTextAreaElement;
-    expect(promptField.value).not.toContain('PICK ');
-    expect(promptField.value).toContain('IMPLEMENTATION_PLAN:');
+    const promptText = await copyEveryPromptPart();
+    expect(promptText).not.toContain('PICK ');
+    expect(promptText).toContain('IMPLEMENTATION_PLAN:');
   });
 
   it('fills in only the ticked fields', () => {
