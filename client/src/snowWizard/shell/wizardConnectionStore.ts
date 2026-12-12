@@ -8,6 +8,8 @@ export type WizardSystem = 'snow' | 'jira';
 export interface ConnectionState {
   status: 'notConnected' | 'connecting' | 'connected' | 'expired';
   identity: string;
+  /** ServiceNow only: the signed-in user's record id, so a person box can be filled with a real reference. */
+  identitySysId?: string;
   detail: string;
 }
 
