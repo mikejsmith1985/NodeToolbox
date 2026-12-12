@@ -13,13 +13,13 @@ import ConnectionBanner from './ConnectionBanner.tsx';
 import SettingsStep from './SettingsStep.tsx';
 import WizardHome from './WizardHome.tsx';
 import { isWizardReady, useWizardConnectionStore } from './wizardConnectionStore.ts';
-import type { WizardJobId, WizardJobProps } from './wizardJobProps.ts';
+import type { ChangeEntry, WizardJobId, WizardJobProps } from './wizardJobProps.ts';
 import { loadJiraUrl, loadSnowUrl, saveJiraUrl, saveSnowUrl, type SaveAddressResult } from './wizardSettings.ts';
 import { useWizardConnections, type WizardAppDependencies } from './useWizardConnections.ts';
 import styles from './WizardShell.module.css';
 
 /** Each Home choice and the job screen it opens. */
-const WIZARD_JOB_SCREENS: Record<WizardJobId, (props: WizardJobProps) => ReactElement> = {
+const WIZARD_JOB_SCREENS: Record<WizardJobId, (props: WizardJobProps & { entry?: ChangeEntry }) => ReactElement> = {
   change: ChangeWizard,
   prb: PrbWizard,
   review: ReviewWizard,
@@ -41,6 +41,8 @@ export default function WizardApp({ dependencies, appVersion }: WizardAppProps) 
   const [jiraUrl, setJiraUrl] = useState(loadJiraUrl);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [activeJobId, setActiveJobId] = useState<WizardJobId | null>(null);
+  // Set when a Home tile opens the change job straight into one of its screens; cleared when the job closes.
+  const [changeEntry, setChangeEntry] = useState<ChangeEntry | undefined>(undefined);
   const isReady = isWizardReady(snowState, jiraState);
 
   // A changed address is reconnected at once, which is the live check that it works; an unchanged one is left alone.
@@ -62,6 +64,16 @@ export default function WizardApp({ dependencies, appVersion }: WizardAppProps) 
     return saveResult;
   }
 
+  function openJob(jobId: WizardJobId, nextChangeEntry?: ChangeEntry) {
+    setChangeEntry(nextChangeEntry);
+    setActiveJobId(jobId);
+  }
+
+  function closeJob() {
+    setChangeEntry(undefined);
+    setActiveJobId(null);
+  }
+
   function renderMainArea(): ReactElement | null {
     if (isSettingsOpen) {
       return (
@@ -72,9 +84,9 @@ export default function WizardApp({ dependencies, appVersion }: WizardAppProps) 
     // A job stays open even if a connection drops mid-step: the banner offers the reconnect and the step is kept.
     if (activeJobId) {
       const ActiveJobScreen = WIZARD_JOB_SCREENS[activeJobId];
-      return <ActiveJobScreen onExit={() => setActiveJobId(null)} />;
+      return <ActiveJobScreen onExit={closeJob} entry={activeJobId === 'change' ? changeEntry : undefined} />;
     }
-    return <WizardHome isReady={isReady} onOpenSettings={() => setIsSettingsOpen(true)} onChooseJob={setActiveJobId} />;
+    return <WizardHome isReady={isReady} onOpenSettings={() => setIsSettingsOpen(true)} onChooseJob={openJob} />;
   }
 
   return (

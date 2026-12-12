@@ -30,7 +30,7 @@ describe('ChooseModeStep', () => {
 
   it('says when "Create" picks up the change already under way', () => {
     render(<ChooseModeStep resumableJobs={[WAITING_JOB]} {...buildHandlers()} />);
-    expect(screen.getByRole('button', { name: /^Create a new change/ }).textContent).toMatch(/Picks up the one you started 0 minute\(s\) ago\./);
+    expect(screen.getByRole('button', { name: /^Create a new change/ }).textContent).toMatch(/Picks up the one you started 0 minutes ago\./);
     expect(screen.getByRole('button', { name: /^Modify a change in ServiceNow/ }).textContent).not.toMatch(/Picks up/);
   });
 

@@ -5,6 +5,7 @@
 // open change"). Now there are three choices (owner: a template start was missing from this screen). A job already under way simply reopens where it was left (its button
 // says so), and "Start over" inside it begins afresh; a change already in ServiceNow is finished through "Modify".
 
+import { describeAge } from '../../shell/describeAge.ts';
 import type { WizardJob } from '../../shell/wizardJobStore.ts';
 import styles from '../../shell/WizardShell.module.css';
 import ownStyles from '../ChangeWizard.module.css';
@@ -17,15 +18,6 @@ interface ChooseModeStepProps {
   onOpenTemplates: () => void;
   /** The way back to the Wizard's home; absent inside SNow Hub, which has no home screen to return to. */
   onExit?: () => void;
-}
-
-const MINUTES_PER_HOUR = 60;
-const MILLISECONDS_PER_MINUTE = 60_000;
-
-/** "5 minutes ago" / "3 hours ago". */
-function describeAge(updatedAt: number): string {
-  const minutesAgo = Math.max(0, Math.round((Date.now() - updatedAt) / MILLISECONDS_PER_MINUTE));
-  return minutesAgo < MINUTES_PER_HOUR ? `${minutesAgo} minute(s) ago` : `${Math.round(minutesAgo / MINUTES_PER_HOUR)} hour(s) ago`;
 }
 
 /** One of the big choices, saying when it picks up a job already under way. */

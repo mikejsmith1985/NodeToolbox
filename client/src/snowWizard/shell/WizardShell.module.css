@@ -175,3 +175,10 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* A group heading on Home ("ServiceNow changes", "Jira and reports"). */
+.sectionHeading {
+  margin: var(--spacing-md, 16px) 0 var(--spacing-sm, 8px);
+  font-size: 1.05rem;
+  color: var(--color-text-secondary);
+}

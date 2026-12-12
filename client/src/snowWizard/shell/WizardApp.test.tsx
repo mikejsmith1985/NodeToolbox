@@ -68,7 +68,7 @@ describe('WizardApp', () => {
     expect(screen.getByText('Connect to ServiceNow and Jira')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Connect ServiceNow' })).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Connect Jira' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /Make or change a change/ })[0].hasAttribute('disabled')).toBe(true);
+    expect(screen.getAllByRole('button', { name: /Create a new change/ })[0].hasAttribute('disabled')).toBe(true);
     expect(screen.getByText('SNow Wizard v0.317.0')).toBeTruthy();
     expect(dependencies.openWindow).not.toHaveBeenCalled();
   });
@@ -84,14 +84,16 @@ describe('WizardApp', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Connect Jira' }));
     expect(dependencies.openWindow).toHaveBeenCalledWith(JIRA_URL, expect.stringMatching(/^snowWizardJira-/));
     await waitFor(() => expect(screen.queryByText('Connect to ServiceNow and Jira')).toBeNull());
-    expect(screen.getAllByRole('button', { name: /Make or change a change/ })[0].hasAttribute('disabled')).toBe(false);
+    expect(screen.getAllByRole('button', { name: /Create a new change/ })[0].hasAttribute('disabled')).toBe(false);
   });
 
   it('opens each job from Home once both systems are connected, and every job leads back home', async () => {
     render(<WizardApp dependencies={createDependencies()} appVersion="v1" />);
     connectBoth();
     const firstScreenByJob: ReadonlyArray<[string, RegExp]> = [
-      ['Make or change a change', /^Create a new change$/],
+      ['Create a new change', /Step 1 of/],
+      ['Start from a template', /Your templates/],
+      ['Fix a change in ServiceNow', /Step 1 of/],
       ['Turn a problem into Jira work', /Step 1 of/],
       ['Review a change', /Step 1 of/],
     ];
@@ -99,7 +101,9 @@ describe('WizardApp', () => {
       fireEvent.click(await screen.findByRole('button', { name: new RegExp(jobTitle) }));
       expect(await screen.findByText(firstScreenText)).toBeTruthy();
       expect(document.body.textContent).not.toMatch(INTERNAL_NAME_PATTERN);
-      fireEvent.click(screen.getAllByRole('button', { name: /home/i })[0]);
+      // The templates screen's Back lands on the three-way menu, which has the way home.
+      if (jobTitle === 'Start from a template') fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+      fireEvent.click((await screen.findAllByRole('button', { name: /home|leave/i }))[0]);
       expect(await screen.findByText('What would you like to do?')).toBeTruthy();
     }
   });
