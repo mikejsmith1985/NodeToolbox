@@ -76,7 +76,7 @@ describe('ChangeWizard — new change', () => {
     render(<ChangeWizard onExit={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /^Create a new change/ }));
     expect(screen.getByRole('heading', { name: 'Step 1 of 10 — What\'s in this change?' })).toBeTruthy();
-    expect(screen.getByText('Start from (optional)')).toBeTruthy();
+    expect(screen.getByText('Reuse a template or an old change (optional)')).toBeTruthy();
     // Templates are opened on step 1 and saved on the last step — never from the page header.
     expect(screen.queryByRole('button', { name: /Save as template|Manage templates/ })).toBeNull();
   });
