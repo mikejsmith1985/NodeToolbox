@@ -17,6 +17,7 @@ const jiraApiMock = vi.hoisted(() => ({
 vi.mock('../../services/snowApi.ts', () => snowApiMock);
 vi.mock('../../services/jiraApi.ts', () => jiraApiMock);
 
+import { useWizardJobStore } from '../shell/wizardJobStore.ts';
 import PrbWizard from './PrbWizard.tsx';
 import { PRB_PROJECT_STORAGE_KEY } from './prbLookups.ts';
 
@@ -79,6 +80,7 @@ async function walkToDrafts(): Promise<void> {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  useWizardJobStore.setState({ jobs: {} });
   existingIssues = [];
   snowApiMock.snowFetch.mockResolvedValue({ result: [PROBLEM_RECORD] });
   arrangeJira();
@@ -108,6 +110,19 @@ describe('PrbWizard', () => {
     clickNext();
     clickNext();
     await waitFor(() => expect((screen.getByLabelText('Jira project') as HTMLSelectElement).value).toBe('QEINT'));
+  });
+
+  it('picks up where the user left off after leaving part-way, and Start over begins again', async () => {
+    const firstVisit = render(<PrbWizard onExit={vi.fn()} />);
+    await walkToDrafts();
+    fireEvent.change(screen.getByLabelText('Summary', { selector: '#prb-sl-summary' }), { target: { value: 'SL: my words' } });
+    firstVisit.unmount();
+
+    render(<PrbWizard onExit={vi.fn()} />);
+    expect(screen.getByRole('note').textContent).toContain('Picked up where you left off');
+    expect((screen.getByLabelText('Summary', { selector: '#prb-sl-summary' }) as HTMLInputElement).value).toBe('SL: my words');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.getByText('Choose a problem from the list')).toBeTruthy();
   });
 
   it('creates what the user edited, then shows the three keys as links', async () => {

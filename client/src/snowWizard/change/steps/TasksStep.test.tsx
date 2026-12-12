@@ -58,6 +58,15 @@ describe('TasksStep', () => {
     expect(observed.tasks[0]).toMatchObject({ shortDescription: 'Deploy', changeTaskType: 'implementation', environmentKeys: ['PRD'] });
   });
 
+  it('names tasks the way ServiceNow does the first time, and leaves the timing to the next step', () => {
+    render(<Harness session={createChangeWizardSession('create')} />);
+    expect(screen.getByText(/Build each task \(CTASK\) this change needs/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a task' }));
+    fireEvent.change(screen.getByLabelText('Short description (needed)'), { target: { value: 'Deploy' } });
+    expect(screen.queryByRole('region', { name: 'Time the tasks with Copilot' })).toBeNull();
+    expect(screen.queryByText(/has no timing yet/)).toBeNull();
+  });
+
   it('says what a card still needs', () => {
     render(<Harness session={createChangeWizardSession('create')} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add a task' }));

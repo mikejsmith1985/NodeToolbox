@@ -96,6 +96,17 @@ describe('saveCreatedChange', () => {
     expect(summary).toBe('CHG2 saved, with 2 tasks updated and checked.');
   });
 
+  it('writes the change alone when asked, leaving its tasks as ServiceNow holds them', async () => {
+    const writers = buildWriters();
+    const summary = await saveCreatedChange({
+      draft: buildDraft(), createdChange: { environmentLabel: 'PRD', changeNumber: 'CHG2' }, environmentValueByKey: {}, ctaskEnvironmentPlan: {}, shouldSaveTasks: false,
+    }, writers);
+    expect(writers.patchChange).toHaveBeenCalledTimes(1);
+    expect(writers.listTasks).not.toHaveBeenCalled();
+    expect(writers.updateTask).not.toHaveBeenCalled();
+    expect(summary).toBe('CHG2 saved.');
+  });
+
   it('leaves a task alone that is not on this environment\'s change', async () => {
     const writers = buildWriters();
     await saveCreatedChange({

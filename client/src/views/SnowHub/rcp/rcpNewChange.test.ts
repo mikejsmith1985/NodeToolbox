@@ -58,7 +58,8 @@ describe('evaluateNewChangeRcp', () => {
 
 describe('readLocalDateTimeAsUtc', () => {
   it('reads a typed local date-time as an instant, and nothing as nothing', () => {
-    expect(readLocalDateTimeAsUtc('2026-10-09T19:30')).toBe(new Date('2026-10-09T19:30').toISOString());
+    // Central time, whatever the PC's zone: 7:30pm CDT is 00:30 UTC the next day.
+    expect(readLocalDateTimeAsUtc('2026-10-09T19:30')).toBe('2026-10-10T00:30:00.000Z');
     expect(readLocalDateTimeAsUtc('')).toBeNull();
     expect(readLocalDateTimeAsUtc('not a date')).toBeNull();
   });
@@ -68,6 +69,6 @@ describe('formatUtcAsLocalDateTime', () => {
   it('writes an instant back as the local date-time the builder\'s date fields hold', () => {
     const typedLocalDateTime = '2026-10-16T19:00';
 
-    expect(formatUtcAsLocalDateTime(new Date(typedLocalDateTime).toISOString())).toBe(typedLocalDateTime);
+    expect(formatUtcAsLocalDateTime('2026-10-17T00:00:00.000Z')).toBe(typedLocalDateTime);
   });
 });

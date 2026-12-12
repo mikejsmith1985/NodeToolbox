@@ -1,5 +1,6 @@
-// useFinishRunner.test.ts — Proves a new change is created first (per environment, task numbers read back), then saved and
-// given its evidence at the end, retries only what is missing, and on a modify checks for remote edits before saving.
+// useFinishRunner.test.ts — Proves a new change is created first (per environment, task numbers read back, evidence
+// attached, what it holds recorded for later fixes), retries only what is missing, and on a modify checks for remote
+// edits before saving.
 
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { useState } from 'react';
@@ -67,16 +68,11 @@ function finishWrite(setDraft: (update: (previous: CrgDraftState) => CrgDraftSta
   act(() => setDraft((previous) => ({ ...previous, isSubmitting: false, submitResult: resultText })));
 }
 
-describe('useFinishRunner — create first, then save', () => {
+describe('useFinishRunner — create first', () => {
   beforeEach(() => {
     vi.mocked(attachAllEvidenceToChanges).mockClear();
     vi.mocked(saveCreatedChange).mockReset().mockImplementation(async ({ createdChange }) => `${createdChange.changeNumber} saved, with 1 task updated.`);
   });
-
-  /** A create session whose REL and PRD changes already exist. */
-  function buildCreatedSession(): ChangeWizardSession {
-    return { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'REL', changeNumber: 'CHG1' }, { environmentLabel: 'PRD', changeNumber: 'CHG2' }] };
-  }
 
   it('creates with the task plan, reads back the task numbers and attaches the evidence zip at once — job not finished yet', async () => {
     const { hookResult, actions, onFinished } = renderRunner(buildDraft(), createChangeWizardSession('create'));
@@ -119,34 +115,15 @@ describe('useFinishRunner — create first, then save', () => {
     expect(onFinished).not.toHaveBeenCalled();
   });
 
-  it('saves the finished work to every created change, then attaches the evidence and finishes', async () => {
-    const { hookResult, onFinished } = renderRunner(buildDraft(), buildCreatedSession());
-    act(() => hookResult.result.current.runner.startSaveCreated());
-    await waitFor(() => expect(onFinished).toHaveBeenCalled());
-    expect(saveCreatedChange).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(saveCreatedChange).mock.calls[1][0]).toEqual(expect.objectContaining({
-      createdChange: { environmentLabel: 'PRD', changeNumber: 'CHG2' }, environmentValueByKey: { rel: 'rel-env', prd: 'prd-env' }, ctaskEnvironmentPlan: PLAN,
-    }));
-    expect(attachAllEvidenceToChanges).toHaveBeenCalledWith({ localFiles: [EVIDENCE_FILE], jiraAttachments: [] }, ['CHG1', 'CHG2'], expect.objectContaining({ onProgress: expect.any(Function) }));
-    expect(hookResult.result.current.session.hasSavedChanges).toBe(true);
-    expect(hookResult.result.current.session.outcomeNotes).toContain('CHG2 saved, with 1 task updated.');
-  });
-
-  it('does not attach the evidence twice: a change whose zip went on at create gets none at save', async () => {
-    const { hookResult, onFinished } = renderRunner(buildDraft(), { ...buildCreatedSession(), evidenceResults: { CHG1: 'attached', CHG2: 'attached' } });
-    act(() => hookResult.result.current.runner.startSaveCreated());
-    await waitFor(() => expect(onFinished).toHaveBeenCalled());
-    expect(attachAllEvidenceToChanges).not.toHaveBeenCalled();
-  });
-
-  it('says what failed and attaches nothing when a save fails, so pressing Save again is safe', async () => {
-    vi.mocked(saveCreatedChange).mockRejectedValueOnce(new Error('HTTP 403'));
-    const { hookResult, onFinished } = renderRunner(buildDraft(), buildCreatedSession());
-    act(() => hookResult.result.current.runner.startSaveCreated());
-    await waitFor(() => expect(hookResult.result.current.session.saveFailureText).toMatch(/HTTP 403/));
-    expect(attachAllEvidenceToChanges).not.toHaveBeenCalled();
-    expect(onFinished).not.toHaveBeenCalled();
-    expect(hookResult.result.current.session.hasSavedChanges).toBeFalsy();
+  it('records what each new change holds the moment it is made, so later fixes save only what differs', async () => {
+    vi.mocked(fetchChangeSnapshot).mockResolvedValue({ backout_plan: '' });
+    const { hookResult } = renderRunner(buildDraft(), createChangeWizardSession('create'));
+    act(() => hookResult.result.current.runner.startCreate());
+    finishWrite(hookResult.result.current.setDraft, '2 CHGs created: REL CHG1, PRD CHG2');
+    await waitFor(() => expect(hookResult.result.current.session.savedBaselines?.CHG2?.snapshot).toEqual({ backout_plan: '' }));
+    expect(Object.keys(hookResult.result.current.session.savedBaselines ?? {})).toEqual(['CHG1', 'CHG2']);
+    expect(saveCreatedChange).not.toHaveBeenCalled();
+    expect(hookResult.result.current.runner).not.toHaveProperty('startSaveCreated');
   });
 
   it('attaches ticked Jira files on their own, showing progress and noting a file that could not be fetched', async () => {
@@ -154,9 +131,9 @@ describe('useFinishRunner — create first, then save', () => {
       options?.onProgress?.('Getting file 1 of 1 from Jira: report.pdf…');
       return { results: { CHG1: 'attached' }, problems: ['Could not get other.pdf from A-1 in Jira.'] };
     });
-    const session = { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'REL' as const, changeNumber: 'CHG1' }] };
-    const { hookResult } = renderRunner(buildDraft(), session, vi.fn(), [], [JIRA_FILE]);
-    act(() => hookResult.result.current.runner.startSaveCreated());
+    const { hookResult } = renderRunner(buildDraft(), createChangeWizardSession('create'), vi.fn(), [], [JIRA_FILE]);
+    act(() => hookResult.result.current.runner.startCreate());
+    finishWrite(hookResult.result.current.setDraft, 'CHG1 created');
 
     await waitFor(() => expect(hookResult.result.current.runner.phase.kind).toBe('done'));
     expect(attachAllEvidenceToChanges).toHaveBeenCalledWith({ localFiles: [], jiraAttachments: [JIRA_FILE] }, ['CHG1'], expect.anything());
@@ -166,9 +143,9 @@ describe('useFinishRunner — create first, then save', () => {
 
   it('zips every Jira file like Toolbox when the evidence step was never opened', async () => {
     vi.mocked(resolveJiraEvidenceAtFinish).mockResolvedValueOnce([JIRA_FILE]);
-    const session = { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'REL' as const, changeNumber: 'CHG1' }] };
-    const { hookResult } = renderRunner(buildDraft(), session, vi.fn(), [], [], false);
-    act(() => hookResult.result.current.runner.startSaveCreated());
+    const { hookResult } = renderRunner(buildDraft(), createChangeWizardSession('create'), vi.fn(), [], [], false);
+    act(() => hookResult.result.current.runner.startCreate());
+    finishWrite(hookResult.result.current.setDraft, 'CHG1 created');
 
     await waitFor(() => expect(hookResult.result.current.runner.phase.kind).toBe('done'));
     expect(resolveJiraEvidenceAtFinish).toHaveBeenCalledWith(expect.objectContaining({ hasChoice: false, issueKeys: ['A-1'] }));

@@ -11,21 +11,23 @@ import { useCrgState } from '../../views/SnowHub/hooks/useCrgState.ts';
 import { useSnowChoiceOptions } from '../../views/SnowHub/hooks/useSnowChoiceOptions.ts';
 import { readRcpRulesEnabled } from '../../views/SnowHub/rcp/rcpApprovalEmail.ts';
 import { isRcpPeriodActive, readCentralTodayIso } from '../../views/SnowHub/rcp/rcpRules.ts';
-import type { WizardJobProps } from '../shell/wizardJobProps.ts';
+import type { ChangeEntry, WizardJobProps } from '../shell/wizardJobProps.ts';
 import { useWizardJobStore, type WizardJob, type WizardJobKind } from '../shell/wizardJobStore.ts';
+import { describeAge } from '../shell/describeAge.ts';
 import {
   DRAFT_ENVIRONMENTS, buildEnvironmentValueByKey, hasProductionEnvironment, readDetailsGaps, readEnabledPlanEnvironments,
   readEnvironmentProblems, readPlanningGaps, type CrgDraftState, type CrgHook,
 } from './changeDraft.ts';
 import {
-  buildChangeStorageKey, createChangeWizardSession, markStepReviewed, useChangeWizardSessionStore,
+  buildChangeStorageKey, createChangeWizardSession, hasRunRiskCheck, markStepReviewed, useChangeWizardSessionStore,
   type ChangeStepProps, type ChangeWizardSession, type StepMoveOptions,
 } from './changeWizardSession.ts';
 import {
-  buildShellSteps, deriveChangeWizardStep, evaluateStepCompletion, listChangeWizardPhases, listChangeWizardStepIds, readPaperworkNeed, readStepTitle,
-  resolveResumeStep, type ChangeWizardMode, type ChangeWizardProgress, type ChangeWizardStepId, type PaperworkNeed,
+  buildShellSteps, deriveChangeWizardStep, evaluateStepCompletion, listChangeWizardPhases, listJobStepIds, readNextStepId, readPaperworkNeed,
+  readPreviousStepId, readStepTitle, resolveResumeStep, type ChangeWizardMode, type ChangeWizardProgress, type ChangeWizardStepId, type PaperworkNeed,
 } from './changeWizardSteps.ts';
 import { useCreatedTaskNumbers } from './useCreatedTaskNumbers.ts';
+import { readPlanningAnswerGaps } from './checkPicksSummary.ts';
 import { buildCtaskEnvironmentPlan, listTaskLabelsByEnvironment, type CtaskEnvironmentPlan, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
 import type { JiraEvidenceAttachment } from './jiraEvidence.ts';
 import { useDefaultJiraEvidenceTicks, useJiraEvidenceChoiceStore, useTickedJiraEvidence } from './jiraEvidenceChoiceStore.ts';
@@ -34,6 +36,7 @@ import StartingPointNotice from './StartingPointNotice.tsx';
 import StartOverControl from './StartOverControl.tsx';
 import AiDraftStep from './steps/AiDraftStep.tsx';
 import WritingEditor from './WritingEditor.tsx';
+import CheckPicksStep from './steps/CheckPicksStep.tsx';
 import ChecksStep from './steps/ChecksStep.tsx';
 import ChooseModeStep from './steps/ChooseModeStep.tsx';
 import CreateNowStep from './steps/CreateNowStep.tsx';
@@ -46,11 +49,13 @@ import ScopeStep from './steps/ScopeStep.tsx';
 import TasksStep from './steps/TasksStep.tsx';
 import WhichChangeStep from './steps/WhichChangeStep.tsx';
 import { listTaskProblems } from './taskCards.ts';
-import { listUntimedTaskProblems } from './taskTimeline.ts';
+import { listTaskTimingGaps } from './taskTimeline.ts';
 import TemplatesScreen from './TemplatesScreen.tsx';
 import { useDraftReadiness } from './useDraftReadiness.ts';
 import { useImplementationBackout } from './useImplementationBackout.ts';
+import { useCreatedChangeSaver, type CreatedChangeSaver } from './useCreatedChangeSaver.ts';
 import { useFinishRunner, type FinishRunner } from './useFinishRunner.ts';
+import FixSaveStatus from './steps/FixSaveStatus.tsx';
 import { useStartingPoint, type ChangeStartingPoint, type StartingPointHandle } from './useStartingPoint.ts';
 import { useTemplateLibrary, type TemplateLibrary } from './useTemplateLibrary.ts';
 import shellStyles from '../shell/WizardShell.module.css';
@@ -76,6 +81,10 @@ interface StepExtras {
   items: ReadinessItem[] | null;
   paperworkNeed: PaperworkNeed;
   runner: FinishRunner;
+  /** A new change: saves each fix to its created changes as it is made (B3). Inactive on a modify. */
+  saver: CreatedChangeSaver;
+  /** Marks the job finished, so it is no longer offered to pick up again. */
+  onFinishJob: () => void;
   editedStepIds: ChangeWizardStepId[];
   jiraEvidence: JiraEvidenceAttachment[];
   jobId: string;
@@ -100,10 +109,11 @@ function renderStep(stepId: ChangeWizardStepId, stepProps: ChangeStepProps, extr
     planning: () => <PlanningStep {...withChoices} />,
     environments: () => <EnvironmentsStep {...withChoices} />,
     tasks: () => <TasksStep {...stepProps} library={extras.library} />,
+    checkPicks: () => <CheckPicksStep {...withChoices} />,
     createChanges: () => <CreateNowStep {...stepProps} runner={extras.runner} taskNamesByEnvironment={readTaskNamesByEnvironment(stepProps.crg.state)} jiraEvidence={extras.jiraEvidence} />,
-    checks: () => <ChecksStep {...stepProps} items={extras.items} />,
+    checks: () => <ChecksStep {...stepProps} items={extras.items} saver={extras.saver.isActive ? extras.saver : undefined} />,
     paperwork: () => <ProductionPaperworkStep {...stepProps} paperworkNeed={extras.paperworkNeed} />,
-    finish: () => <CreateResultStep {...stepProps} library={extras.library} runner={extras.runner} taskNamesByEnvironment={readTaskNamesByEnvironment(stepProps.crg.state)} editedStepIds={extras.editedStepIds} evidenceFileCount={extras.jiraEvidence.length} />,
+    finish: () => <CreateResultStep {...stepProps} library={extras.library} runner={extras.runner} taskNamesByEnvironment={readTaskNamesByEnvironment(stepProps.crg.state)} editedStepIds={extras.editedStepIds} evidenceFileCount={extras.jiraEvidence.length} saver={extras.saver.isActive ? extras.saver : undefined} />,
   };
   return stepScreens[stepId]();
 }
@@ -120,15 +130,26 @@ function buildProgress(crg: CrgHook, session: ChangeWizardSession, items: Readin
     isChangeLoaded: session.modify !== null,
     selectedIssueCount: crg.state.selectedIssueKeys.size,
     detailsGaps: readDetailsGaps(crg.state),
-    planningGaps: readPlanningGaps(crg.state),
+    // The task timings come from the "Copilot writes it" round (owner, Dec 12), so that step, not the tasks step, waits on them.
+    planningGaps: [...readPlanningGaps(crg.state), ...listTaskTimingGaps(crg.state)],
     environmentProblems: readEnvironmentProblems(crg.state),
-    taskProblems: [...listTaskProblems(crg.state.changeTasks, readEnabledPlanEnvironments(crg.state), session.mode), ...listUntimedTaskProblems(crg.state)],
+    taskProblems: listTaskProblems(crg.state.changeTasks, readEnabledPlanEnvironments(crg.state), session.mode),
     reviewedStepIds: session.reviewedStepIds,
     isChecksSatisfied: session.areChecksAcknowledged || (items ? isReady(items) : session.wereChecksReady),
+    isRiskCheckDone: hasRunRiskCheck(session),
     paperworkNeed,
     isPaperworkDone: session.isPaperworkDone,
     areChangesCreated: haveAllChangesBeenCreated(crg, session),
+    isStartedFromPicks: isStartedFromPicks(crg, session),
+    planningAnswerGaps: readPlanningAnswerGaps(crg.state),
+    taskCount: crg.state.changeTasks.length,
   };
+}
+
+/** A new change opened from a template, or copied from a change raised before (and the copy went through). */
+function isStartedFromPicks(crg: CrgHook, session: ChangeWizardSession): boolean {
+  if (session.linkedTemplate) return true;
+  return crg.state.cloneChgNumber.trim() !== '' && !crg.state.isCloning && !crg.state.cloneError;
 }
 
 /** A new change: every environment switched on already has its change in ServiceNow. */
@@ -138,10 +159,8 @@ function haveAllChangesBeenCreated(crg: CrgHook, session: ChangeWizardSession): 
   return enabledEnvironments.length > 0 && enabledEnvironments.every((environmentLabel) => createdLabels.has(environmentLabel));
 }
 
-/** Whether the last step has already run (so its button now leads home). */
+/** Whether a modify's save has already run (so its button now leads home). */
 function hasFinishAttempt(session: ChangeWizardSession, runner: FinishRunner): boolean {
-  // A new change's changes were made earlier; only saving the finished work to them ends the job.
-  if (session.mode === 'create') return Boolean(session.hasSavedChanges);
   return runner.phase.kind === 'done' || session.createdChanges.length > 0 || session.failureText !== null;
 }
 
@@ -159,24 +178,34 @@ function readCreateNowGate(runner: FinishRunner, progress: ChangeWizardProgress,
   return { canGoNext: true, nextLabel: `Yes, create ${describeCreateCount(draft)}` };
 }
 
-/** The changes a new-change job made, while its finished work is not saved to them yet — said on every later step. */
-function UnsavedChangesBanner({ session, currentStepId }: { session: ChangeWizardSession; currentStepId: ChangeWizardStepId }) {
-  if (session.mode !== 'create' || session.createdChanges.length === 0 || session.hasSavedChanges || currentStepId === 'createChanges') return null;
-  const changeNumbers = session.createdChanges.map((createdChange) => createdChange.changeNumber).join(' and ');
+/**
+ * A new change whose created changes hold edits not in ServiceNow yet — said on the steps between "Create" and the last
+ * step (which shows its own card). Shown only when something truly is unsaved: every fix is saved as it is made.
+ */
+function UnsavedChangesBanner({ saver, currentStepId }: { saver: CreatedChangeSaver; currentStepId: ChangeWizardStepId }) {
+  const unsavedNumbers = saver.unsavedChangeNumbers;
+  if (!saver.isActive || unsavedNumbers.length === 0 || currentStepId === 'createChanges' || currentStepId === 'finish') return null;
   return (
     <p className={styles.noticeText} role="note">
-      {`⚠ ${changeNumbers} ${session.createdChanges.length === 1 ? 'is' : 'are'} in ServiceNow but not finished. Fixes to the writing go on ${session.createdChanges.length === 1 ? 'it' : 'them'} when you press “Save to ServiceNow” on the last step.`}
+      {`⚠ Your latest edits are not in ${unsavedNumbers.join(' and ')} yet. They are saved to ServiceNow when you press Next.`}
     </p>
   );
 }
 
-/** The Next button on the last step: run the write, or go home once it has run. */
+/** A new change's last step: a summary, whose button leads home (its fixes were saved as they were made). */
+function readCreateFinishGate(runner: FinishRunner) {
+  if (runner.phase.kind === 'working') return { canGoNext: false, nextBlockedReason: runner.phase.message, nextLabel: 'Working…' };
+  return { canGoNext: true, nextLabel: 'Back to home' };
+}
+
+/** The Next button on the last step: a modify runs its save, or goes home once it has run; a new change goes home. */
 function readFinishGate(session: ChangeWizardSession, runner: FinishRunner, progress: ChangeWizardProgress) {
+  if (session.mode === 'create') return readCreateFinishGate(runner);
   if (runner.phase.kind === 'working') return { canGoNext: false, nextBlockedReason: runner.phase.message, nextLabel: 'Working…' };
   if (runner.phase.kind === 'conflicts') return { canGoNext: false, nextBlockedReason: 'Choose what to do about the values changed in ServiceNow.', nextLabel: 'Save the change' };
   if (hasFinishAttempt(session, runner)) return { canGoNext: true, nextLabel: 'Back to home' };
   const firstUnfinishedStepId = deriveChangeWizardStep({ ...progress, reviewedStepIds: [...progress.reviewedStepIds, 'finish'] });
-  const nextLabel = session.mode === 'modify' ? 'Save the change' : 'Save to ServiceNow';
+  const nextLabel = 'Save the change';
   if (firstUnfinishedStepId !== 'finish') return { canGoNext: false, nextBlockedReason: `Finish “${readStepTitle(firstUnfinishedStepId, session.mode)}” first.`, nextLabel };
   return { canGoNext: true, nextLabel };
 }
@@ -239,7 +268,6 @@ function useStepNavigation(job: WizardJob, crg: CrgHook, session: ChangeWizardSe
 
 /** One change job, from its first step to its result. */
 function ChangeJob({ job, resumedAgeText, startingPoint, onExit, onStartOver }: { job: WizardJob; resumedAgeText: string | null; startingPoint: ChangeStartingPoint | null; onExit: () => void; onStartOver: () => void }) {
-  const mode = readJobMode(job.kind);
   const crg = useCrgState({ storageKey: buildChangeStorageKey(job.jobId) });
   const startingPointHandle = useStartingPoint(crg, startingPoint);
   const { session, updateSession } = useJobSession(job);
@@ -250,29 +278,32 @@ function ChangeJob({ job, resumedAgeText, startingPoint, onExit, onStartOver }: 
   const library = useTemplateLibrary();
   const ctaskEnvironmentPlan = useMemo(() => buildTaskPlan(crg.state), [crg.state]);
   const editedStepIds = session.modify ? listEditedSteps(session.modify.loadedStepValues, readStepValues(crg.state)) : [];
-  const stepIds = listChangeWizardStepIds(mode);
   const paperworkNeed = readPaperworkNeed({ hasProduction: hasProductionEnvironment(crg.state), isRcpActive: isRcpPeriodActive(readRcpRulesEnabled(), readCentralTodayIso()) });
   // A resumed job is judged as it will be once its environment ticks are back.
   const restoredCrg = { ...crg, state: applySavedEnvironments(crg.state, session.enabledEnvironments) };
   const navigationProgress = buildProgress(restoredCrg, session, null, paperworkNeed);
   const { currentStepId, goToStep } = useStepNavigation(job, crg, session, updateSession, navigationProgress);
   useImplementationBackout(crg);
+  const stepIds = listJobStepIds(navigationProgress);
   const isChecking = stepIds.indexOf(currentStepId) >= stepIds.indexOf('aiDraft');
   const issueKeys = useMemo(() => [...crg.state.selectedIssueKeys].sort(), [crg.state.selectedIssueKeys]);
   useDefaultJiraEvidenceTicks(job.jobId, issueKeys, isChecking);
   const { items } = useDraftReadiness(crg.state, session, isChecking, jiraEvidence);
   const progress = buildProgress(crg, session, items, paperworkNeed);
+  const environmentValueByKey = buildEnvironmentValueByKey(choiceOptions.u_environment ?? []);
+  const finishJob = () => useWizardJobStore.getState().finishJob(job.kind, Date.now());
   const runner = useFinishRunner({
-    crg, session, updateSession, ctaskEnvironmentPlan, environmentValueByKey: buildEnvironmentValueByKey(choiceOptions.u_environment ?? []),
-    evidenceFiles: NO_LOCAL_EVIDENCE_FILES, jiraEvidence, hasJiraEvidenceChoice, selectedIssueKeys: [...crg.state.selectedIssueKeys], editedStepIds, onFinished: () => useWizardJobStore.getState().finishJob(job.kind, Date.now()),
+    crg, session, updateSession, ctaskEnvironmentPlan, environmentValueByKey,
+    evidenceFiles: NO_LOCAL_EVIDENCE_FILES, jiraEvidence, hasJiraEvidenceChoice, selectedIssueKeys: [...crg.state.selectedIssueKeys], editedStepIds, onFinished: finishJob,
   });
+  const saver = useCreatedChangeSaver({ crg, session, updateSession, environmentValueByKey, ctaskEnvironmentPlan });
   useRememberChecksVerdict(items, session, updateSession);
   useCreatedTaskNumbers(session, updateSession);
   return (
     <ChangeJobShell
       job={job} crg={crg} session={session} updateSession={updateSession} progress={progress} currentStepId={currentStepId} goToStep={goToStep}
       startingPoint={startingPointHandle}
-      extras={{ choiceOptions, ctaskEnvironmentPlan, items, paperworkNeed, runner, editedStepIds, jiraEvidence, jobId: job.jobId, onExit, library, onStartOver, resumedAgeText }}
+      extras={{ choiceOptions, ctaskEnvironmentPlan, items, paperworkNeed, runner, saver, onFinishJob: finishJob, editedStepIds, jiraEvidence, jobId: job.jobId, onExit, library, onStartOver, resumedAgeText }}
     />
   );
 }
@@ -315,15 +346,6 @@ function JobFrameActions({ createdChangeNumbers, onExit, onStartOver }: JobFrame
   );
 }
 
-const MINUTES_PER_HOUR = 60;
-const MILLISECONDS_PER_MINUTE = 60_000;
-
-/** "5 minute(s) ago" / "3 hour(s) ago": how long since a job was last worked on. */
-function describeJobAge(updatedAt: number, now: number): string {
-  const minutesAgo = Math.max(0, Math.round((now - updatedAt) / MILLISECONDS_PER_MINUTE));
-  return minutesAgo < MINUTES_PER_HOUR ? `${minutesAgo} minute(s) ago` : `${Math.round(minutesAgo / MINUTES_PER_HOUR)} hour(s) ago`;
-}
-
 /** The guided frame around the current step. */
 function ChangeJobShell(props: ChangeJobShellProps) {
   return <ChangeJobFrame {...props} />;
@@ -342,17 +364,42 @@ function ResumeNotice({ resumedAgeText }: { resumedAgeText: string | null }) {
   );
 }
 
+/**
+ * The steps a Next here has shown the user. "Check your picks" shows the details, planning and tasks, so they count as
+ * passed too: should the express lane break later, they stay done and the job does not walk them again.
+ */
+function readStepsSeenHere(currentStepId: ChangeWizardStepId): ChangeWizardStepId[] {
+  return currentStepId === 'checkPicks' ? ['checkPicks', 'details', 'planning', 'tasks'] : [currentStepId];
+}
+
+/** Each of `stepIds` marked passed once. */
+function markStepsReviewed(reviewedStepIds: readonly ChangeWizardStepId[], stepIds: readonly ChangeWizardStepId[]): ChangeWizardStepId[] {
+  return stepIds.reduce<ChangeWizardStepId[]>((marked, stepId) => markStepReviewed(marked, stepId), [...reviewedStepIds]);
+}
+
+/** A step that left the job while on it (the express lane broke on "Check your picks") moves to the first open step. */
+function useLeaveStepNoLongerInJob(stepIds: readonly ChangeWizardStepId[], currentStepId: ChangeWizardStepId, progress: ChangeWizardProgress, goToStep: ChangeJobShellProps['goToStep']) {
+  const isStepInJob = stepIds.includes(currentStepId);
+  const fallbackStepId = deriveChangeWizardStep(progress);
+  useEffect(() => {
+    if (!isStepInJob) goToStep(fallbackStepId, { returnToStepId: null });
+  }, [isStepInJob, fallbackStepId, goToStep]);
+}
+
 /** The guided frame itself, around the current step. */
 function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, goToStep, startingPoint, extras }: ChangeJobShellProps) {
-  const stepIds = listChangeWizardStepIds(session.mode);
+  const stepIds = listJobStepIds(progress);
+  useLeaveStepNoLongerInJob(stepIds, currentStepId, progress, goToStep);
   const currentIndex = stepIds.indexOf(currentStepId);
   const isFinishStep = currentStepId === 'finish';
   const completion = evaluateStepCompletion(currentStepId, progress);
   const finishGate = isFinishStep ? readFinishGate(session, extras.runner, progress)
     : currentStepId === 'createChanges' ? readCreateNowGate(extras.runner, progress, crg.state) : null;
-  const moveForward = () => goToStep(stepIds[currentIndex + 1] ?? 'finish', { reviewedStepIds: markStepReviewed(session.reviewedStepIds, currentStepId) });
-  // Opened from a fix button: Next goes straight back to where the fix was asked for (GH #468).
-  const returnStepId = session.returnToStepId && session.returnToStepId !== currentStepId ? session.returnToStepId : null;
+  // Next goes to the next step that has something to do: a step with nothing to do is passed by (Q2).
+  const moveForward = () => goToStep(readNextStepId(currentStepId, progress), { reviewedStepIds: markStepsReviewed(session.reviewedStepIds, readStepsSeenHere(currentStepId)) });
+  // Opened from a fix button: Next goes straight back to where the fix was asked for (GH #468) — while that step is
+  // still part of the job ("Check your picks" leaves it once the express lane breaks).
+  const returnStepId = session.returnToStepId && session.returnToStepId !== currentStepId && stepIds.includes(session.returnToStepId) ? session.returnToStepId : null;
   const returnLabel = returnStepId ? `Back to “${readStepTitle(returnStepId, session.mode)}”` : undefined;
   const moveToStep = (stepId: ChangeWizardStepId, options?: StepMoveOptions) => goToStep(stepId, { returnToStepId: options?.shouldReturnHere ? currentStepId : null });
   // A finished step's chip jumps to it; going back to one offers the way straight back here.
@@ -362,6 +409,8 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
   };
 
   function handleNext() {
+    // A new change: an edit made on any step after its changes exist is saved to them as the user moves on (B3).
+    if (extras.saver.isActive && !isFinishStep && currentStepId !== 'createChanges' && extras.saver.unsavedChangeNumbers.length > 0) extras.saver.requestSave('stepEdits');
     if (returnStepId) {
       goToStep(returnStepId, { reviewedStepIds: markStepReviewed(session.reviewedStepIds, currentStepId), returnToStepId: null });
       return;
@@ -376,9 +425,14 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
       moveForward();
       return;
     }
+    if (session.mode === 'create') {
+      // Done only when ServiceNow holds it all; otherwise the job stays open and Home says what is unsaved.
+      if (extras.saver.unsavedChangeNumbers.length === 0) extras.onFinishJob();
+      extras.onExit();
+      return;
+    }
     if (hasFinishAttempt(session, extras.runner)) extras.onExit();
-    else if (session.mode === 'modify') extras.runner.startSave();
-    else extras.runner.startSaveCreated();
+    else extras.runner.startSave();
   }
 
   const isSkippable = (session.mode === 'modify' ? MODIFY_SKIPPABLE_STEPS : CREATE_SKIPPABLE_STEPS).has(currentStepId);
@@ -394,16 +448,17 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
       nextLabel={returnLabel ?? finishGate?.nextLabel}
       isSkippable={isSkippable}
       onNext={handleNext}
-      onBack={() => goToStep(stepIds[Math.max(0, currentIndex - 1)], { returnToStepId: null })}
+      onBack={() => goToStep(readPreviousStepId(currentStepId, progress), { returnToStepId: null })}
       onSkip={returnStepId ? handleNext : moveForward}
-      advancedAction={<JobFrameActions createdChangeNumbers={session.hasSavedChanges ? [] : session.createdChanges.map((createdChange) => createdChange.changeNumber)}
+      advancedAction={<JobFrameActions createdChangeNumbers={session.createdChanges.map((createdChange) => createdChange.changeNumber)}
         onExit={extras.onExit} onStartOver={extras.onStartOver} />}
     >
       <ResumeNotice resumedAgeText={extras.resumedAgeText} />
       <StartingPointNotice startingPoint={startingPoint} />
-      <UnsavedChangesBanner session={session} currentStepId={currentStepId} />
+      <UnsavedChangesBanner saver={extras.saver} currentStepId={currentStepId} />
+      {extras.saver.isActive && currentStepId !== 'finish' ? <FixSaveStatus fixId="stepEdits" saver={extras.saver} /> : null}
       {session.mode === 'create' && session.createdChanges.length > 0 && (currentStepId === 'environments' || currentStepId === 'tasks')
-        ? <p className={shellStyles.hint}>These changes are already in ServiceNow. Edits here are saved to them on the last step, but a newly ticked environment or a new task is not added.</p>
+        ? <p className={shellStyles.hint}>These changes are already in ServiceNow. Edits here are saved to them when you press Next, but a newly ticked environment or a new task is not added.</p>
         : null}
       {returnStepId ? <p className={shellStyles.hint}>{`Fix it here, then press “${returnLabel}” — no need to go through the other steps again.`}</p> : null}
       {renderStep(currentStepId, { crg, session, updateSession, goToStep: moveToStep }, extras)}
@@ -415,15 +470,17 @@ interface ChangeLandingProps {
   resumableJobs: readonly WizardJob[];
   openJob: (jobKind: WizardJobKind, startingPoint?: ChangeStartingPoint | null) => void;
   onExit?: () => void;
+  /** Home's tile choice, so the templates screen can open first. */
+  entry?: ChangeEntry;
 }
 
 /**
  * The screens before a job opens: the two choices, and "Your templates". It owns the one template library for these
  * screens and is gone once a job opens.
  */
-function ChangeLanding({ resumableJobs, openJob, onExit }: ChangeLandingProps) {
+function ChangeLanding({ resumableJobs, openJob, onExit, entry }: ChangeLandingProps) {
   const library = useTemplateLibrary();
-  const [isShowingTemplates, setIsShowingTemplates] = useState(false);
+  const [isShowingTemplates, setIsShowingTemplates] = useState(entry === 'templates');
 
   function startFromTemplate(templateId: string) {
     const chosenTemplate = library.templates.find((template) => template.id === templateId);
@@ -441,28 +498,39 @@ function ChangeLanding({ resumableJobs, openJob, onExit }: ChangeLandingProps) {
  * What the change job takes. Inside the Wizard, `onExit` goes back to its Home. SNow Hub mounts the same flow with no
  * `onExit`: it is the flow's home, so the job's own first screen is where leaving a job lands.
  */
-export type ChangeWizardProps = Partial<WizardJobProps>;
+export type ChangeWizardProps = Partial<WizardJobProps> & { entry?: ChangeEntry };
+
+/** Starts (or reopens) a job of this kind and returns it with how long ago it was last used, when it was reopened. */
+function beginChangeJob(jobKind: WizardJobKind, nextStartingPoint: ChangeStartingPoint | null): { job: WizardJob; resumedAgeText: string | null } {
+  const mode = readJobMode(jobKind);
+  const { job, isResumed: isReopened } = useWizardJobStore.getState().startJob(jobKind, mode === 'modify' ? 'whichChange' : 'scope', Date.now());
+  useChangeWizardSessionStore.getState().ensureSession(job.jobId, mode);
+  // Opened from a template: the job works from it, so "Update template" saves into it rather than making another.
+  if (nextStartingPoint?.kind === 'template') {
+    useChangeWizardSessionStore.getState().updateSession(job.jobId, { linkedTemplate: { id: nextStartingPoint.template.id, name: nextStartingPoint.template.name } });
+  }
+  return { job, resumedAgeText: isReopened ? describeAge(job.updatedAt) : null };
+}
 
 /** The "Make or change a change" job. */
-export default function ChangeWizard({ onExit }: ChangeWizardProps) {
+export default function ChangeWizard({ onExit, entry }: ChangeWizardProps) {
   const jobs = useWizardJobStore((state) => state.jobs);
-  const [activeJob, setActiveJob] = useState<WizardJob | null>(null);
+  // Home's "Create" and "Fix" tiles skip the three-way menu: the job is already open on arrival.
+  const [initialOpening] = useState(() => (entry === 'create' || entry === 'modify' ? beginChangeJob(entry === 'modify' ? 'modifyChange' : 'newChange', null) : null));
+  // Home's "Start from a template" tile: the templates screen shows first, until a job is opened.
+  const [landingEntry, setLandingEntry] = useState<ChangeEntry | undefined>(entry === 'templates' ? entry : undefined);
+  const [activeJob, setActiveJob] = useState<WizardJob | null>(initialOpening?.job ?? null);
   const [startingPoint, setStartingPoint] = useState<ChangeStartingPoint | null>(null);
   // "2 hour(s) ago" when "Create" or "Modify" reopened a job already under way (there is only ever one of each).
-  const [resumedAgeText, setResumedAgeText] = useState<string | null>(null);
+  const [resumedAgeText, setResumedAgeText] = useState<string | null>(initialOpening?.resumedAgeText ?? null);
   const resumableJobs = CHANGE_JOB_KINDS.map((jobKind) => jobs[jobKind]).filter((job): job is WizardJob => job?.status === 'inProgress');
 
   function openJob(jobKind: WizardJobKind, nextStartingPoint: ChangeStartingPoint | null = null) {
-    const mode = readJobMode(jobKind);
-    const { job, isResumed: isReopened } = useWizardJobStore.getState().startJob(jobKind, mode === 'modify' ? 'whichChange' : 'scope', Date.now());
-    useChangeWizardSessionStore.getState().ensureSession(job.jobId, mode);
-    setResumedAgeText(isReopened ? describeJobAge(job.updatedAt, Date.now()) : null);
-    // Opened from a template: the job works from it, so "Update template" saves into it rather than making another.
-    if (nextStartingPoint?.kind === 'template') {
-      useChangeWizardSessionStore.getState().updateSession(job.jobId, { linkedTemplate: { id: nextStartingPoint.template.id, name: nextStartingPoint.template.name } });
-    }
+    const opening = beginChangeJob(jobKind, nextStartingPoint);
+    setResumedAgeText(opening.resumedAgeText);
+    setLandingEntry(undefined);
     setStartingPoint(nextStartingPoint);
-    setActiveJob(job);
+    setActiveJob(opening.job);
   }
 
   /** "Start over" inside a job: the job and everything it held are thrown away, and the first screen shows again. */
@@ -480,6 +548,6 @@ export default function ChangeWizard({ onExit }: ChangeWizardProps) {
     onExit?.();
   }
 
-  if (!activeJob) return <ChangeLanding resumableJobs={resumableJobs} openJob={openJob} onExit={onExit} />;
+  if (!activeJob) return <ChangeLanding resumableJobs={resumableJobs} openJob={openJob} onExit={onExit} entry={landingEntry} />;
   return <ChangeJob key={activeJob.jobId} job={activeJob} resumedAgeText={resumedAgeText} startingPoint={startingPoint} onExit={leaveJob} onStartOver={() => startOver(activeJob)} />;
 }

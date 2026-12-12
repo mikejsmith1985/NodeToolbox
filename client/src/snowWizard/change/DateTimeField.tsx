@@ -6,6 +6,7 @@
 
 import { useId, useState } from 'react';
 
+import { CENTRAL_TIME_LABEL } from '../../utils/centralTime.ts';
 import { joinDateTime, listHourOptions, listMinuteOptions, splitDateTime, type DateTimeParts } from './dateTimeParts.ts';
 import styles from './ChangeWizard.module.css';
 
@@ -34,7 +35,7 @@ export default function DateTimeField({ label, value, onChange }: DateTimeFieldP
 
   return (
     <fieldset className={styles.fieldGroup}>
-      <legend className={styles.fieldLabel}>{label}</legend>
+      <legend className={styles.fieldLabel}>{`${label} (${CENTRAL_TIME_LABEL})`}</legend>
       <div className={styles.fieldRow}>
         <input id={dayId} aria-label={`${label} day`} type="date" className={styles.inputField} value={parts.day} onChange={(changeEvent) => updatePart({ day: changeEvent.target.value })} />
         <select aria-label={`${label} hour`} className={styles.inputField} value={parts.hour} onChange={(changeEvent) => updatePart({ hour: changeEvent.target.value })}>

@@ -10,3 +10,9 @@ export interface WizardJobProps {
 
 /** The job ids in Home's order, for code that needs to walk them. */
 export const WIZARD_JOB_IDS: readonly WizardJobId[] = ['change', 'prb', 'review', 'releases', 'releaseNotes'];
+
+/**
+ * Where the change job opens when Home's own tile was pressed: straight into a new change, the templates screen, or
+ * fixing one that is already in ServiceNow. Without it the job shows its own three-way menu.
+ */
+export type ChangeEntry = 'create' | 'templates' | 'modify';

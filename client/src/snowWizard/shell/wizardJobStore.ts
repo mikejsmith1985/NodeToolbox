@@ -4,7 +4,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-export type WizardJobKind = 'newChange' | 'modifyChange' | 'prbToJira' | 'reviewChange';
+export type WizardJobKind = 'newChange' | 'modifyChange' | 'prbToJira' | 'reviewChange' | 'releaseAccount';
 
 /** One run of a job: where the user got to, and where its entries are kept. */
 export interface WizardJob {

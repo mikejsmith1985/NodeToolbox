@@ -31,7 +31,7 @@ const SAMPLE_REFERENCE = { sysId: 'sys-1', displayName: 'Someone' };
 describe('readDetailsGaps', () => {
   it('names every required value in plain words', () => {
     expect(readDetailsGaps(readBlankDraft())).toEqual([
-      'a title', 'a category', 'a change type', 'an assignment group', 'an owner', 'a configuration item',
+      'Title', 'Category', 'Change type', 'Assignment group', 'Owner', 'System (configuration item)',
     ]);
   });
 

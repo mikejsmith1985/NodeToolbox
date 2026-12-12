@@ -14,7 +14,7 @@ export const WIZARD_CHANNEL_NAME = 'snowWizard';
 
 /** Asks ServiceNow who is signed in — a harmless read that proves the relay works with the user's session. */
 export const SNOW_IDENTITY_PATH =
-  '/api/now/table/sys_user?sysparm_query=user_name=javascript:gs.getUserName()&sysparm_fields=name&sysparm_limit=1';
+  '/api/now/table/sys_user?sysparm_query=user_name=javascript:gs.getUserName()&sysparm_fields=name,sys_id&sysparm_limit=1';
 
 /** Asks Jira who is signed in. */
 export const JIRA_IDENTITY_PATH = '/rest/api/2/myself';

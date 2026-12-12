@@ -13,12 +13,14 @@ interface ChoiceSelectProps {
   isRequired?: boolean;
   /** Shown instead of the list while ServiceNow's list is not available. */
   unavailableText?: string;
+  /** One short line of plain help under the list. */
+  hint?: string;
 }
 
 const DEFAULT_UNAVAILABLE_TEXT = 'Waiting for ServiceNow\'s list…';
 
 /** One labelled ServiceNow list. A value already set but missing from the list is kept as its own option. */
-export default function ChoiceSelect({ label, options, value, onChange, isRequired = false, unavailableText = DEFAULT_UNAVAILABLE_TEXT }: ChoiceSelectProps) {
+export default function ChoiceSelect({ label, options, value, onChange, isRequired = false, unavailableText = DEFAULT_UNAVAILABLE_TEXT, hint }: ChoiceSelectProps) {
   const selectId = useId();
   const hasOptions = options.length > 0;
   const isValueListed = value === '' || options.some((option) => option.value === value);
@@ -30,6 +32,7 @@ export default function ChoiceSelect({ label, options, value, onChange, isRequir
         {!isValueListed ? <option value={value}>{value}</option> : null}
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
+      {hint ? <p className={styles.hint}>{hint}</p> : null}
     </div>
   );
 }

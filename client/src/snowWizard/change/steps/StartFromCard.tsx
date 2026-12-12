@@ -97,12 +97,17 @@ function ChangeCopier({ crg, onResult }: Pick<ChangeStepProps, 'crg'> & { onResu
   );
 }
 
-/** The card itself: both ways to start, and what happened. */
-export default function StartFromCard({ crg, updateSession }: Pick<ChangeStepProps, 'crg' | 'updateSession'>) {
+/**
+ * The card itself: both ways to start, and what happened. It is closed unless the job was begun from "Start from a
+ * template" (the session then already holds the linked template), so the real task is what a first-time user sees.
+ */
+export default function StartFromCard({ crg, updateSession, isOpenByDefault = false }: Pick<ChangeStepProps, 'crg' | 'updateSession'> & { isOpenByDefault?: boolean }) {
   const [result, setResult] = useState<StartResult>({ kind: 'none' });
+  // Read once: the card must not spring open or shut under a user who has already chosen.
+  const [isOpenAtStart] = useState(isOpenByDefault);
   return (
-    <details className={styles.card} open>
-      <summary className={styles.cardTitle}>Start from (optional)</summary>
+    <details className={styles.card} open={isOpenAtStart}>
+      <summary className={styles.cardTitle}>Reuse a template or an old change (optional)</summary>
       <p className={styles.hint}>{TEMPLATE_KEEPS_TEXT}</p>
       <TemplateOpener crg={crg} updateSession={updateSession} onResult={setResult} />
       <ChangeCopier crg={crg} onResult={setResult} />

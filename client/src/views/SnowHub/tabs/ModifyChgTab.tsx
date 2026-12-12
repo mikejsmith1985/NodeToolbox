@@ -6,6 +6,7 @@
 import { useState, useCallback, useMemo } from 'react';
 
 import { snowFetch } from '../../../services/snowApi.ts';
+import { CENTRAL_TIME_LABEL, convertCentralWallClockToSnowUtc, convertSnowUtcToCentralWallClock } from '../../../utils/centralTime.ts';
 import { normalizeRichTextToPlainText } from '../../../utils/richTextPlainText.ts';
 import { SnowLookupField } from '../components/SnowLookupField.tsx';
 import type { ChgPromptContext } from '../chgFormula/chgPromptContext.ts';
@@ -25,13 +26,14 @@ import type {
   SnowReference,
 } from '../hooks/useCrgState.ts';
 import type { AttachedChangeTaskRecord, CreatedChangeTaskRecord } from '../hooks/useCrgState.ts';
-import { createChangeTask, fetchChangeTaskDefaults, fetchChangeTasksAttachedToChange } from '../hooks/useCrgState.ts';
+import { createChangeTask, fetchChangeTaskDefaults, fetchChangeTasksAttachedToChange, formatSnowDateTimeForApi } from '../hooks/useCrgState.ts';
 import { inferEnvironmentKeyFromValue } from '../hooks/environmentKeyInference.ts';
 import { useCtaskTemplates } from '../hooks/useCtaskTemplates.ts';
 import type { SnowChoiceOptionMap } from '../hooks/useSnowChoiceOptions.ts';
 import { useSnowChoiceOptions } from '../hooks/useSnowChoiceOptions.ts';
 
 import { ClipboardIcon, StartOverIcon } from '../../../components/AppIcons/index.tsx';
+import { toFormUtcFromApi } from '../chgFormula/createdCtaskTimeline.ts';
 import { ChangeOutagePanel } from '../outage/ChangeOutagePanel.tsx';
 import { ChangeProblemsPanel } from '../problems/ChangeProblemsPanel.tsx';
 import { findJiraKeysInChangeText } from '../chgFormula/changeJiraStories.ts';
@@ -303,8 +305,24 @@ function normalizeSnowDateTimeForInput(fieldValue: ServiceNowFieldValue | undefi
     return '';
   }
 
+  // ServiceNow stores UTC; the form always shows US Central (owner decision), so this is converted, not reshaped.
   const dateTimeMatch = SNOW_DATE_TIME_INPUT_PATTERN.exec(snowDateTime);
-  return dateTimeMatch ? `${dateTimeMatch[1]}T${dateTimeMatch[2]}` : snowDateTime;
+  return dateTimeMatch ? convertSnowUtcToCentralWallClock(`${dateTimeMatch[1]} ${dateTimeMatch[2]}:00`) : snowDateTime;
+}
+
+/** The change with each environment's Central window turned into the UTC text ServiceNow stores, ready to send. */
+function convertChangeWindowsToSnowUtc(changeData: EditableChange): EditableChange {
+  const toUtcEnvironment = (environmentState: EditableChange['relEnvironment']) => ({
+    ...environmentState,
+    plannedStartDate: convertCentralWallClockToSnowUtc(environmentState.plannedStartDate),
+    plannedEndDate: convertCentralWallClockToSnowUtc(environmentState.plannedEndDate),
+  });
+  return {
+    ...changeData,
+    relEnvironment: toUtcEnvironment(changeData.relEnvironment),
+    prdEnvironment: toUtcEnvironment(changeData.prdEnvironment),
+    pfixEnvironment: toUtcEnvironment(changeData.pfixEnvironment),
+  };
 }
 
 
@@ -507,8 +525,9 @@ function readOutageSetup(change: EditableChange): { isProduction: boolean; outag
       changeSysId: change.sysId,
       configItemSysId: readChangeConfigItem(change).sysId,
       shortDescription: change.shortDescription,
-      plannedStartUtc: environmentConfig?.plannedStartDate ?? '',
-      plannedEndUtc: environmentConfig?.plannedEndDate ?? '',
+      // The outage record wants UTC; the form holds Central.
+      plannedStartUtc: toFormUtcFromApi(formatSnowDateTimeForApi(environmentConfig?.plannedStartDate ?? '')),
+      plannedEndUtc: toFormUtcFromApi(formatSnowDateTimeForApi(environmentConfig?.plannedEndDate ?? '')),
     },
   };
 }
@@ -703,7 +722,7 @@ async function saveChangeToSnow(changeKey: string, changeData: EditableChange): 
     const response = await fetch(apiUrl, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(changeData),
+      body: JSON.stringify(convertChangeWindowsToSnowUtc(changeData)),
     });
 
     if (!response.ok) {
@@ -1390,7 +1409,7 @@ function EnvironmentsStep({ state, onFieldChange, onEnvironmentToggle, onEnviron
 
               <div className={styles.fieldGrid}>
                 <label className={styles.fieldGroup}>
-                  <span className={styles.fieldLabel}>Planned Start</span>
+                  <span className={styles.fieldLabel}>{`Planned Start (${CENTRAL_TIME_LABEL})`}</span>
                   <input
                     aria-label={`${environmentRow.label} Planned Start`}
                     className={styles.input}
@@ -1401,7 +1420,7 @@ function EnvironmentsStep({ state, onFieldChange, onEnvironmentToggle, onEnviron
                   />
                 </label>
                 <label className={styles.fieldGroup}>
-                  <span className={styles.fieldLabel}>Planned End</span>
+                  <span className={styles.fieldLabel}>{`Planned End (${CENTRAL_TIME_LABEL})`}</span>
                   <input
                     aria-label={`${environmentRow.label} Planned End`}
                     className={styles.input}
@@ -1557,7 +1576,7 @@ function ReviewSaveStep({ state, ctaskTemplates, onAddCtask, onRemoveCtask, onSa
                       />
                     </label>
                     <label className={styles.fieldGroup}>
-                      <span className={styles.fieldLabel}>Planned Start Date</span>
+                      <span className={styles.fieldLabel}>{`Planned Start Date (${CENTRAL_TIME_LABEL})`}</span>
                       <input
                         className={styles.input}
                         type="date"
@@ -1566,7 +1585,7 @@ function ReviewSaveStep({ state, ctaskTemplates, onAddCtask, onRemoveCtask, onSa
                       />
                     </label>
                     <label className={styles.fieldGroup}>
-                      <span className={styles.fieldLabel}>Planned End Date</span>
+                      <span className={styles.fieldLabel}>{`Planned End Date (${CENTRAL_TIME_LABEL})`}</span>
                       <input
                         className={styles.input}
                         type="date"
@@ -1900,14 +1919,14 @@ export default function ModifyChgTab(): React.ReactElement {
   }, [handleFieldChange]);
 
   // An RCP fix is written straight to ServiceNow; mirroring it here stops a later Save writing the old value back.
-  // Dates go to the environment the change is saved with, in the form's own stored (UTC) "YYYY-MM-DDTHH:mm" shape.
+  // Dates go to the environment the change is saved with, as Central "YYYY-MM-DDTHH:mm" (the fix itself arrives in UTC).
   const handleRcpFixSaved = useCallback((formUpdate: RcpFormUpdate) => {
     if (formUpdate.justification !== undefined) handleFieldChange('justification', formUpdate.justification);
     if (formUpdate.requestedBy) handleFieldChange('chgBasicInfo.requestedBy', formUpdate.requestedBy);
     const enabledEnvironment = ENVIRONMENT_ROW_DEFINITIONS.find((environmentRow) => loadedChange?.[environmentRow.stateKey].isEnabled);
     if (enabledEnvironment && formUpdate.plannedStartUtc && formUpdate.plannedEndUtc) {
-      handleFieldChange(`${enabledEnvironment.stateKey}.plannedStartDate`, formUpdate.plannedStartUtc.slice(0, SNOW_FORM_DATE_TIME_LENGTH));
-      handleFieldChange(`${enabledEnvironment.stateKey}.plannedEndDate`, formUpdate.plannedEndUtc.slice(0, SNOW_FORM_DATE_TIME_LENGTH));
+      handleFieldChange(`${enabledEnvironment.stateKey}.plannedStartDate`, convertSnowUtcToCentralWallClock(formUpdate.plannedStartUtc.slice(0, SNOW_FORM_DATE_TIME_LENGTH)));
+      handleFieldChange(`${enabledEnvironment.stateKey}.plannedEndDate`, convertSnowUtcToCentralWallClock(formUpdate.plannedEndUtc.slice(0, SNOW_FORM_DATE_TIME_LENGTH)));
     }
   }, [handleFieldChange, loadedChange]);
 

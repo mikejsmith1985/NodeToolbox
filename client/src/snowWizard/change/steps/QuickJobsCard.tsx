@@ -17,6 +17,7 @@ import { listTimelineOverruns, listUntimedTaskProblems } from '../taskTimeline.t
 import type { TemplateLibrary } from '../useTemplateLibrary.ts';
 import EvidenceSweepCard from './EvidenceSweepCard.tsx';
 import TasksStep from './TasksStep.tsx';
+import TaskTimelineSection from './TaskTimelineSection.tsx';
 
 /** The short cuts need the job's template library too, for the tasks step's saved tasks. */
 export interface QuickJobsCardProps extends ChangeStepProps {
@@ -54,6 +55,8 @@ function QuickSchedule(props: QuickJobsCardProps) {
   return (
     <section aria-label="Just the task schedule">
       <TasksStep {...props} />
+      {/* The tasks step no longer times tasks (the writing round does), so the short cut keeps its own timing round. */}
+      <TaskTimelineSection crg={crg} />
       <div className={styles.card}>
         {blockers.length > 0 ? <p className={styles.errorText}>{`Before saving: ${blockers[0]}`}</p> : null}
         <div className={styles.buttonRow}>

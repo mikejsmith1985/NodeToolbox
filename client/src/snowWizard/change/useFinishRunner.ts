@@ -1,5 +1,8 @@
-// useFinishRunner.ts — Runs the writes: create the changes early (new change), save the finished work to them at the end
-// (or save the edited one, for a modify), attach evidence, and retry what is missing.
+// useFinishRunner.ts — Runs the big writes: create the changes early (new change), save the edited one (modify), attach
+// evidence, and retry what is missing.
+//
+// A new change's later fixes are not saved here: each is written as it is made (useCreatedChangeSaver.ts, owner's
+// decision of Dec 12), from the baseline this runner records the moment the changes are created.
 //
 // Every write is Toolbox's own: createChg (with the per-environment task plan — drift 1 — and reconcile mode, so the
 // user's tasks overwrite the ones ServiceNow makes in order and only the rest are created), updateExistingChg, and
@@ -12,7 +15,8 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { EnvironmentValueByKey } from '../../views/SnowHub/hooks/useCrgState.ts';
 import { DRAFT_ENVIRONMENTS, readEnabledPlanEnvironments, type CrgHook } from './changeDraft.ts';
 import type { ChangeWizardSession } from './changeWizardSession.ts';
-import { listCreatedChangeTasks, saveCreatedChange, type CreatedTasksByChange } from './createdChanges.ts';
+import { buildSavedBaseline, type SavedBaselines } from './createdChangeSync.ts';
+import { listCreatedChangeTasks, type CreatedTasksByChange } from './createdChanges.ts';
 import { mergeCreatedChanges, readCreateOutcome, type CreatedChangeSummary } from './createOutcome.ts';
 import { listTaskLabelsByEnvironment, type CtaskEnvironmentPlan, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
 import { attachAllEvidenceToChanges, EVIDENCE_ATTACHED } from './evidenceUpload.ts';
@@ -54,8 +58,6 @@ export interface FinishRunner {
   /** A new change: create one change per environment now, so the writing can quote the numbers. */
   startCreate: () => void;
   retryMissing: () => void;
-  /** A new change: save the finished work to every created change, then attach the evidence. */
-  startSaveCreated: () => void;
   startSave: () => void;
   confirmSave: () => void;
   cancelSave: () => void;
@@ -179,47 +181,42 @@ export function useFinishRunner(input: FinishRunnerInput): FinishRunner {
   }
 
   /**
-   * Records a create attempt's outcome. The changes now exist, so the job goes on to the writing, which can quote
-   * their numbers; the finished work and the evidence are saved to them on the last step.
+   * Records a create attempt's outcome. The changes now exist, holding exactly the draft as it stands, so that is
+   * recorded as what was last written to each — every later fix is measured against it and saved at once.
    */
   function settleCreate(pendingWrite: PendingWrite, resultText: string) {
     const outcome = readCreateOutcome(resultText, pendingWrite.attempted);
     const createdChanges = mergeCreatedChanges(session.createdChanges, outcome.createdChanges);
     const outcomeNotes = [...session.outcomeNotes, ...outcome.notes];
-    updateSession({ createdChanges, outcomeNotes, failureText: outcome.failureText });
+    const savedBaselines: SavedBaselines = { ...session.savedBaselines };
+    for (const createdChange of outcome.createdChanges) savedBaselines[createdChange.changeNumber] = buildSavedBaseline(crg.state, createdChanges, createdChange);
+    updateSession({ createdChanges, outcomeNotes, failureText: outcome.failureText, savedBaselines });
     restoreCreatedEnvironments(createdChanges);
-    void loadTasksThenAttachEvidence(createdChanges, outcome.createdChanges.map((createdChange) => createdChange.changeNumber), outcomeNotes);
+    void loadTasksThenAttachEvidence(createdChanges, outcome.createdChanges.map((createdChange) => createdChange.changeNumber), outcomeNotes, savedBaselines);
+  }
+
+  /** Reads what ServiceNow holds on each new change, so a later fix can tell if someone else edited it meanwhile. */
+  async function recordCreatedSnapshots(newChangeNumbers: readonly string[], savedBaselines: SavedBaselines) {
+    const withSnapshots: SavedBaselines = { ...savedBaselines };
+    for (const changeNumber of newChangeNumbers) {
+      try {
+        const snapshot = await fetchChangeSnapshot(changeNumber);
+        if (snapshot && withSnapshots[changeNumber]) withSnapshots[changeNumber] = { ...withSnapshots[changeNumber], snapshot };
+      } catch {
+        // Unread, the first fix simply skips the someone-else-changed-it check; it is never a reason to stop.
+      }
+    }
+    updateSession({ savedBaselines: withSnapshots });
   }
 
   /**
    * The evidence zip goes on as each change is created (owner's decision), so the Risk Check and the final checks see
-   * the real ticket with its evidence. The job is not finished: the fixes are saved on the last step.
+   * the real ticket with its evidence. The job is not finished: the Risk Check and the final checks come next.
    */
-  async function loadTasksThenAttachEvidence(createdChanges: readonly CreatedChangeSummary[], newChangeNumbers: string[], outcomeNotes: string[]) {
+  async function loadTasksThenAttachEvidence(createdChanges: readonly CreatedChangeSummary[], newChangeNumbers: string[], outcomeNotes: string[], savedBaselines: SavedBaselines) {
     await loadCreatedTasks(createdChanges);
+    await recordCreatedSnapshots(newChangeNumbers, savedBaselines);
     if (newChangeNumbers.length > 0) await attachEvidenceAndFinish(newChangeNumbers, false, outcomeNotes);
-  }
-
-  /** Saves the finished work to every created change, then attaches the evidence and finishes the job. */
-  async function saveCreatedThenFinish() {
-    const savedNotes: string[] = [];
-    try {
-      for (const createdChange of session.createdChanges) {
-        setPhase({ kind: 'working', message: `Saving ${createdChange.changeNumber} to ServiceNow…` });
-        savedNotes.push(await saveCreatedChange({
-          draft: crg.state, createdChange, environmentValueByKey: input.environmentValueByKey, ctaskEnvironmentPlan: input.ctaskEnvironmentPlan,
-        }));
-      }
-    } catch (saveError) {
-      const reason = saveError instanceof Error ? saveError.message : String(saveError);
-      updateSession({ saveFailureText: `Not everything was saved (${reason}). Press “Save to ServiceNow” to try again — it is safe to repeat.` });
-      setPhase({ kind: 'idle' });
-      return;
-    }
-    const outcomeNotes = [...session.outcomeNotes, ...savedNotes];
-    updateSession({ hasSavedChanges: true, saveFailureText: null, outcomeNotes });
-    // The evidence went on at create; only a change whose zip did not get there is tried again.
-    void attachEvidenceAndFinish(listChangesWithoutEvidence(), true, outcomeNotes);
   }
 
   /** Records a modify's outcome, attaching evidence to the change when the change itself was saved. */
@@ -322,7 +319,6 @@ export function useFinishRunner(input: FinishRunnerInput): FinishRunner {
     phase,
     startCreate: () => createFor(readEnabledPlanEnvironments(crg.state)),
     retryMissing,
-    startSaveCreated: () => { void saveCreatedThenFinish(); },
     startSave: () => { void checkConflictsThenSave(); },
     confirmSave,
     cancelSave: () => setPhase({ kind: 'idle' }),

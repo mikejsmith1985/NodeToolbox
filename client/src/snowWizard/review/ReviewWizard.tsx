@@ -7,6 +7,8 @@ import GuidedFlowShell, { type GuidedFlowStep, type GuidedFlowStepState } from '
 import type { ReadinessItem, ReadinessItemState } from '../../views/SnowHub/guided/changeReadiness.ts';
 import { buildChangeLink } from '../change/createOutcome.ts';
 import CopyButton from '../shell/CopyButton.tsx';
+import ResumedJobNotice from '../shell/ResumedJobNotice.tsx';
+import { useResumableJobState } from '../shell/useResumableJobState.ts';
 import type { WizardJobProps } from '../shell/wizardJobProps.ts';
 import { loadSnowUrl } from '../shell/wizardSettings.ts';
 import shellStyles from '../shell/WizardShell.module.css';
@@ -34,7 +36,7 @@ const REVIEW_STEPS: ReadonlyArray<{ id: ReviewStepId; title: string }> = [
 const VERDICT_TEXT: Record<ReadinessItemState, string> = {
   done: 'Done',
   needsAction: 'Needs action',
-  notApplicable: 'Does not apply',
+  notApplicable: 'Not needed',
   couldNotCheck: 'Could not check',
 };
 
@@ -79,23 +81,45 @@ async function lookUpReview(changeNumber: string): Promise<ReviewLookup> {
   }
 }
 
+/** What the job saves as it goes, so leaving part-way never loses the note the reviewer was writing. */
+interface ReviewSavedState {
+  stepId: ReviewStepId;
+  changeNumberText: string;
+  review: ChangeReviewResult | null;
+  noteText: string;
+  /** The note the Wizard wrote from the checks, kept so a note from the AI assistant can be undone. */
+  wizardNoteText: string;
+  isAssistantNote: boolean;
+}
+
+function createInitialReviewState(): ReviewSavedState {
+  return { stepId: 'number', changeNumberText: '', review: null, noteText: '', wizardNoteText: '', isAssistantNote: false };
+}
+
+/** A saved job on a screen that needs a review it no longer holds goes back to the first screen. */
+function repairSavedReviewState(saved: ReviewSavedState): ReviewSavedState {
+  return saved.stepId !== 'number' && !saved.review ? { ...saved, stepId: 'number' } : saved;
+}
+
+function readReviewStepId(saved: ReviewSavedState): string {
+  return saved.stepId;
+}
+
 /** Everything the job remembers, and the moves between steps. */
 function useReviewJob() {
-  const [stepId, setStepId] = useState<ReviewStepId>('number');
-  const [changeNumberText, setChangeNumberText] = useState('');
-  const [review, setReview] = useState<ChangeReviewResult | null>(null);
-  const [noteText, setNoteText] = useState('');
-  /** The note the Wizard wrote from the checks, kept so a note from the AI assistant can be undone. */
-  const [wizardNoteText, setWizardNoteText] = useState('');
-  const [isAssistantNote, setIsAssistantNote] = useState(false);
+  const { state: saved, setState: setSaved, resumedAgeText, startOver: forgetSavedJob } = useResumableJobState<ReviewSavedState>({
+    kind: 'reviewChange', firstStepId: 'number', createInitialState: createInitialReviewState, repairSavedState: repairSavedReviewState, readStepId: readReviewStepId,
+  });
   const [isLoading, setIsLoading] = useState(false);
   const [problemText, setProblemText] = useState<string | null>(null);
 
   // The guard lasts as long as the job is open; its cleanup puts the original connection back on exit.
   useEffect(() => installReadOnlySnowTransport(), []);
 
+  const patchSaved = (patch: Partial<ReviewSavedState>) => setSaved((current) => ({ ...current, ...patch }));
+
   async function findChange() {
-    const changeNumber = changeNumberText.trim();
+    const changeNumber = saved.changeNumberText.trim();
     if (changeNumber === '' || isLoading) return;
     setIsLoading(true);
     setProblemText(null);
@@ -103,38 +127,30 @@ function useReviewJob() {
     setIsLoading(false);
     setProblemText(lookup.problemText);
     if (!lookup.review) return;
-    setReview(lookup.review);
     const builtNoteText = renderCoachingNoteText(buildCoachingNote(lookup.review.items, lookup.review.coachingChange));
-    setNoteText(builtNoteText);
-    setWizardNoteText(builtNoteText);
-    setIsAssistantNote(false);
-    setStepId('checks');
+    patchSaved({ review: lookup.review, noteText: builtNoteText, wizardNoteText: builtNoteText, isAssistantNote: false, stepId: 'checks' });
   }
 
   /** The note agreed with the AI assistant becomes the coaching note; the Wizard's own stays one click away. */
   function applyAssistantNote(assistantNoteText: string) {
-    setNoteText(assistantNoteText);
-    setIsAssistantNote(true);
+    patchSaved({ noteText: assistantNoteText, isAssistantNote: true });
   }
 
   function restoreWizardNote() {
-    setNoteText(wizardNoteText);
-    setIsAssistantNote(false);
+    patchSaved({ noteText: saved.wizardNoteText, isAssistantNote: false });
   }
 
+  /** "Review another change", and "Start over" on a picked-up job: everything is cleared. */
   function startOver() {
-    setReview(null);
-    setNoteText('');
-    setWizardNoteText('');
-    setIsAssistantNote(false);
-    setChangeNumberText('');
+    forgetSavedJob();
     setProblemText(null);
-    setStepId('number');
   }
 
   return {
-    stepId, setStepId, changeNumberText, setChangeNumberText, review, noteText, setNoteText, isAssistantNote, applyAssistantNote, restoreWizardNote,
-    isLoading, problemText, findChange, startOver,
+    stepId: saved.stepId, setStepId: (stepId: ReviewStepId) => patchSaved({ stepId }), changeNumberText: saved.changeNumberText,
+    setChangeNumberText: (changeNumberText: string) => patchSaved({ changeNumberText }), review: saved.review, noteText: saved.noteText,
+    setNoteText: (noteText: string) => patchSaved({ noteText }), isAssistantNote: saved.isAssistantNote, applyAssistantNote, restoreWizardNote,
+    isLoading, problemText, findChange, startOver, resumedAgeText,
   };
 }
 
@@ -277,6 +293,7 @@ export default function ReviewWizard({ onExit }: WizardJobProps) {
   return (
     <section aria-label="Review a change">
       <GuidedFlowShell steps={buildShellSteps(job.stepId)} currentStepId={job.stepId} advancedAction={backHomeButton} {...stepNavigation}>
+        <ResumedJobNotice resumedAgeText={job.resumedAgeText} onStartOver={job.startOver} />
         {job.stepId === 'number' && <NumberStep job={job} />}
         {job.stepId === 'checks' && job.review && <ChecksStep job={job} review={job.review} />}
         {job.stepId === 'note' && job.review && <NoteStep job={job} review={job.review} />}

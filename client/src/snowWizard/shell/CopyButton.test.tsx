@@ -27,6 +27,15 @@ describe('CopyButton', () => {
     expect(screen.getByRole('button').textContent).toBe('Copy note');
   });
 
+  it('tells the screen it was pressed, so a copy can count as done even when finished by hand', async () => {
+    const onCopied = vi.fn();
+    render(<CopyButton text="hello" label="Copy note" onCopied={onCopied} />);
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy note' })); });
+
+    expect(onCopied).toHaveBeenCalledTimes(1);
+  });
+
   it('selects the text and says "Press Ctrl+C" when the browser blocks copying', async () => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: vi.fn(async () => { throw new Error('denied'); }) } });
     render(<><textarea id="note-text" defaultValue="hello" /><CopyButton text="hello" label="Copy note" fallbackTargetId="note-text" /></>);

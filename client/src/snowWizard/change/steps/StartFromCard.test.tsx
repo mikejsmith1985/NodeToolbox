@@ -1,4 +1,4 @@
-// StartFromCard.test.tsx — Proves "Start from (optional)" opens a template's picks only (and links the job to it), copies
+// StartFromCard.test.tsx — Proves "Reuse a template or an old change (optional)" opens a template's picks only (and links the job to it), copies
 // the picks from a change raised before without its writing, and says plainly what it did.
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -19,14 +19,14 @@ const BASIC_INFO = { category: 'hardware', changeType: 'normal', environment: ''
 /** What the card's draft last held, written after each render. */
 const observed = { category: '', implementationPlan: '', shortDescription: '' };
 
-function Harness({ updateSession = vi.fn() }: { updateSession?: (update: object) => void }) {
+function Harness({ updateSession = vi.fn(), isOpenByDefault = false }: { updateSession?: (update: object) => void; isOpenByDefault?: boolean }) {
   const crg = useCrgState({ storageKey: 'snowWizard:change:start-from-test' });
   useEffect(() => {
     observed.category = crg.state.chgBasicInfo.category;
     observed.implementationPlan = crg.state.chgPlanningContent.implementationPlan;
     observed.shortDescription = crg.state.generatedShortDescription;
   });
-  return <StartFromCard crg={crg} updateSession={updateSession} />;
+  return <StartFromCard crg={crg} updateSession={updateSession} isOpenByDefault={isOpenByDefault} />;
 }
 
 describe('StartFromCard', () => {
@@ -70,5 +70,14 @@ describe('StartFromCard', () => {
   it('says where templates come from when there are none yet', () => {
     render(<Harness />);
     expect(screen.getByText(/^No templates in this Wizard yet/)).toBeTruthy();
+  });
+
+  it('is closed under one plain line unless the job began from a template', () => {
+    const closedView = render(<Harness />);
+    const summary = screen.getByText('Reuse a template or an old change (optional)');
+    expect(summary.closest('details')?.open).toBe(false);
+    closedView.unmount();
+    render(<Harness isOpenByDefault />);
+    expect(screen.getByText('Reuse a template or an old change (optional)').closest('details')?.open).toBe(true);
   });
 });

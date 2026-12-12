@@ -239,8 +239,8 @@ describe('ModifyChgTab - My Open Changes Feature', () => {
       expect(screen.getByRole('checkbox', { name: 'PRD enabled' })).toBeChecked();
       expect(screen.getByLabelText('PRD Config Item')).toHaveValue('Payroll Production Cluster');
       expect(screen.getByLabelText('PRD Impacted Persons Aware')).toHaveValue('yes');
-      expect(screen.getByLabelText('PRD Planned Start')).toHaveValue('2026-06-01T10:00');
-      expect(screen.getByLabelText('PRD Planned End')).toHaveValue('2026-06-01T11:00');
+      expect(screen.getByLabelText('PRD Planned Start')).toHaveValue('2026-06-01T05:00');
+      expect(screen.getByLabelText('PRD Planned End')).toHaveValue('2026-06-01T06:00');
     });
   });
 
@@ -1030,7 +1030,8 @@ describe('ModifyChgTab - RCP production rules (GH #415)', () => {
       body: JSON.stringify({ start_date: '2026-10-10 00:00:00', end_date: '2026-10-10 02:00:00' }),
     })));
     await user.click(screen.getByRole('button', { name: /4\. Environments/i }));
-    expect(screen.getByDisplayValue('2026-10-10T00:00')).toBeInTheDocument();
+    // The window is stored in UTC; the form shows it in Central time (7pm CDT the evening before).
+    expect(screen.getByDisplayValue('2026-10-09T19:00')).toBeInTheDocument();
   });
 
   it('offers the in-flight sweep on step 1 and the RCP checklist on request on the review step', async () => {

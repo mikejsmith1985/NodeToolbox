@@ -6,6 +6,7 @@
 // period, and early submission for Moderate and High risk. Each rule here is pure and judges facts it is
 // handed, so the same checklist serves a new change, an existing one, and a sweep of every in-flight change.
 
+import { CENTRAL_TIME_ZONE } from '../../../utils/centralTime.ts';
 import { formatMinutes } from '../ctaskDurations.ts';
 import type { SnowReference } from '../hooks/useCrgState.ts';
 
@@ -22,7 +23,6 @@ export interface RcpCheckResult {
 
 /** The last day the RCP rules apply. */
 export const RCP_LAST_DAY_ISO = '2027-01-19';
-const CENTRAL_TIME_ZONE = 'America/Chicago';
 // Implementation may only START on these nights (a night runs 7 PM to 5 AM the next morning).
 const ALLOWED_NIGHT_WEEKDAYS = new Set(['Fri', 'Sat', 'Sun']);
 const NIGHT_START_HOUR = 19;

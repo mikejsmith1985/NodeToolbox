@@ -10,7 +10,7 @@ import styles from './ReviewWizard.module.css';
 const VERDICT_MEANINGS: ReadonlyArray<{ verdictText: string; state: string; meaning: string }> = [
   { verdictText: 'Done', state: 'done', meaning: 'The check passed on what ServiceNow holds.' },
   { verdictText: 'Needs action', state: 'needsAction', meaning: 'Something is missing or wrong; the reason says what.' },
-  { verdictText: 'Does not apply', state: 'notApplicable', meaning: 'This change does not need it (for example, a rule for Production only). It never holds a change back.' },
+  { verdictText: 'Not needed', state: 'notApplicable', meaning: 'This change does not need it (for example, a rule for Production only). It never holds a change back.' },
   { verdictText: 'Could not check', state: 'couldNotCheck', meaning: 'The Wizard could not read or judge it — never counted as a pass. Check it by hand.' },
 ];
 

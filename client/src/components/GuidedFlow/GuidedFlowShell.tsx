@@ -7,14 +7,19 @@ import { pointToFirstMissingField } from './missingField.ts';
 
 // ── Types ──
 
-/** Where a single step stands: finished, being worked on now, or still ahead. */
-export type GuidedFlowStepState = 'done' | 'current' | 'todo';
+/**
+ * Where a single step stands: finished, being worked on now, still ahead, or passed by because there is nothing to do
+ * on it ('skipped' — only flows that pass such steps by use it; the others are unchanged).
+ */
+export type GuidedFlowStepState = 'done' | 'current' | 'todo' | 'skipped';
 
 /** One step in a guided flow, as the caller describes it. */
 export interface GuidedFlowStep {
   id: string;
   title: string;
   state: GuidedFlowStepState;
+  /** For a skipped step: why there is nothing to do, shown when the pointer rests on its chip. */
+  skipReason?: string;
 }
 
 /** A named group of steps ("① Pick"), so a long flow reads as a few stages. */
@@ -56,11 +61,16 @@ const STEP_STATE_TEXT: Record<GuidedFlowStepState, string> = {
   done: 'Done',
   current: 'Current',
   todo: 'To do',
+  skipped: 'Not needed',
 };
 
-/** The small mark at the start of each step chip — a tick when done, otherwise the step number. */
+// A skipped step's mark: a dash, so it reads as "passed by", never as finished work.
+const SKIPPED_STEP_MARK = '–';
+
+/** The small mark at the start of each step chip — a tick when done, a dash when not needed, otherwise the step number. */
 function readStepMark(stepState: GuidedFlowStepState, stepNumber: number): string {
-  return stepState === 'done' ? '✓' : String(stepNumber);
+  if (stepState === 'done') return '✓';
+  return stepState === 'skipped' ? SKIPPED_STEP_MARK : String(stepNumber);
 }
 
 // ── Focus ──
@@ -94,7 +104,8 @@ function StepChip({ step, stepNumber, onStepSelect }: { step: GuidedFlowStep; st
   );
   const isSelectable = Boolean(onStepSelect) && step.state === 'done';
   return (
-    <li className={`${styles.stepChip} ${styles[`step_${step.state}`] ?? ''}`} aria-current={step.state === 'current' ? 'step' : undefined}>
+    <li className={`${styles.stepChip} ${styles[`step_${step.state}`] ?? ''}`} aria-current={step.state === 'current' ? 'step' : undefined}
+      title={step.state === 'skipped' ? step.skipReason : undefined}>
       {isSelectable
         ? <button type="button" className={styles.stepChipButton} title={`Go to “${step.title}”`} onClick={() => onStepSelect?.(step.id)}>{chipContent}</button>
         : chipContent}
