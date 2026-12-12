@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { buildAiDraftPrompt, readAiDraftReply } from './aiDraft.ts';
+import { EMPTY_AI_DRAFT_ROUND_MEMORY, buildAiDraftPrompt, combineRoundFollowUps, readAiDraftReply, readAiDraftRound } from './aiDraft.ts';
 import type { CrgDraftState } from './changeDraft.ts';
 import type { JiraEvidenceAttachment } from './jiraEvidence.ts';
 
@@ -156,5 +156,87 @@ describe('readAiDraftReply with Google AI Mode (GH #499)', () => {
     expect(draftReply.suggestions.find((suggestion) => suggestion.fieldLabel === 'Test Plan')?.suggestedText).toBe('Test in REL');
     expect(draftReply.message).toMatch(/separate draft for each environment/);
     expect(draftReply.followUpPrompt).toMatch(/ONE set of texts/);
+  });
+});
+
+describe('one round writes the change and times its tasks (owner, Dec 12)', () => {
+  const BLANK = { sysId: '', displayName: '' };
+  const untimedTask = (taskId: string, shortDescription: string) => ({
+    id: taskId, name: '', createdAt: '', shortDescription, description: '', assignmentGroup: BLANK, assignedTo: BLANK,
+    plannedStartDate: '', plannedEndDate: '', closeNotes: '', changeTaskType: '',
+  });
+  const TIMED = { implementationMinutes: '30', validationMinutes: '15', backoutMinutes: '20' };
+  const prdOn = { isEnabled: true, plannedStartDate: '2026-10-24T22:00', plannedEndDate: '2026-10-25T01:00', configItem: { displayName: '' } };
+  const draftWithTasks = (changeTasks: unknown[]) => buildDraft({ prdEnvironment: prdOn, changeTasks } as unknown as Partial<CrgDraftState>);
+  const WRITING_REPLY = [
+    'SHORT_DESCRIPTION: Portal | deploy | login fix', 'DESCRIPTION: Fixes login.', 'JUSTIFICATION: Customers cannot log in.',
+    'RISK_AND_IMPACT: Low.', 'IMPLEMENTATION_PLAN: 1. Deploy', 'TEST_PLAN: 1. Smoke test', 'BACKOUT_PLAN: 1. Redeploy previous',
+  ].join('\n');
+  const TIMING_TABLE = 'TIMELINE:\nTask | Implementation minutes | Validation minutes | Backout minutes | Runs | Why\nT1 — Deploy | 30 | 15 | 20 | in order | deploy';
+
+  it('asks for the timings in the same prompt, and has the plans built from them', () => {
+    const promptText = buildAiDraftPrompt(draftWithTasks([untimedTask('c1', 'Deploy')]));
+    expect(promptText).toContain('BACKOUT_PLAN:');
+    expect(promptText).toContain('TIMELINE:');
+    expect(promptText).toContain('T1 — Deploy | ___ | ___ | ___ | ___ | ___');
+    expect(promptText).toContain('worked out from the task timings you give in the TIMELINE table below');
+  });
+
+  it('asks for no timings once every task has them', () => {
+    const promptText = buildAiDraftPrompt(draftWithTasks([{ ...untimedTask('c1', 'Deploy'), durationEstimates: TIMED }]));
+    expect(promptText).not.toContain('TIMELINE:');
+    expect(promptText).toContain('must follow the task timeline above');
+  });
+
+  it('reads the writing and the timings from one reply, keeping the table out of the Backout Plan', () => {
+    const roundRead = readAiDraftRound(`${WRITING_REPLY}\n\n${TIMING_TABLE}`, draftWithTasks([untimedTask('c1', 'Deploy')]), EMPTY_AI_DRAFT_ROUND_MEMORY);
+    expect(roundRead.writing?.suggestions.find((suggestion) => suggestion.suggestionId === 'backoutPlan')?.suggestedText).toBe('1. Redeploy previous');
+    expect(roundRead.timing?.estimatesByTaskId.c1).toEqual(TIMED);
+    expect(roundRead.followUpPrompt).toBe('');
+    expect(roundRead.message).toContain('Every task is timed (1)');
+    expect(roundRead.memory.isWritingComplete).toBe(true);
+  });
+
+  it('asks only for the timings when the reply wrote the texts but skipped the table', () => {
+    const roundRead = readAiDraftRound(WRITING_REPLY, draftWithTasks([untimedTask('c1', 'Deploy')]), EMPTY_AI_DRAFT_ROUND_MEMORY);
+    expect(roundRead.followUpPrompt).toContain('T1 — Deploy | ___');
+    expect(roundRead.followUpPrompt).not.toContain('SHORT_DESCRIPTION');
+    expect(roundRead.message).toContain('did not time the tasks');
+  });
+
+  it('then reads the timings alone without asking for the writing again', () => {
+    const draft = draftWithTasks([untimedTask('c1', 'Deploy')]);
+    const firstRead = readAiDraftRound(WRITING_REPLY, draft, EMPTY_AI_DRAFT_ROUND_MEMORY);
+    const secondRead = readAiDraftRound(TIMING_TABLE, draft, firstRead.memory);
+    expect(secondRead.writing).toBeNull();
+    expect(secondRead.timing?.estimatesByTaskId.c1).toEqual(TIMED);
+    expect(secondRead.followUpPrompt).toBe('');
+  });
+
+  it('asks for both, in one follow-up, when texts and timings are missing', () => {
+    const roundRead = readAiDraftRound('SHORT_DESCRIPTION: Portal | deploy', draftWithTasks([untimedTask('c1', 'Deploy')]), EMPTY_AI_DRAFT_ROUND_MEMORY);
+    expect(roundRead.followUpPrompt).toContain('Two things are still missing');
+    expect(roundRead.followUpPrompt).toContain('BACKOUT_PLAN: [text]');
+    expect(roundRead.followUpPrompt).toContain('T1 — Deploy | ___');
+    expect(roundRead.followUpPrompt).not.toContain('SHORT_DESCRIPTION: [text]');
+  });
+
+  it('says the timings are in but the writing is not, when only the table was pasted first', () => {
+    const roundRead = readAiDraftRound(TIMING_TABLE, draftWithTasks([untimedTask('c1', 'Deploy')]), EMPTY_AI_DRAFT_ROUND_MEMORY);
+    expect(roundRead.message).toContain('The task timings are in, but the writing is not');
+    expect(roundRead.timing?.isUsable).toBe(true);
+    expect(roundRead.followUpPrompt).toContain('SHORT_DESCRIPTION');
+  });
+
+  it('asks for no timings for a change with no tasks', () => {
+    const roundRead = readAiDraftRound(WRITING_REPLY, buildDraft(), EMPTY_AI_DRAFT_ROUND_MEMORY);
+    expect(roundRead.timing).toBeNull();
+    expect(roundRead.followUpPrompt).toBe('');
+  });
+
+  it('joins two follow-ups only when both are needed', () => {
+    expect(combineRoundFollowUps('A', '')).toBe('A');
+    expect(combineRoundFollowUps('', 'B')).toBe('B');
+    expect(combineRoundFollowUps('A', 'B')).toMatch(/^Two things are still missing[\s\S]*A[\s\S]*B$/);
   });
 });

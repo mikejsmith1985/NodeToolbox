@@ -1,13 +1,14 @@
 // taskTimeline.test.ts — Proves the AI timing round asks for real estimates (never "unknown"), reads them back per card,
 // and dates each change's tasks back to back in stage order inside that change's window.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { CtaskTemplate } from '../../views/SnowHub/hooks/useCrgState.ts';
 import type { CrgDraftState } from './changeDraft.ts';
 import {
-  buildEnvironmentTimelines, buildTaskTimelinePrompt, dateTaskCards, describeEnvironmentTimeline, describeTaskTiming,
-  isTaskTimed, listTimelineOverruns, listUntimedTaskProblems, readTaskTimelineReply, scheduleTaskCards,
+  applyTaskTimingReply, buildEnvironmentTimelines, buildTaskTimelinePrompt, buildWritingRoundTimingSection, dateTaskCards,
+  describeEnvironmentTimeline, describeTaskTiming, isTaskTimed, listTaskTimingGaps, listTimelineOverruns, listUntimedCards,
+  listUntimedTaskProblems, readTaskTimelineReply, scheduleTaskCards, splitTimelineFromReply,
 } from './taskTimeline.ts';
 
 const BLANK = { sysId: '', displayName: '' };
@@ -258,12 +259,84 @@ describe('placing tasks that need not wait (GH #475)', () => {
   });
 });
 
-describe('what holds the tasks step', () => {
+describe('what holds the “Copilot writes it” step', () => {
   it('names every task with no timing, and nothing once all are timed', () => {
     const untimed = buildCard('c9', 'Notify', { durationEstimates: { implementationMinutes: '10', validationMinutes: '', backoutMinutes: '5' } });
     expect(isTaskTimed(untimed)).toBe(false);
     expect(describeTaskTiming(untimed)).toBe('');
     expect(listUntimedTaskProblems(buildDraft([DEPLOY, untimed]))).toEqual(['Notify has no timing yet. Use “Time the tasks with Copilot” below.']);
     expect(listUntimedTaskProblems(buildDraft([DEPLOY]))).toEqual([]);
+    expect(listUntimedTaskProblems(buildDraft([untimed]), 'Copilot’s reply above times it.')).toEqual(['Notify has no timing yet. Copilot’s reply above times it.']);
+    expect(listUntimedCards([DEPLOY, untimed])).toEqual([untimed]);
+  });
+
+  it('gives short “Still needed” phrases: the untimed tasks, and each change whose tasks run past its window', () => {
+    const untimed = buildCard('c9', 'Notify');
+    expect(listTaskTimingGaps(buildDraft([DEPLOY, untimed]))).toEqual(['a timing for Notify']);
+    expect(listTaskTimingGaps(buildDraft([DEPLOY, BUSINESS], '2026-10-24T22:30'))).toEqual(['PRD tasks that fit inside the window (they run 45 minutes over)']);
+    expect(listTaskTimingGaps(buildDraft([DEPLOY]))).toEqual([]);
+  });
+});
+
+describe('the writing round’s timing part (owner, Dec 12: one round writes the change and times its tasks)', () => {
+  const untimedDeploy = buildCard('c1', 'Deploy payments', { changeTaskType: 'implementation' });
+  const untimedCheckout = buildCard('c2', 'Business Checkout');
+
+  it('lists every task and asks for the same fill-in table, after the last field, for each task not timed yet', () => {
+    const sectionText = buildWritingRoundTimingSection(buildDraft([DEPLOY, untimedCheckout])).join('\n');
+    expect(sectionText).toContain('T1 — Deploy payments (type: implementation; on the REL and PRD change)');
+    expect(sectionText).toContain('After the last field, write the line TIMELINE:');
+    expect(sectionText).toContain('Never answer "unknown"');
+    expect(sectionText).toContain('T2 — Business Checkout | ___ | ___ | ___ | ___ | ___');
+    expect(sectionText).not.toContain('T1 — Deploy payments | ___');
+  });
+
+  it('is empty once every task is timed, and when there are no tasks', () => {
+    expect(buildWritingRoundTimingSection(buildDraft([DEPLOY, BUSINESS]))).toEqual([]);
+    expect(buildWritingRoundTimingSection(buildDraft([]))).toEqual([]);
+  });
+
+  it('times just the new tasks: every task listed for the picture, only the new one in the table, under its own id', () => {
+    const promptText = buildTaskTimelinePrompt(buildDraft([DEPLOY, untimedCheckout]), [untimedCheckout]);
+    expect(promptText).toContain('T1 — Deploy payments (type: implementation');
+    expect(promptText).toContain('T2 — Business Checkout | ___');
+    expect(promptText).not.toContain('T1 — Deploy payments | ___');
+  });
+
+  it('splits one reply into the timing table and the writing, wherever the table sits', () => {
+    const replyText = [
+      'SHORT_DESCRIPTION: Payments | deploy', 'BACKOUT_PLAN: 1. Redeploy the last build', '2. Check the login page',
+      '', 'TIMELINE:', 'Task | Implementation minutes | Validation minutes | Backout minutes | Runs | Why', '--- | --- | --- | --- | --- | ---',
+      'T1 — Deploy payments | 30 | 15 | 20 | in order | deploy', 'T2 — Business Checkout | 20 | 10 | 5 | in order | smoke',
+    ].join('\n');
+    const { timelineText, remainingText } = splitTimelineFromReply(replyText, [untimedDeploy, untimedCheckout]);
+    expect(remainingText).toContain('2. Check the login page');
+    expect(remainingText).not.toContain('TIMELINE');
+    expect(remainingText).not.toContain('| 30 |');
+    expect(Object.keys(readTaskTimelineReply(timelineText, [untimedDeploy, untimedCheckout]).estimatesByTaskId)).toEqual(['c1', 'c2']);
+  });
+
+  it('leaves a plan line that mentions durations with the writing', () => {
+    const replyText = 'IMPLEMENTATION_PLAN: 1. Deploy payments\nImplementation Duration: 30 minutes, Validation Duration: 15 minutes, Backout Duration: 20 minutes';
+    const { timelineText, remainingText } = splitTimelineFromReply(replyText, [untimedDeploy]);
+    expect(timelineText.trim()).toBe('');
+    expect(remainingText).toBe(replyText);
+  });
+
+  it('asks again only for the untimed tasks when a reply has no timings at all', () => {
+    const reply = readTaskTimelineReply('Sure, which tasks?', [DEPLOY, untimedCheckout]);
+    expect(reply.followUpPrompt).toContain('T2 — Business Checkout | ___');
+    expect(reply.followUpPrompt).not.toContain('T1 — Deploy payments | ___');
+  });
+
+  it('puts the estimates and placements on the cards it timed, through the cards\' own writer', () => {
+    const updateChangeTask = vi.fn();
+    const timingReply = readTaskTimelineReply('TIMELINE:\nT2 | 20 | 10 | 5 | with T1 | smoke', [DEPLOY, untimedCheckout]);
+    applyTaskTimingReply(updateChangeTask, [DEPLOY, untimedCheckout], timingReply);
+    expect(updateChangeTask).toHaveBeenCalledTimes(1);
+    expect(updateChangeTask).toHaveBeenCalledWith('c2', expect.objectContaining({
+      durationEstimates: { implementationMinutes: '20', validationMinutes: '10', backoutMinutes: '5' },
+      timelinePlacement: { runMode: 'alongside', alongsideTaskTitle: 'Deploy payments' },
+    }));
   });
 });

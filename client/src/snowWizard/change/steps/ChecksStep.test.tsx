@@ -47,7 +47,7 @@ describe('ChecksStep', () => {
     render(<Harness items={[DATES_GAP]} session={createChangeWizardSession('create')} goToStep={goToStep} updateSession={vi.fn()} />);
     expect(screen.queryByRole('heading', { name: '✨ Fix all with Copilot' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Set the task dates' }));
-    expect(goToStep).toHaveBeenCalledWith('tasks', { shouldReturnHere: true });
+    expect(goToStep).toHaveBeenCalledWith('aiDraft', { shouldReturnHere: true });
   });
 
   it('asks for acknowledgement when a check could not be made', () => {

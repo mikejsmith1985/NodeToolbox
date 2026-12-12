@@ -46,7 +46,7 @@ import ScopeStep from './steps/ScopeStep.tsx';
 import TasksStep from './steps/TasksStep.tsx';
 import WhichChangeStep from './steps/WhichChangeStep.tsx';
 import { listTaskProblems } from './taskCards.ts';
-import { listUntimedTaskProblems } from './taskTimeline.ts';
+import { listTaskTimingGaps } from './taskTimeline.ts';
 import TemplatesScreen from './TemplatesScreen.tsx';
 import { useDraftReadiness } from './useDraftReadiness.ts';
 import { useImplementationBackout } from './useImplementationBackout.ts';
@@ -120,9 +120,10 @@ function buildProgress(crg: CrgHook, session: ChangeWizardSession, items: Readin
     isChangeLoaded: session.modify !== null,
     selectedIssueCount: crg.state.selectedIssueKeys.size,
     detailsGaps: readDetailsGaps(crg.state),
-    planningGaps: readPlanningGaps(crg.state),
+    // The task timings come from the "Copilot writes it" round (owner, Dec 12), so that step, not the tasks step, waits on them.
+    planningGaps: [...readPlanningGaps(crg.state), ...listTaskTimingGaps(crg.state)],
     environmentProblems: readEnvironmentProblems(crg.state),
-    taskProblems: [...listTaskProblems(crg.state.changeTasks, readEnabledPlanEnvironments(crg.state), session.mode), ...listUntimedTaskProblems(crg.state)],
+    taskProblems: listTaskProblems(crg.state.changeTasks, readEnabledPlanEnvironments(crg.state), session.mode),
     reviewedStepIds: session.reviewedStepIds,
     isChecksSatisfied: session.areChecksAcknowledged || (items ? isReady(items) : session.wereChecksReady),
     paperworkNeed,

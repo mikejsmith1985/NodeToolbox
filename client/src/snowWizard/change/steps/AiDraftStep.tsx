@@ -3,16 +3,19 @@
 //
 // Visible to everyone (no AI unlock in the Wizard). Every suggestion starts ticked; the user can untick any, and only
 // the ticked ones are written, through the same setters the screens use. Filled values carry no AI mark (FR-008).
+// The same reply also times the tasks (owner, Dec 12): the timings go straight on the cards, like the old timing round
+// did, and "When does each task run?" below shows the schedule to adjust. This step, not the tasks step, now waits on them.
 
 import { useMemo, useRef, useState } from 'react';
 
-import { appendChgDraftReply } from '../../../views/SnowHub/hooks/useAiAssist.ts';
-import { buildAiDraftPrompt, readAiDraftReply, type AiDraftReply } from '../aiDraft.ts';
+import { EMPTY_AI_DRAFT_ROUND_MEMORY, buildAiDraftPrompt, readAiDraftRound, type AiDraftReply, type AiDraftRoundMemory } from '../aiDraft.ts';
 import type { PromptRoundOutcome } from '../PromptRound.tsx';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';
 import type { JiraEvidenceAttachment } from '../jiraEvidence.ts';
 import PromptRound from '../PromptRound.tsx';
+import { applyTaskTimingReply } from '../taskTimeline.ts';
+import { TaskScheduleSection } from './TaskTimelineSection.tsx';
 
 /**
  * "write" fills empty fields from the Jira work (step 2 and the folded panels); "polish" improves what is already
@@ -35,8 +38,8 @@ const NO_JIRA_EVIDENCE: readonly JiraEvidenceAttachment[] = [];
 const PURPOSE_WORDS: Readonly<Record<AiDraftPurpose, { intro: string; applyVerb: string; doneVerb: string }>> = {
   write: {
     intro: 'The quickest way through. Copilot writes the title, description, justification, risk and the three '
-      + 'plans from the Jira work you chose and every choice you made on the steps before. Those choices stay as they are. '
-      + 'You see each text next to what is there now. Already typed the plans yourself? Just press Next.',
+      + 'plans from the Jira work you chose and every choice you made on the steps before, and times every task. Those '
+      + 'choices stay as they are. You see each text next to what is there now.',
     applyVerb: 'Fill in',
     doneVerb: 'Filled in',
   },
@@ -106,14 +109,18 @@ export default function AiDraftStep({ crg, purpose = 'write', buildPrompt = buil
   const [filledCount, setFilledCount] = useState<number | null>(null);
   const promptText = useMemo(() => buildPrompt(crg.state, jiraEvidence), [buildPrompt, crg.state, jiraEvidence]);
   // While a follow-up is out, the replies so far: its answer completes them rather than starting over (GH #499).
-  const pendingRepliesRef = useRef('');
+  const roundMemoryRef = useRef<AiDraftRoundMemory>(EMPTY_AI_DRAFT_ROUND_MEMORY);
 
   function handleReadReply(replyText: string): PromptRoundOutcome {
-    const readReply = readAiDraftReply(appendChgDraftReply(pendingRepliesRef.current, replyText), crg.state);
-    pendingRepliesRef.current = readReply.isUsable && readReply.followUpPrompt !== '' ? appendChgDraftReply(pendingRepliesRef.current, replyText) : '';
-    setFilledCount(null);
-    setDraftReply(readReply.isUsable ? readReply : null);
-    return { message: readReply.message, followUpPrompt: readReply.followUpPrompt };
+    const roundRead = readAiDraftRound(replyText, crg.state, roundMemoryRef.current);
+    roundMemoryRef.current = roundRead.memory;
+    if (roundRead.timing?.isUsable) applyTaskTimingReply(crg.actions.updateChangeTask, crg.state.changeTasks, roundRead.timing);
+    // A paste carrying only timings leaves the writing suggestions already shown in place.
+    if (roundRead.writing !== null) {
+      setFilledCount(null);
+      setDraftReply(roundRead.writing.isUsable ? roundRead.writing : null);
+    }
+    return { message: roundRead.message, followUpPrompt: roundRead.followUpPrompt };
   }
 
   function fillTicked(suggestionIds: string[]) {
@@ -128,8 +135,9 @@ export default function AiDraftStep({ crg, purpose = 'write', buildPrompt = buil
       <PromptRound promptText={promptText} readButtonLabel="Read the reply" onReadReply={handleReadReply} />
       {draftReply && draftReply.suggestions.length > 0 ? <SuggestionPicker draftReply={draftReply} applyVerb={words.applyVerb} onFill={fillTicked} /> : null}
       {filledCount !== null ? (
-        <p className={styles.successText} role="status">{`✓ ${words.doneVerb} ${countFields(filledCount)}. Press Next to go on.`}</p>
+        <p className={styles.successText} role="status">{`✓ ${words.doneVerb} ${countFields(filledCount)}.`}</p>
       ) : null}
+      <TaskScheduleSection crg={crg} />
     </div>
   );
 }
