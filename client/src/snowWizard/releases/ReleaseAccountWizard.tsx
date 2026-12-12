@@ -9,6 +9,8 @@ import { buildChangeLink } from '../change/createOutcome.ts';
 import { installReadOnlySnowTransport } from '../review/readOnlyTransport.ts';
 import CopyButton from '../shell/CopyButton.tsx';
 import PromptPartsSender from '../shell/PromptPartsSender.tsx';
+import ResumedJobNotice from '../shell/ResumedJobNotice.tsx';
+import { useResumableJobState } from '../shell/useResumableJobState.ts';
 import type { WizardJobProps } from '../shell/wizardJobProps.ts';
 import { loadSnowUrl } from '../shell/wizardSettings.ts';
 import shellStyles from '../shell/WizardShell.module.css';
@@ -103,19 +105,44 @@ function readSearchCriteria(searchForm: ReleaseSearchForm, now: Date): { criteri
 
 // ── State ──
 
-/** Everything the job remembers: the search form, the last read, the words it used, and which changes are ticked in. */
+/** What is saved as the job goes: the last read, the words it used, and which changes are ticked in. */
+interface ReleaseSavedState {
+  accountRead: ReleaseAccountRead | null;
+  /** The search words of the last read, so the account's title does not change while the user edits the form. */
+  readTerms: string[];
+  includedNumbers: string[];
+}
+
+function createInitialReleaseState(): ReleaseSavedState {
+  return { accountRead: null, readTerms: [], includedNumbers: [] };
+}
+
+/** Reads a saved job back; the read's two dates were stored as text and become dates again. */
+function parseSavedReleaseState(savedText: string): ReleaseSavedState {
+  const saved = JSON.parse(savedText) as ReleaseSavedState;
+  if (!saved.accountRead) return saved;
+  return { ...saved, accountRead: { ...saved.accountRead, windowStart: new Date(saved.accountRead.windowStart), windowEnd: new Date(saved.accountRead.windowEnd) } };
+}
+
+function readReleaseStepId(saved: ReleaseSavedState): string {
+  return saved.accountRead ? 'account' : 'search';
+}
+
+/** Everything the job remembers: the search form (kept between visits), the last read, and which changes are ticked in. */
 function useReleaseAccountJob() {
   const [searchForm, setSearchForm] = useState(() => loadSavedForm(new Date()));
-  const [accountRead, setAccountRead] = useState<ReleaseAccountRead | null>(null);
-  /** The search words of the last read, so the account's title does not change while the user edits the form. */
-  const [readTerms, setReadTerms] = useState<string[]>([]);
-  const [includedNumbers, setIncludedNumbers] = useState<ReadonlySet<string>>(new Set());
+  const { state: saved, setState: setSaved, resumedAgeText, startOver: forgetSavedJob } = useResumableJobState<ReleaseSavedState>({
+    kind: 'releaseAccount', firstStepId: 'search', createInitialState: createInitialReleaseState, parseSavedState: parseSavedReleaseState, readStepId: readReleaseStepId,
+  });
+  const includedNumbers: ReadonlySet<string> = useMemo(() => new Set(saved.includedNumbers), [saved.includedNumbers]);
   const [isLoading, setIsLoading] = useState(false);
   const [problemText, setProblemText] = useState<string | null>(null);
   const formProblemText = useMemo(() => readSearchCriteria(searchForm, new Date()).problemText, [searchForm]);
 
   // The guard lasts as long as the job is open; its cleanup puts the original connection back on exit.
   useEffect(() => installReadOnlySnowTransport(), []);
+  // What was typed is kept even if the user leaves before pressing Find.
+  useEffect(() => saveForm(searchForm), [searchForm]);
 
   function updateForm(formChanges: Partial<ReleaseSearchForm>) {
     setSearchForm((currentForm) => ({ ...currentForm, ...formChanges }));
@@ -126,13 +153,10 @@ function useReleaseAccountJob() {
     if (isLoading || !criteria) return;
     setIsLoading(true);
     setProblemText(null);
-    saveForm(searchForm);
     try {
       installReadOnlySnowTransport(); // Re-guards a connection the Wizard replaced after a reconnect.
       const freshRead = await readReleaseAccount(criteria);
-      setAccountRead(freshRead);
-      setReadTerms(criteria.includeTerms);
-      setIncludedNumbers(new Set(freshRead.matchingChanges.map((change) => change.number)));
+      setSaved({ accountRead: freshRead, readTerms: criteria.includeTerms, includedNumbers: freshRead.matchingChanges.map((change) => change.number) });
     } catch {
       setProblemText(READ_FAILED_TEXT);
     } finally {
@@ -141,15 +165,23 @@ function useReleaseAccountJob() {
   }
 
   function toggleChange(changeNumber: string) {
-    setIncludedNumbers((currentNumbers) => {
-      const nextNumbers = new Set(currentNumbers);
-      if (nextNumbers.has(changeNumber)) nextNumbers.delete(changeNumber);
-      else nextNumbers.add(changeNumber);
-      return nextNumbers;
-    });
+    setSaved((current) => ({
+      ...current,
+      includedNumbers: current.includedNumbers.includes(changeNumber)
+        ? current.includedNumbers.filter((number) => number !== changeNumber)
+        : [...current.includedNumbers, changeNumber],
+    }));
   }
 
-  return { searchForm, updateForm, formProblemText, readTerms, accountRead, includedNumbers, toggleChange, isLoading, problemText, findReleases };
+  function startOver() {
+    forgetSavedJob();
+    setProblemText(null);
+  }
+
+  return {
+    searchForm, updateForm, formProblemText, readTerms: saved.readTerms, accountRead: saved.accountRead, includedNumbers, toggleChange,
+    isLoading, problemText, findReleases, resumedAgeText, startOver,
+  };
 }
 
 type ReleaseAccountJob = ReturnType<typeof useReleaseAccountJob>;
@@ -295,7 +327,7 @@ function AccountCard({ job, accountRead }: { job: ReleaseAccountJob; accountRead
     <>
       <div className={shellStyles.card}>
         <h3 className={shellStyles.cardTitle}>Your account</h3>
-        <label className={shellStyles.fieldLabel} htmlFor={ACCOUNT_FIELD_ID}>Ready to copy or save (Markdown)</label>
+        <label className={shellStyles.fieldLabel} htmlFor={ACCOUNT_FIELD_ID}>Ready to copy or save</label>
         <textarea id={ACCOUNT_FIELD_ID} className={`${shellStyles.inputField} ${styles.reportField}`} readOnly value={accountText} />
         <div className={shellStyles.actions}>
           <CopyButton text={accountText} label="Copy the account" fallbackTargetId={ACCOUNT_FIELD_ID} />
@@ -320,6 +352,7 @@ export default function ReleaseAccountWizard({ onExit }: WizardJobProps) {
   const job = useReleaseAccountJob();
   return (
     <section aria-label="Write up my releases" className={styles.job}>
+      <ResumedJobNotice resumedAgeText={job.resumedAgeText} onStartOver={job.startOver} />
       <SearchCard job={job} />
       {job.accountRead && <ChangeListCard job={job} accountRead={job.accountRead} />}
       {job.accountRead && <AccountCard job={job} accountRead={job.accountRead} />}

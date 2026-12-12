@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installWizardTransports, readSnowTransport, resetWizardTransports, type SnowTransport } from '../transport/wizardTransports.ts';
 import { isReadOnlySnowTransport } from '../review/readOnlyTransport.ts';
 import { readReleaseAccount, type ReleaseChange } from './releaseAccount.ts';
+import { useWizardJobStore } from '../shell/wizardJobStore.ts';
 import ReleaseAccountWizard, { RELEASE_SEARCH_STORAGE_KEY } from './ReleaseAccountWizard.tsx';
 import { copyEveryPromptPart } from '../shell/promptPartsTestSupport.ts';
 
@@ -33,6 +34,7 @@ const EMPTY_READ = { windowStart: new Date(2026, 0, 1), windowEnd: new Date(2026
 
 beforeEach(() => {
   localStorage.clear();
+  useWizardJobStore.setState({ jobs: {} });
   mockedReadReleaseAccount.mockReset();
   installWizardTransports({ snow: ORIGINAL_TRANSPORT });
 });
@@ -127,6 +129,21 @@ describe('ReleaseAccountWizard', () => {
     const promptText = await copyEveryPromptPart();
     expect(promptText).toContain('CHG1: ESI Recon release');
     expect(promptText).toContain('January 1, 2026 to March 31, 2026');
+  });
+
+  it('picks up the read and the ticks when the user leaves and comes back, and Start over clears them', async () => {
+    mockedReadReleaseAccount.mockResolvedValue({ ...EMPTY_READ, allChanges: [ESI_CHANGE, OTHER_CHANGE], matchingChanges: [ESI_CHANGE] });
+    const firstVisit = render(<ReleaseAccountWizard onExit={vi.fn()} />);
+    await findReleases();
+    fireEvent.click(within(screen.getByRole('list', { name: 'Other changes' })).getByLabelText('Include CHG2'));
+    firstVisit.unmount();
+
+    render(<ReleaseAccountWizard onExit={vi.fn()} />);
+    expect(screen.getByRole('note').textContent).toContain('Picked up where you left off');
+    expect(screen.getByText('1 of 2 changes read match your search')).toBeTruthy();
+    expect((screen.getByLabelText(/Ready to copy or save/) as HTMLTextAreaElement).value).toContain('CHG2: Payroll release');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.queryByText('1 of 2 changes read match your search')).toBeNull();
   });
 
   it('says so in words when ServiceNow cannot be read', async () => {
