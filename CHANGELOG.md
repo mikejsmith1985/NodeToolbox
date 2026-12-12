@@ -8,6 +8,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **SNow Wizard: easier for people who are not technical (UX review, every item).**
+  - *Central time everywhere (Wizard and Toolbox).* Every planned date and time is entered and shown in US Central
+    time, whatever the PC's time zone; before, a typed time was read in the PC's own zone, so anyone off Central got
+    the wrong window. Pickers say "(Central time)". One shared helper, `utils/centralTime.ts`.
+  - *Connect is a checklist.* One action at a time: put the bookmark on the bar (dragged right from the Connect
+    screen, with a picture of where the bar is), connect ServiceNow, then Jira, with a countdown and "Didn't work?".
+    The badge in the opened tab now says to click back to the Wizard tab.
+  - *Home is grouped.* "ServiceNow changes" (Create, Start from a template, Fix, Review) and "Jira and reports"; the
+    change tiles open straight into their job.
+  - *Template express lane.* A change started from a template (or an old change's picks) with complete picks asks only
+    for the Jira issues and the windows, then shows one "Check your picks" page with Edit links.
+  - *Two Copilot rounds, not four.* "Copilot writes it" also times the tasks in the same reply (follow-ups ask only for
+    what is missing; "Time just the new tasks" covers tasks added later). The Director email starts from the built-in
+    template; Copilot polish is optional.
+  - *Risk Check required, fixes saved at once.* The checks step leads with where the change stands; the Copilot Risk
+    Check must run before Next. After the changes are created, every fix is written to ServiceNow straight away
+    (with the someone-else-changed-it check), so the last step is "All done" and Home only warns when something
+    really is unsaved. Modify keeps its single "Save the change".
+  - *Fewer screens and boxes.* Production paperwork is passed by, chip "Not needed", when it doesn't apply. Picking a
+    release searches at once and says all issues are ticked; the last project and release, the user (Owner,
+    Requested by) and the last assignment group are filled in. Finished task cards fold to one line; rarely used
+    buttons sit under "More".
+  - *Error prevention and help.* A person, group or system box typed but not picked says "Not chosen yet" (a single
+    match is picked for you) and "Show me" finds it; every box has a one-line hint from the user guide; plainer
+    labels ("System (configuration item)", "Release (upcoming ones first)", "Not needed").
+  - *Nothing lost.* The problem, review and "Write up my releases" jobs are saved and pick up where they were left.
+  - The user guide (`docs/SNow-Wizard-User-Guide.docx`) is updated to match.
 - **SNow Wizard: one way to send a prompt to Copilot.** Every Copilot step in the Wizard (Copilot writes it, Risk
   Check, task timings, the Production approval email, RM Review, release notes and the release post) now sends its
   prompt only through the part-by-part sender: press "Copy part 1 of N" and the button steps to the next part, and a
