@@ -4,6 +4,8 @@
 import type { ChangeEvent } from 'react';
 import { useState } from 'react';
 
+import { CENTRAL_TIME_LABEL } from '../../../utils/centralTime.ts';
+
 import type { CtaskTemplateData, SnowReference } from '../hooks/useCrgState.ts';
 import {
   checkWindowCoversEstimates,
@@ -253,7 +255,7 @@ export function CtaskEditForm({
         <>
           {/* Planned Start Date */}
           <label className={styles.fieldGroup}>
-            <span className={styles.fieldLabel}>Planned start date</span>
+            <span className={styles.fieldLabel}>{`Planned start date (${CENTRAL_TIME_LABEL})`}</span>
             <input
               aria-label="CTASK planned start date"
               className={styles.input}
@@ -265,7 +267,7 @@ export function CtaskEditForm({
 
           {/* Planned End Date */}
           <label className={styles.fieldGroup}>
-            <span className={styles.fieldLabel}>Planned end date</span>
+            <span className={styles.fieldLabel}>{`Planned end date (${CENTRAL_TIME_LABEL})`}</span>
             <input
               aria-label="CTASK planned end date"
               className={styles.input}

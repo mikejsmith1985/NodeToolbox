@@ -29,11 +29,11 @@ const CHECKOUT_TASK: ReviewedCtask = {
 };
 const WINDOW = { startUtc: '2026-10-10T05:00', endUtc: '2026-10-10T07:00' };
 
-/** A UTC form date-time as this machine's wall clock, "YYYY-MM-DD HH:mm" — what the panel shows. */
+/** A UTC form date-time as Central time, "YYYY-MM-DD HH:mm" — what the panel shows. October is CDT, 5 hours behind UTC. */
 function localTimeFor(formDateTimeUtc: string): string {
   const instant = new Date(`${formDateTimeUtc}:00Z`);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${instant.getFullYear()}-${pad(instant.getMonth() + 1)}-${pad(instant.getDate())} ${pad(instant.getHours())}:${pad(instant.getMinutes())}`;
+  instant.setUTCHours(instant.getUTCHours() - 5);
+  return instant.toISOString().slice(0, 16).replace('T', ' ');
 }
 
 /** Opens the planning round (which reads the tasks), pastes a timeline and uses it. */

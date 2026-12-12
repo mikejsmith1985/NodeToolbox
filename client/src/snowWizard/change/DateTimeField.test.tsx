@@ -36,4 +36,9 @@ describe('DateTimeField', () => {
     expect((screen.getByLabelText('PRD ends hour') as HTMLSelectElement).value).toBe('01');
     expect((screen.getByLabelText('PRD ends minutes') as HTMLSelectElement).value).toBe('15');
   });
+
+  it('says in its heading that the time is Central time', () => {
+    render(<Harness initialValue="" onChange={vi.fn()} />);
+    expect(screen.getByText('PRD starts (Central time)')).toBeTruthy();
+  });
 });

@@ -4,6 +4,7 @@
 // Owner, GH #475: a task saying it "must be completed after 5:00 CST" was ignored, every task was run in series when some
 // can run in parallel, and a Prod Support task kept only for awareness held up the implementation tasks behind it.
 
+import { CENTRAL_TIME_ZONE } from '../../utils/centralTime.ts';
 import type { CtaskTemplate, TaskRunMode, TaskTimelinePlacement } from '../../views/SnowHub/hooks/useCrgState.ts';
 
 /** The placement every task has until something says otherwise. */
@@ -27,15 +28,15 @@ const FORM_DATE_TIME_LENGTH = 16;
 // October is said loosely for Central time, so every Central name means America/Chicago.
 const ZONE_BY_NAME: Readonly<Record<string, string>> = {
   ET: 'America/New_York', EST: 'America/New_York', EDT: 'America/New_York',
-  CT: 'America/Chicago', CST: 'America/Chicago', CDT: 'America/Chicago',
+  CT: CENTRAL_TIME_ZONE, CST: CENTRAL_TIME_ZONE, CDT: CENTRAL_TIME_ZONE,
   MT: 'America/Denver', MST: 'America/Denver', MDT: 'America/Denver',
   PT: 'America/Los_Angeles', PST: 'America/Los_Angeles', PDT: 'America/Los_Angeles',
   UTC: 'UTC', GMT: 'UTC',
 };
 
-/** The time zone this browser shows the change windows in. */
+/** The time zone the change windows are typed and shown in: always US Central, whatever this PC's own clock says. */
 export function readLocalTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  return CENTRAL_TIME_ZONE;
 }
 
 /** A card's placement, cleaned: an unknown run mode, a missing partner or a malformed time falls back to the default. */
