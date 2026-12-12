@@ -80,7 +80,7 @@ function CreatedChangeLine({ createdChange, session }: { createdChange: CreatedC
       <p className={styles.hint}>
         {evidenceResult === undefined ? 'Test evidence: not attached yet.'
           : evidenceResult === EVIDENCE_ATTACHED ? `Test evidence: ✓ attached as ${buildEvidenceArchiveName(createdChange.changeNumber, new Date())}.`
-            : `Test evidence: ✗ not attached — ${evidenceResult}. Saving on the last step tries again.`}
+            : `Test evidence: ✗ not attached — ${evidenceResult}. The last step can sweep Jira and attach it again.`}
       </p>
     </li>
   );
@@ -94,8 +94,8 @@ export default function CreateNowStep({ crg, session, runner, taskNamesByEnviron
   return (
     <div>
       <p className={styles.stepIntro}>
-        Your changes are made in ServiceNow now — with their tasks and the test evidence — so the Risk Check and the final
-        checks run on the real ticket. Any fixes they make are saved to it on the last step.
+        Your changes are made in ServiceNow now, with their tasks and the test evidence, so the Risk Check and the final
+        checks run on the real ticket. Every fix after this is saved to ServiceNow as you make it.
       </p>
       {runner.phase.kind === 'working' ? <p className={styles.hint} role="status">{runner.phase.message}</p> : null}
       {hasCreated ? (
@@ -110,7 +110,7 @@ export default function CreateNowStep({ crg, session, runner, taskNamesByEnviron
           <CreatePlan crg={crg} taskNamesByEnvironment={taskNamesByEnvironment} />
         </>
       )}
-      {hasCreated && !hasMissing ? <p className={styles.successText}>Created. Press Next to run the Risk Check on the real ticket.</p> : null}
+      {hasCreated && !hasMissing ? <p className={styles.successText}>Created. Next: the Risk Check, then you’re done.</p> : null}
       {session.outcomeNotes.map((outcomeNote) => <p key={outcomeNote} className={styles.hint}>{`• ${outcomeNote}`}</p>)}
       {session.failureText !== null && hasMissing ? (
         <div className={styles.card}>

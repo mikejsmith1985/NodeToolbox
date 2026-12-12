@@ -8,6 +8,7 @@ import type { ReadinessItem } from '../../../views/SnowHub/guided/changeReadines
 import { useCrgState } from '../../../views/SnowHub/hooks/useCrgState.ts';
 import { createChangeWizardSession, type ChangeWizardSession } from '../changeWizardSession.ts';
 import { runReadinessFix } from '../readinessFixes.ts';
+import type { CreatedChangeSaver } from '../useCreatedChangeSaver.ts';
 import ChecksStep from './ChecksStep.tsx';
 
 vi.mock('../../../services/jiraApi.ts', () => ({ jiraGet: vi.fn(async () => []) }));
@@ -25,16 +26,16 @@ const DATES_GAP: ReadinessItem = {
 const UNCHECKED_PRBS: ReadinessItem = { id: 'prbs', label: 'Problem records', state: 'couldNotCheck', reason: 'Not checked: Could not read.', action: null };
 const DONE_OWNER: ReadinessItem = { id: 'owner', label: 'Change owner', state: 'done', reason: 'Owned by Pat.', action: null };
 
-function Harness({ items, session, goToStep, updateSession }: { items: ReadinessItem[] | null; session: ChangeWizardSession; goToStep: () => void; updateSession: () => void }) {
+function Harness({ items, session, goToStep, updateSession, saver }: { items: ReadinessItem[] | null; session: ChangeWizardSession; goToStep: () => void; updateSession: () => void; saver?: CreatedChangeSaver }) {
   const crg = useCrgState({ storageKey: 'snowWizard:change:checks-test' });
-  return <ChecksStep crg={crg} session={session} updateSession={updateSession} goToStep={goToStep} items={items} />;
+  return <ChecksStep crg={crg} session={session} updateSession={updateSession} goToStep={goToStep} items={items} saver={saver} />;
 }
 
 describe('ChecksStep', () => {
   it('puts Toolbox\'s Risk Check first, and hands writing gaps to it instead of a second AI round', () => {
     const goToStep = vi.fn();
     render(<Harness items={[DONE_OWNER, BACKOUT_GAP]} session={createChangeWizardSession('create')} goToStep={goToStep} updateSession={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '1. 🛡️ Copilot Risk Check (needed)' })).toBeTruthy();
     expect(screen.getByText('Backout Plan is empty.')).toBeTruthy();
     expect(screen.getByText('The Risk Check above rewrites this.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Write the Backout Plan' })).toBeNull();
@@ -98,5 +99,43 @@ describe('ChecksStep', () => {
     expect(screen.getByText(/Handled when you save: the last step sweeps Jira/)).toBeTruthy();
     expect(screen.getByText(/Waiting on the Director's reply\? Save anyway/)).toBeTruthy();
     expect(screen.getByText('1 check needs action. 2 more are handled when you save or when a reply comes back — see the notes below.')).toBeTruthy();
+  });
+
+  it('opens with where the change stands, then the Risk Check, then only the checks still open — the rest folded away (Q9)', () => {
+    render(<Harness items={[DONE_OWNER, DATES_GAP]} session={createChangeWizardSession('create')} goToStep={vi.fn()} updateSession={vi.fn()} />);
+    const summary = screen.getByRole('region', { name: 'Where this change stands' });
+    expect(summary.textContent).toContain('1 of 2 checks pass');
+    expect(summary.textContent).toContain('Copilot Risk Check: not run yet. It is needed before you can go on.');
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+    expect(headings.indexOf('1. 🛡️ Copilot Risk Check (needed)')).toBeLessThan(headings.indexOf('2. Fix what’s left'));
+    expect(screen.getByRole('list', { name: 'Checks' }).textContent).toContain('Task dates');
+    expect(screen.getByRole('list', { name: 'Checks' }).textContent).not.toContain('Change owner');
+    expect(screen.getByText('See the 1 check that pass')).toBeTruthy();
+  });
+
+  it('records the Risk Check as run on the change a review was used on', () => {
+    const session = { ...createChangeWizardSession('create'), riskCheckedChangeNumbers: ['CHG2'], createdChanges: [{ environmentLabel: 'PRD' as const, changeNumber: 'CHG2' }] };
+    render(<Harness items={[DONE_OWNER]} session={session} goToStep={vi.fn()} updateSession={vi.fn()} />);
+    expect(screen.getByText('✓ Copilot Risk Check: run on CHG2.')).toBeTruthy();
+  });
+
+  it('on a new change, saves hand edits to the writing on one explicit button and says where they went (B3)', () => {
+    const saver: CreatedChangeSaver = {
+      isActive: true, unsavedChangeNumbers: ['CHG1', 'CHG2'], statusByFix: { writing: { kind: 'saved', changeNumbers: ['CHG3'] } },
+      requestSave: vi.fn(), saveMineAnyway: vi.fn(), keepTheirs: vi.fn(),
+    };
+    const session = { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'REL' as const, changeNumber: 'CHG1' }] };
+    render(<Harness items={[DONE_OWNER]} session={session} goToStep={vi.fn()} updateSession={vi.fn()} saver={saver} />);
+    expect(screen.getByText('Edit the writing yourself')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save these edits to CHG1 and CHG2' }));
+    expect(saver.requestSave).toHaveBeenCalledWith('writing');
+    expect(screen.getByText('✓ Saved to CHG3')).toBeTruthy();
+  });
+
+  it('on a modify, keeps the writing for the last step\'s Save', () => {
+    const session = { ...createChangeWizardSession('modify'), modify: { changeNumber: 'CHG9', stateLabel: 'New', loadedSnapshot: {}, loadedStepValues: {}, existingTaskNames: [], changeSysId: 'sys-9' } };
+    render(<Harness items={[DONE_OWNER]} session={session} goToStep={vi.fn()} updateSession={vi.fn()} />);
+    expect(screen.getByText('Edit the writing yourself (saved on the last step)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Save these edits/ })).toBeNull();
   });
 });

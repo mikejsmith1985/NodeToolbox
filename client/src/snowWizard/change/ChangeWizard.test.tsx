@@ -2,7 +2,7 @@
 // each on every change in use until unticked, a failing check gives one reason and one fix that returns to the right step, "could not check" holds the job until
 // acknowledged, and the AI step is shown to everyone and can be skipped.
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useWizardJobStore } from '../shell/wizardJobStore.ts';
@@ -53,6 +53,7 @@ function openJobAt(stepId: ChangeWizardStepId, backoutPlan = '1. Roll back', imp
     createdChanges, createdTasks: isPastCreate ? { CHG1: [{ sysId: 't1', number: 'CTASK1', shortDescription: 'Business Checkout' }], CHG2: [] } : undefined,
     // Past the checks, they were passed (acknowledged), so the job resumes where it was left.
     areChecksAcknowledged: stepIds.indexOf(stepId) > stepIds.indexOf('checks'),
+    riskCheckedChangeNumbers: stepIds.indexOf(stepId) > stepIds.indexOf('checks') ? ['CHG2'] : [],
   } } });
   render(<ChangeWizard onExit={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: /^Create a new change/ }));
@@ -107,10 +108,35 @@ describe('ChangeWizard — new change', () => {
     openJobAt('checks', '[CONFIRM: who decides] Roll back');
     expect(screen.getByRole('heading', { name: 'Step 8 of 10 — Risk check & final checks' })).toBeTruthy();
     const checksList = await screen.findByRole('list', { name: 'Checks' });
-    expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '1. 🛡️ Copilot Risk Check (needed)' })).toBeTruthy();
     expect(within(checksList).getByText(/Backout Plan still has facts marked to confirm/)).toBeTruthy();
     expect(within(checksList).getAllByText('The Risk Check above rewrites this.').length).toBeGreaterThan(0);
     expect(readNextButton().disabled).toBe(true);
+  });
+
+  it('needs the Copilot Risk Check before Next, even with the other checks acknowledged (owner, Dec 12)', async () => {
+    openJobAt('checks');
+    await screen.findByRole('region', { name: 'Where this change stands' });
+    expect(screen.getByText('○ Copilot Risk Check: not run yet. It is needed before you can go on.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '1. 🛡️ Copilot Risk Check (needed)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '2. Fix what’s left' })).toBeTruthy();
+    const acknowledgement = screen.queryByText(/I understand these are not all done/);
+    if (acknowledgement) fireEvent.click(within(acknowledgement.closest('label') as HTMLElement).getByRole('checkbox'));
+    expect(readNextButton().disabled).toBe(true);
+    expect(screen.getByText('Run the Copilot Risk Check first.')).toBeTruthy();
+    // Once a review is used on one of the job's changes, the step lets the user go on — and a reload keeps that.
+    act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { riskCheckedChangeNumbers: ['CHG2'], areChecksAcknowledged: true }));
+    expect(screen.getByText('✓ Copilot Risk Check: run on CHG2.')).toBeTruthy();
+    expect(readNextButton().disabled).toBe(false);
+  });
+
+  it('passes Production paperwork by when it is not needed: Next from the checks goes to the last step', async () => {
+    openJobAt('checks');
+    act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { riskCheckedChangeNumbers: ['CHG2'], areChecksAcknowledged: true }));
+    await waitFor(() => expect(readNextButton().disabled).toBe(false));
+    expect(within(screen.getByRole('list', { name: '④ Check & finish' })).getByText('Not needed')).toBeTruthy();
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— All done$/ })).toBeTruthy();
   });
 
   it('brings the user straight back to the checks from a value fix, without stepping through finished steps (GH #468)', async () => {
@@ -226,6 +252,62 @@ describe('ChangeWizard — templates', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open it in a new change' }));
     expect(screen.getByText(/Filled in from your template “Monthly”/)).toBeTruthy();
     expect(screen.queryByText('OLD plan')).toBeNull();
+  });
+});
+
+describe('ChangeWizard — the template express lane (B2)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('tbxRcpRulesEnabled', 'false');
+  });
+
+  /** A job opened from a template: details, answers and a timed task filled in, no title or writing yet. */
+  function openTemplateJob() {
+    const savedDraft = buildSavedDraft('');
+    const answers = { impact: '3', hasBeenTested: 'yes', canBeBackedOut: 'yes', successProbability: 'high' };
+    localStorage.setItem(buildChangeStorageKey(JOB_ID), JSON.stringify({
+      ...savedDraft, generatedShortDescription: '', generatedDescription: '', chgPlanningAssessment: answers,
+      chgPlanningContent: { implementationPlan: '', backoutPlan: '', testPlan: '' },
+    }));
+    useWizardJobStore.setState({ jobs: { newChange: { jobId: JOB_ID, kind: 'newChange', stepId: 'scope', status: 'inProgress', updatedAt: Date.now(), payloadKey: 'draft' } } });
+    useChangeWizardSessionStore.setState({ sessions: { [JOB_ID]: {
+      ...createChangeWizardSession('create'), currentStepId: 'scope', enabledEnvironments: ['REL', 'PRD'], linkedTemplate: { id: 'tpl-1', name: 'Monthly' },
+    } } });
+    render(<ChangeWizard onExit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Create a new change/ }));
+  }
+
+  it('asks only for the issues and the windows, then shows every pick on one screen before Copilot writes it', async () => {
+    openTemplateJob();
+    expect(screen.getByRole('heading', { name: /— What's in this change\?$/ })).toBeTruthy();
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— Where and when\?$/ })).toBeTruthy();
+    const pickStage = screen.getByRole('list', { name: '① Pick' });
+    expect(within(pickStage).getByText('Tell us about the change').closest('li')?.textContent).toMatch(/Done/);
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— Check your picks$/ })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'About the change' })).getByText('Pat Owner', { selector: 'td' })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Tasks' })).getByRole('rowheader', { name: 'Business Checkout' })).toBeTruthy();
+    fireEvent.click(readNextButton());
+    expect(await screen.findByRole('heading', { name: /— Copilot writes it$/ })).toBeTruthy();
+  });
+
+  it('opens a group\u2019s own screen from Edit, and Next goes straight back to the picks', () => {
+    openTemplateJob();
+    fireEvent.click(readNextButton());
+    fireEvent.click(readNextButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit how it will go' }));
+    expect(screen.getByRole('heading', { name: /— How will it go\?$/ })).toBeTruthy();
+    expect(readNextButton().textContent).toBe('Back to “Check your picks”');
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— Check your picks$/ })).toBeTruthy();
+  });
+
+  it('walks every step as before for a change started blank', () => {
+    openTemplateJob();
+    act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { linkedTemplate: null }));
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— Tell us about the change$/ })).toBeTruthy();
   });
 });
 

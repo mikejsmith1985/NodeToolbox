@@ -31,4 +31,13 @@ describe('WritingEditor', () => {
     expect(observed.backoutPlan).toBe('1. Redeploy v1.1 (edited by hand)');
     expect((screen.getByLabelText('Backout Plan') as HTMLTextAreaElement).value).toBe('1. Redeploy v1.1 (edited by hand)');
   });
+
+  it('shows what the caller puts under the boxes, such as a save button', () => {
+    function FooterHarness() {
+      const crg = useCrgState({ storageKey: 'snowWizard:change:writing-test' });
+      return <WritingEditor crg={crg} footer={<button type="button">Save these edits</button>} />;
+    }
+    render(<FooterHarness />);
+    expect(screen.getByRole('button', { name: 'Save these edits' })).toBeTruthy();
+  });
 });

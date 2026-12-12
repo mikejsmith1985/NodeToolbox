@@ -1,14 +1,19 @@
 // changeWizardSession.test.ts — Proves the change wizard keeps each job's own progress, survives a reload, and forgets on discard.
 
+import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   CHANGE_SESSION_STORAGE_KEY,
   buildChangeStorageKey,
   createChangeWizardSession,
+  hasRunRiskCheck,
   markStepReviewed,
+  recordRiskCheckRun,
   useChangeWizardSessionStore,
+  useUnsavedCreatedChangeNumbers,
 } from './changeWizardSession.ts';
+import { useWizardJobStore } from '../shell/wizardJobStore.ts';
 
 describe('changeWizardSession', () => {
   beforeEach(() => {
@@ -56,5 +61,30 @@ describe('changeWizardSession', () => {
   it('adds a reviewed step once', () => {
     expect(markStepReviewed(['scope'], 'scope')).toEqual(['scope']);
     expect(markStepReviewed(['scope'], 'details')).toEqual(['scope', 'details']);
+  });
+
+  it('remembers that the Risk Check was run on one of the job\'s own changes, and only those count', () => {
+    const createSession = { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'REL' as const, changeNumber: 'CHG1' }, { environmentLabel: 'PRD' as const, changeNumber: 'CHG2' }] };
+    expect(hasRunRiskCheck(createSession)).toBe(false);
+    const checkedSession = { ...createSession, ...recordRiskCheckRun(createSession, 'CHG2') };
+    expect(checkedSession.riskCheckedChangeNumbers).toEqual(['CHG2']);
+    expect(hasRunRiskCheck(checkedSession)).toBe(true);
+    expect(recordRiskCheckRun(checkedSession, 'CHG2').riskCheckedChangeNumbers).toEqual(['CHG2']);
+    // A modify that loads a different change starts again: the check on the old one does not count.
+    const modifySession = { ...createChangeWizardSession('modify'), riskCheckedChangeNumbers: ['CHG7'], modify: { changeNumber: 'CHG8', stateLabel: 'New', loadedSnapshot: {}, loadedStepValues: {}, existingTaskNames: [] } };
+    expect(hasRunRiskCheck(modifySession)).toBe(false);
+  });
+
+  it('names on Home only the created changes that truly hold unsaved work (B3)', () => {
+    useWizardJobStore.setState({ jobs: { newChange: { jobId: 'job-c', kind: 'newChange', stepId: 'checks', status: 'inProgress', updatedAt: 0, payloadKey: 'k' } } });
+    const createdChanges = [{ environmentLabel: 'REL' as const, changeNumber: 'CHG1' }, { environmentLabel: 'PRD' as const, changeNumber: 'CHG2' }];
+    useChangeWizardSessionStore.setState({ sessions: { 'job-c': { ...createChangeWizardSession('create'), createdChanges, unsavedChangeNumbers: [] } } });
+    expect(renderHook(() => useUnsavedCreatedChangeNumbers()).result.current).toEqual([]);
+    useChangeWizardSessionStore.setState({ sessions: { 'job-c': { ...createChangeWizardSession('create'), createdChanges, unsavedChangeNumbers: ['CHG2'] } } });
+    expect(renderHook(() => useUnsavedCreatedChangeNumbers()).result.current).toEqual(['CHG2']);
+    // An older job that never kept the list: unsaved until its last step saved it, as before.
+    useChangeWizardSessionStore.setState({ sessions: { 'job-c': { ...createChangeWizardSession('create'), createdChanges } } });
+    expect(renderHook(() => useUnsavedCreatedChangeNumbers()).result.current).toEqual(['CHG1', 'CHG2']);
+    useWizardJobStore.setState({ jobs: {} });
   });
 });

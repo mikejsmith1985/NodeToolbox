@@ -182,6 +182,11 @@ export interface SaveCreatedChangeInput {
   createdChange: CreatedChangeSummary;
   environmentValueByKey: EnvironmentValueByKey;
   ctaskEnvironmentPlan: CtaskEnvironmentPlan;
+  /**
+   * False to write the change alone, leaving its tasks as ServiceNow holds them — for a fix that touched only the
+   * change (so a task backout plan the Risk Check wrote straight to ServiceNow is not rewritten). Absent ⇒ both.
+   */
+  shouldSaveTasks?: boolean;
 }
 
 /**
@@ -194,6 +199,7 @@ export async function saveCreatedChange(input: SaveCreatedChangeInput, writers: 
   if (!environmentLabel) throw new Error(`${createdChange.changeNumber} has no environment to save.`);
   const changeSysId = await writers.resolveChangeSysId(createdChange.changeNumber);
   await writers.patchChange(changeSysId, buildEnvironmentChangePayload(draft, environmentLabel.toLowerCase() as EnvironmentKey, input.environmentValueByKey));
+  if (input.shouldSaveTasks === false) return `${createdChange.changeNumber} saved.`;
   const cards = filterStagedCtasksForEnvironment([...draft.changeTasks], input.ctaskEnvironmentPlan, environmentLabel);
   const taskRecords = await writers.listTasks(createdChange.changeNumber);
   const { matches, unmatchedCards } = matchTasksToCards(cards, taskRecords);

@@ -68,6 +68,16 @@ describe('RiskCheckSection', () => {
     expect(fetchChangeForModify).toHaveBeenCalledWith('CHG1');
   });
 
+  it('on a new change, asks for the applied fixes to be saved straight away and shows how that went', async () => {
+    const onChangeFieldsApplied = vi.fn();
+    const session: ChangeWizardSession = { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'PRD', changeNumber: 'CHG2' }] };
+    render(<RiskCheckSection crg={buildCrg()} session={session} onChangeFieldsApplied={onChangeFieldsApplied} saveStatus={<p>✓ Saved to CHG2</p>} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply fix' }));
+    expect(onChangeFieldsApplied).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/saved to ServiceNow as soon as you apply them/)).toBeTruthy();
+    expect(screen.getByText('✓ Saved to CHG2')).toBeTruthy();
+  });
+
   it('runs on the change a modify loaded, using the id it already holds', () => {
     const session: ChangeWizardSession = { ...createChangeWizardSession('modify'), modify: { changeNumber: 'CHG9', stateLabel: 'New', loadedSnapshot: {}, loadedStepValues: {}, existingTaskNames: [], changeSysId: 'sys-9' } };
     render(<RiskCheckSection crg={buildCrg()} session={session} />);
@@ -75,10 +85,21 @@ describe('RiskCheckSection', () => {
   });
 
   describe('an AI round, drawn on the page', () => {
-    function openOnModify() {
+    function openOnModify(onReviewUsed = vi.fn()) {
       const session: ChangeWizardSession = { ...createChangeWizardSession('modify'), modify: { changeNumber: 'CHG9', changeSysId: 'sys-9' } as ChangeWizardSession['modify'] };
-      render(<RiskCheckSection crg={buildCrg()} session={session} />);
+      render(<RiskCheckSection crg={buildCrg()} session={session} onReviewUsed={onReviewUsed} />);
+      return onReviewUsed;
     }
+
+    it('reports the check as run on its change as soon as a reply is used, even one with a follow-up', () => {
+      const onReviewUsed = openOnModify();
+      fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'nonsense' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply the fixes' }));
+      expect(onReviewUsed).not.toHaveBeenCalled();
+      fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'PARTIAL' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Apply the fixes' }));
+      expect(onReviewUsed).toHaveBeenCalledWith('CHG9');
+    });
 
     it('closes itself once a reply is used, keeping what it did on the page', () => {
       roundClosed.mockClear();

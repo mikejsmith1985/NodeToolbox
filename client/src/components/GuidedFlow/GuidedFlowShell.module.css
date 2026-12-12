@@ -79,6 +79,10 @@
   color: var(--color-tone-success-fg);
 }
 
+.step_skipped {
+  border-style: dashed;
+}
+
 .step_current {
   border-color: var(--color-accent);
   background: var(--color-surface-2);

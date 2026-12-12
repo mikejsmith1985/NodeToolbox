@@ -1,7 +1,7 @@
 // ChangeWizardModify.test.tsx — Proves the modify job: "Skip — nothing to change" leaves a step unedited, a closed change is
 // sent to Review, and a value changed in ServiceNow since load is shown beside the loaded one before anything is saved.
 
-import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { snowFetch } from '../../services/snowApi.ts';
@@ -56,7 +56,7 @@ function openModifyAt(stepId: ChangeWizardStepId) {
   useWizardJobStore.setState({ jobs: { modifyChange: { jobId: JOB_ID, kind: 'modifyChange', stepId, status: 'inProgress', updatedAt: Date.now(), payloadKey: 'draft' } } });
   useChangeWizardSessionStore.setState({ sessions: { [JOB_ID]: {
     ...createChangeWizardSession('modify'), currentStepId: stepId, reviewedStepIds: stepIds.slice(0, stepIds.indexOf(stepId)),
-    enabledEnvironments: ['PRD'], areChecksAcknowledged: true,
+    enabledEnvironments: ['PRD'], areChecksAcknowledged: true, riskCheckedChangeNumbers: ['CHG0009'],
     modify: { changeNumber: 'CHG0009', stateLabel: 'New', loadedSnapshot: LOADED_SNAPSHOT, loadedStepValues: readLoadedStepValues(), existingTaskNames: [] },
   } } });
   render(<ChangeWizard onExit={vi.fn()} />);
@@ -113,5 +113,13 @@ describe('ChangeWizard — change an existing one', () => {
     expect(screen.getByText('1. Roll back')).toBeTruthy();
     expect(screen.getByText('Edited in ServiceNow')).toBeTruthy();
     expect(vi.mocked(snowFetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(false);
+  });
+
+  it('needs the Copilot Risk Check on the loaded change before the checks let the user go on', async () => {
+    openModifyAt('checks');
+    act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { riskCheckedChangeNumbers: [] }));
+    expect(await screen.findByText('Run the Copilot Risk Check first.')).toBeTruthy();
+    act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { riskCheckedChangeNumbers: ['CHG0009'] }));
+    await waitFor(() => expect(screen.queryByText('Run the Copilot Risk Check first.')).toBeNull());
   });
 });
