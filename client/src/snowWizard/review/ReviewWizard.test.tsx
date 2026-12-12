@@ -10,6 +10,7 @@ import { runChangeReview, type ChangeReviewResult } from './changeReview.ts';
 import { COACHING_PHRASES } from './coachingNote.ts';
 import { isReadOnlySnowTransport } from './readOnlyTransport.ts';
 import ReviewWizard from './ReviewWizard.tsx';
+import { useWizardJobStore } from '../shell/wizardJobStore.ts';
 import { copyEveryPromptPart } from '../shell/promptPartsTestSupport.ts';
 
 vi.mock('./changeReview.ts', () => ({ runChangeReview: vi.fn(), AUTHOR_ONLY_ITEM_IDS: new Set(['riskCheck', 'prbs']) }));
@@ -46,6 +47,8 @@ async function findChange(changeNumber: string) {
 }
 
 beforeEach(() => {
+  localStorage.clear();
+  useWizardJobStore.setState({ jobs: {} });
   mockedRunChangeReview.mockReset();
   installWizardTransports({ snow: ORIGINAL_TRANSPORT });
 });
@@ -79,7 +82,7 @@ describe('ReviewWizard', () => {
 
     expect(mockedRunChangeReview).toHaveBeenCalledWith('CHG0012345');
     expect(within(screen.getByRole('list', { name: 'Checks' })).getByText('Change owner')).toBeTruthy();
-    for (const verdictText of ['Done', 'Needs action', 'Does not apply', 'Could not check']) {
+    for (const verdictText of ['Done', 'Needs action', 'Not needed', 'Could not check']) {
       expect(screen.getAllByText(verdictText).length).toBeGreaterThan(0);
     }
     expect(screen.queryByRole('button', { name: /create the planned outage/i })).toBeNull();
@@ -161,6 +164,21 @@ describe('ReviewWizard', () => {
     expect(emailLink.getAttribute('href')).toContain('mailto:jane%40example.com?');
     expect(emailLink.getAttribute('href')).toContain('body=My%20own%20words');
     expect(screen.getByRole('button', { name: 'Copy the note' })).toBeTruthy();
+  });
+
+  it('picks up the checks and the edited note when the reviewer leaves part-way and comes back', async () => {
+    mockedRunChangeReview.mockResolvedValue(buildReview());
+    const firstVisit = render(<ReviewWizard onExit={vi.fn()} />);
+    await findChange('CHG0012345');
+    fireEvent.click(screen.getByRole('button', { name: 'Write the note' }));
+    fireEvent.change(screen.getByLabelText('Note for Smith, Jane'), { target: { value: 'Half written' } });
+    firstVisit.unmount();
+
+    render(<ReviewWizard onExit={vi.fn()} />);
+    expect(screen.getByRole('note').textContent).toContain('Picked up where you left off');
+    expect((screen.getByLabelText('Note for Smith, Jane') as HTMLTextAreaElement).value).toBe('Half written');
+    fireEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(screen.getByLabelText('Change number')).toBeTruthy();
   });
 
   it('keeps the reviewer\'s edits when they go back to the checks and return', async () => {

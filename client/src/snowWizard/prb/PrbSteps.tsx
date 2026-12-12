@@ -255,7 +255,7 @@ export function PrbChooseStep(props: PrbChooseStepProps) {
   const isDefectLeftOut = props.roleChoices.defect.mode === 'skip';
   return (
     <div>
-      <p className={shellStyles.hint}>An issue you use from Jira keeps its own Epic. It gets this problem&apos;s label and is linked to the Defect.</p>
+      <p className={shellStyles.hint}>An issue you use from Jira keeps its own Epic. It gets this problem&apos;s label and is linked to the Defect. QE means Quality Engineering.</p>
       {isDefectLeftOut ? <p className={styles.attention}>With no Defect, the stories are not linked to one.</p> : null}
       {PRB_JIRA_ROLES.map((role) => <RoleChoiceCard key={role} role={role} props={props} />)}
     </div>
