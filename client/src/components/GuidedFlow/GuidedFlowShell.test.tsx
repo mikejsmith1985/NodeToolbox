@@ -154,6 +154,19 @@ describe('GuidedFlowShell steps strip', () => {
     expect(items[2]).toHaveTextContent('To do');
     expect(items[2]).not.toHaveAttribute('aria-current');
   });
+
+  it('shows a step with nothing to do as "Not needed", with the reason on hover, and never as a button', () => {
+    const steps: GuidedFlowStep[] = [
+      { id: 'pick', title: 'Pick the change', state: 'done' },
+      { id: 'paperwork', title: 'Production paperwork', state: 'skipped', skipReason: 'No Production environment is in this change.' },
+      { id: 'send', title: 'Send it', state: 'current' },
+    ];
+    render(<GuidedFlowShell steps={steps} currentStepId="send" canGoNext onNext={vi.fn()} onBack={vi.fn()} onStepSelect={vi.fn()}><p>Body</p></GuidedFlowShell>);
+    const skippedChip = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')[1];
+    expect(skippedChip).toHaveTextContent('Not needed');
+    expect(skippedChip).toHaveAttribute('title', 'No Production environment is in this change.');
+    expect(within(skippedChip).queryByRole('button')).toBeNull();
+  });
 });
 
 describe('GuidedFlowShell focus', () => {

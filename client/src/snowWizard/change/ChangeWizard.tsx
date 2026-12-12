@@ -22,8 +22,8 @@ import {
   type ChangeStepProps, type ChangeWizardSession, type StepMoveOptions,
 } from './changeWizardSession.ts';
 import {
-  buildShellSteps, deriveChangeWizardStep, evaluateStepCompletion, listChangeWizardPhases, listChangeWizardStepIds, readPaperworkNeed, readStepTitle,
-  resolveResumeStep, type ChangeWizardMode, type ChangeWizardProgress, type ChangeWizardStepId, type PaperworkNeed,
+  buildShellSteps, deriveChangeWizardStep, evaluateStepCompletion, listChangeWizardPhases, listChangeWizardStepIds, readNextStepId, readPaperworkNeed,
+  readPreviousStepId, readStepTitle, resolveResumeStep, type ChangeWizardMode, type ChangeWizardProgress, type ChangeWizardStepId, type PaperworkNeed,
 } from './changeWizardSteps.ts';
 import { useCreatedTaskNumbers } from './useCreatedTaskNumbers.ts';
 import { buildCtaskEnvironmentPlan, listTaskLabelsByEnvironment, type CtaskEnvironmentPlan, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
@@ -350,7 +350,8 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
   const completion = evaluateStepCompletion(currentStepId, progress);
   const finishGate = isFinishStep ? readFinishGate(session, extras.runner, progress)
     : currentStepId === 'createChanges' ? readCreateNowGate(extras.runner, progress, crg.state) : null;
-  const moveForward = () => goToStep(stepIds[currentIndex + 1] ?? 'finish', { reviewedStepIds: markStepReviewed(session.reviewedStepIds, currentStepId) });
+  // Next goes to the next step that has something to do: a step with nothing to do is passed by (Q2).
+  const moveForward = () => goToStep(readNextStepId(currentStepId, progress), { reviewedStepIds: markStepReviewed(session.reviewedStepIds, currentStepId) });
   // Opened from a fix button: Next goes straight back to where the fix was asked for (GH #468).
   const returnStepId = session.returnToStepId && session.returnToStepId !== currentStepId ? session.returnToStepId : null;
   const returnLabel = returnStepId ? `Back to “${readStepTitle(returnStepId, session.mode)}”` : undefined;
@@ -394,7 +395,7 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
       nextLabel={returnLabel ?? finishGate?.nextLabel}
       isSkippable={isSkippable}
       onNext={handleNext}
-      onBack={() => goToStep(stepIds[Math.max(0, currentIndex - 1)], { returnToStepId: null })}
+      onBack={() => goToStep(readPreviousStepId(currentStepId, progress), { returnToStepId: null })}
       onSkip={returnStepId ? handleNext : moveForward}
       advancedAction={<JobFrameActions createdChangeNumbers={session.hasSavedChanges ? [] : session.createdChanges.map((createdChange) => createdChange.changeNumber)}
         onExit={extras.onExit} onStartOver={extras.onStartOver} />}

@@ -202,8 +202,7 @@ async function writeCheckAndSave() {
   await screen.findByRole('list', { name: 'Checks' });
   expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
   if (readNextButton().disabled) fireEvent.click(within(screen.getByText(/I understand these are not all done/).closest('label') as HTMLElement).getByRole('checkbox'));
-  await pressNext();
-  await expectStep('Production paperwork');
+  // Production paperwork is not needed (the restricted period is off), so Next passes it by.
   await pressNext();
 
   await expectStep('Save to ServiceNow');

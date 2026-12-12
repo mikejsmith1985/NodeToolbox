@@ -8,7 +8,11 @@ import {
   evaluateStepCompletion,
   listChangeWizardPhases,
   listChangeWizardStepIds,
+  listSkippedStepIds,
+  listWalkStepIds,
+  readNextStepId,
   readPaperworkNeed,
+  readPreviousStepId,
   readStepTitle,
   resolveResumeStep,
   type ChangeWizardProgress,
@@ -93,7 +97,7 @@ describe('evaluateStepCompletion', () => {
 
   it('counts a step done only once it has been passed', () => {
     const progress = buildCompleteProgress({ reviewedStepIds: [] });
-    expect(evaluateStepCompletion('paperwork', progress)).toEqual({ canGoNext: true, isDone: false });
+    expect(evaluateStepCompletion('planning', progress)).toEqual({ canGoNext: true, isDone: false });
   });
 
   it('holds Checks until they pass or are acknowledged', () => {
@@ -151,5 +155,36 @@ describe('buildShellSteps', () => {
 
   it('calls the last step Save on a modify', () => {
     expect(buildShellSteps('modify', 'whichChange', buildCompleteProgress({ mode: 'modify' })).at(-1)?.title).toBe('Save the change');
+  });
+});
+
+describe('steps with nothing to do (Q2)', () => {
+  const NEEDED = { isNeeded: true, reason: 'This Production change falls in the restricted change period.' };
+
+  it('passes Production paperwork by when it is not needed: Next from the checks goes straight to the last step', () => {
+    const progress = buildCompleteProgress({ reviewedStepIds: [] });
+    expect(listSkippedStepIds(progress)).toEqual(['paperwork']);
+    expect(listWalkStepIds(progress)).not.toContain('paperwork');
+    expect(readNextStepId('checks', progress)).toBe('finish');
+    expect(readPreviousStepId('finish', progress)).toBe('checks');
+    expect(evaluateStepCompletion('paperwork', progress).isDone).toBe(true);
+  });
+
+  it('keeps the paperwork step in the walk when a Director must approve', () => {
+    const progress = buildCompleteProgress({ paperworkNeed: NEEDED, reviewedStepIds: [] });
+    expect(listSkippedStepIds(progress)).toEqual([]);
+    expect(readNextStepId('checks', progress)).toBe('paperwork');
+  });
+
+  it('shows the passed-by step as "skipped" with its reason as the hover text', () => {
+    const shellSteps = buildShellSteps('create', 'finish', buildCompleteProgress());
+    expect(shellSteps.find((shellStep) => shellStep.id === 'paperwork')).toEqual({
+      id: 'paperwork', title: 'Production paperwork', state: 'skipped', skipReason: 'No Production environment is in this change.',
+    });
+  });
+
+  it('never resumes onto a step that is now passed by', () => {
+    const progress = buildCompleteProgress({ reviewedStepIds: ['scope', 'details', 'planning', 'environments', 'tasks', 'aiDraft', 'createChanges', 'checks'] });
+    expect(resolveResumeStep('paperwork', progress)).toBe('finish');
   });
 });

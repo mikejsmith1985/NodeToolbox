@@ -132,11 +132,49 @@ function evaluateStepGate(stepId: ChangeWizardStepId, progress: ChangeWizardProg
   }
 }
 
-/** Whether a step lets the user go on, and whether it counts as done (allowed AND already passed once). */
+/**
+ * The steps with nothing to do on them for this job (Q2): the user is never made to land on a screen that only says
+ * "Nothing to do here". Today that is Production paperwork when no approval is needed. Each is passed by automatically,
+ * and its chip says "Not needed".
+ */
+export function listSkippedStepIds(progress: ChangeWizardProgress): ChangeWizardStepId[] {
+  return progress.paperworkNeed.isNeeded ? [] : ['paperwork'];
+}
+
+/** True for a step the walk passes by on its own, so it counts as done without being visited. */
+function isStepPassedBy(stepId: ChangeWizardStepId, progress: ChangeWizardProgress): boolean {
+  return listSkippedStepIds(progress).includes(stepId);
+}
+
+/** Whether a step lets the user go on, and whether it counts as done (allowed AND already passed once, or passed by). */
 export function evaluateStepCompletion(stepId: ChangeWizardStepId, progress: ChangeWizardProgress): StepCompletion {
   const gate = evaluateStepGate(stepId, progress);
-  const isDone = stepId !== 'finish' && gate.canGoNext && progress.reviewedStepIds.includes(stepId);
+  const isDone = stepId !== 'finish' && gate.canGoNext && (progress.reviewedStepIds.includes(stepId) || isStepPassedBy(stepId, progress));
   return gate.blockedReason === undefined ? { canGoNext: gate.canGoNext, isDone } : { ...gate, isDone };
+}
+
+/** The steps Next and Back actually stop on, in order: every step of the job except the ones passed by. */
+export function listWalkStepIds(progress: ChangeWizardProgress): ChangeWizardStepId[] {
+  return listChangeWizardStepIds(progress.mode).filter((stepId) => !isStepPassedBy(stepId, progress));
+}
+
+/**
+ * The step Next leads to from `currentStepId`: the next step of the walk after it. Works from a passed-by step too (one
+ * opened by its chip), by its place in the full list.
+ */
+export function readNextStepId(currentStepId: ChangeWizardStepId, progress: ChangeWizardProgress): ChangeWizardStepId {
+  const stepIds = listChangeWizardStepIds(progress.mode);
+  const walkStepIds = listWalkStepIds(progress);
+  const currentIndex = stepIds.indexOf(currentStepId);
+  return walkStepIds.find((stepId) => stepIds.indexOf(stepId) > currentIndex) ?? 'finish';
+}
+
+/** The step Back leads to from `currentStepId`: the walk's step before it, or the first step. */
+export function readPreviousStepId(currentStepId: ChangeWizardStepId, progress: ChangeWizardProgress): ChangeWizardStepId {
+  const stepIds = listChangeWizardStepIds(progress.mode);
+  const walkStepIds = listWalkStepIds(progress);
+  const currentIndex = stepIds.indexOf(currentStepId);
+  return [...walkStepIds].reverse().find((stepId) => stepIds.indexOf(stepId) < currentIndex) ?? walkStepIds[0];
 }
 
 /** The first step that is not done — where a job should be when nothing else is known. */
@@ -145,12 +183,15 @@ export function deriveChangeWizardStep(progress: ChangeWizardProgress): ChangeWi
   return stepIds.find((stepId) => !evaluateStepCompletion(stepId, progress).isDone) ?? 'finish';
 }
 
-/** Where a resumed job lands: the step it was on, unless an earlier step is no longer done. */
+/**
+ * Where a resumed job lands: the step it was on, unless an earlier step is no longer done — or the step it was on is
+ * no longer part of this job (a step that is now passed by, or one this job no longer has).
+ */
 export function resolveResumeStep(recordedStepId: string, progress: ChangeWizardProgress): ChangeWizardStepId {
   const stepIds = listChangeWizardStepIds(progress.mode);
   const derivedStepId = deriveChangeWizardStep(progress);
   const recordedIndex = stepIds.indexOf(recordedStepId as ChangeWizardStepId);
-  if (recordedIndex === -1) return derivedStepId;
+  if (recordedIndex === -1 || listSkippedStepIds(progress).includes(stepIds[recordedIndex])) return derivedStepId;
   return recordedIndex <= stepIds.indexOf(derivedStepId) ? stepIds[recordedIndex] : derivedStepId;
 }
 
@@ -168,11 +209,14 @@ export function readPaperworkNeed(input: { hasProduction: boolean; isRcpActive: 
   return { isNeeded: true, reason: 'This Production change falls in the restricted change period, so a Director must approve it.' };
 }
 
-/** The steps as the shared shell draws them: done, current, or still to do. */
+/** The steps as the shared shell draws them: done, current, still to do, or not needed (with the reason). */
 export function buildShellSteps(mode: ChangeWizardMode, currentStepId: ChangeWizardStepId, progress: ChangeWizardProgress): GuidedFlowStep[] {
+  const skippedStepIds = listSkippedStepIds(progress);
   return listChangeWizardStepIds(mode).map((stepId) => {
+    const title = readStepTitle(stepId, mode);
+    if (stepId !== currentStepId && skippedStepIds.includes(stepId)) return { id: stepId, title, state: 'skipped', skipReason: progress.paperworkNeed.reason };
     const isDone = evaluateStepCompletion(stepId, progress).isDone;
     const stepState = stepId === currentStepId ? 'current' : isDone ? 'done' : 'todo';
-    return { id: stepId, title: readStepTitle(stepId, mode), state: stepState };
+    return { id: stepId, title, state: stepState };
   });
 }
