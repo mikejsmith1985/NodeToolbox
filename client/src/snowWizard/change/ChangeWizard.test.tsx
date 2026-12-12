@@ -2,7 +2,7 @@
 // each on every change in use until unticked, a failing check gives one reason and one fix that returns to the right step, "could not check" holds the job until
 // acknowledged, and the AI step is shown to everyone and can be skipped.
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useWizardJobStore } from '../shell/wizardJobStore.ts';
@@ -53,6 +53,7 @@ function openJobAt(stepId: ChangeWizardStepId, backoutPlan = '1. Roll back', imp
     createdChanges, createdTasks: isPastCreate ? { CHG1: [{ sysId: 't1', number: 'CTASK1', shortDescription: 'Business Checkout' }], CHG2: [] } : undefined,
     // Past the checks, they were passed (acknowledged), so the job resumes where it was left.
     areChecksAcknowledged: stepIds.indexOf(stepId) > stepIds.indexOf('checks'),
+    riskCheckedChangeNumbers: stepIds.indexOf(stepId) > stepIds.indexOf('checks') ? ['CHG2'] : [],
   } } });
   render(<ChangeWizard onExit={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: /^Create a new change/ }));
@@ -105,10 +106,26 @@ describe('ChangeWizard — new change', () => {
     openJobAt('checks', '[CONFIRM: who decides] Roll back');
     expect(screen.getByRole('heading', { name: 'Step 8 of 10 — Risk check & final checks' })).toBeTruthy();
     const checksList = await screen.findByRole('list', { name: 'Checks' });
-    expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '1. 🛡️ Copilot Risk Check (needed)' })).toBeTruthy();
     expect(within(checksList).getByText(/Backout Plan still has facts marked to confirm/)).toBeTruthy();
     expect(within(checksList).getAllByText('The Risk Check above rewrites this.').length).toBeGreaterThan(0);
     expect(readNextButton().disabled).toBe(true);
+  });
+
+  it('needs the Copilot Risk Check before Next, even with the other checks acknowledged (owner, Dec 12)', async () => {
+    openJobAt('checks');
+    await screen.findByRole('region', { name: 'Where this change stands' });
+    expect(screen.getByText('○ Copilot Risk Check: not run yet. It is needed before you can go on.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '1. 🛡️ Copilot Risk Check (needed)' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '2. Fix what’s left' })).toBeTruthy();
+    const acknowledgement = screen.queryByText(/I understand these are not all done/);
+    if (acknowledgement) fireEvent.click(within(acknowledgement.closest('label') as HTMLElement).getByRole('checkbox'));
+    expect(readNextButton().disabled).toBe(true);
+    expect(screen.getByText('Run the Copilot Risk Check first.')).toBeTruthy();
+    // Once a review is used on one of the job's changes, the step lets the user go on — and a reload keeps that.
+    act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { riskCheckedChangeNumbers: ['CHG2'], areChecksAcknowledged: true }));
+    expect(screen.getByText('✓ Copilot Risk Check: run on CHG2.')).toBeTruthy();
+    expect(readNextButton().disabled).toBe(false);
   });
 
   it('brings the user straight back to the checks from a value fix, without stepping through finished steps (GH #468)', async () => {

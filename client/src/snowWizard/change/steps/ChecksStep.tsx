@@ -1,14 +1,16 @@
-// ChecksStep.tsx — "Risk check & final checks": Toolbox's AI Risk Check on the real ticket, then every Release
-// Management check, each with one fix.
+// ChecksStep.tsx — "Risk check & final checks": where the change stands, then 1. the Copilot Risk Check on the real
+// ticket (needed), then 2. every Release Management check still open, each with one fix.
 //
 // The AI moment is Toolbox's own Risk Check (RiskCheckSection), run on the change as ServiceNow holds it with its tasks
-// and evidence — the owner's request: Toolbox's AI interaction, guided. The final checks below are 039's shared engine;
-// a writing gap is fixed by the Risk Check's own fix round, and a check that needs a value gets one button to its step,
-// whose Next then comes straight back here.
-// "Could not check" is never a pass: it holds Create until the user says they understand and want to go on.
+// and evidence — the owner's request: Toolbox's AI interaction, guided. It is needed on every change (owner, Dec 12:
+// "it's what ensures the ticket is actually ready to submit"), so Next waits for it. The final checks below are 039's
+// shared engine; a writing gap is fixed by the Risk Check's own fix round, and a check that needs a value gets one
+// button to its step, whose Next then comes straight back here. Checks that already pass are folded away (Q9), so the
+// screen shows only what is left to do.
+// "Could not check" is never a pass: it holds Next until the user says they understand and want to go on.
 
 import { isReady, type ReadinessItem, type ReadinessItemState } from '../../../views/SnowHub/guided/changeReadiness.ts';
-import type { ChangeStepProps } from '../changeWizardSession.ts';
+import { hasRunRiskCheck, listRiskCheckChangeNumbers, recordRiskCheckRun, type ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';
 import { useState } from 'react';
 
@@ -91,11 +93,52 @@ function Acknowledgement({ items, session, updateSession }: Pick<ChecksStepProps
         <input type="checkbox" checked={session.areChecksAcknowledged} onChange={(changeEvent) => updateSession({ areChecksAcknowledged: changeEvent.target.checked })} />
         I understand these are not all done, and Release Management may send the change back. Go on anyway.
       </label>
+      <p className={styles.hint}>This covers the checks above only. The Copilot Risk Check is still needed.</p>
     </div>
   );
 }
 
-/** Step 9: the Release Management checks. */
+/** True for a check that passes: done, or not needed for this change. */
+function isPassing(item: ReadinessItem): boolean {
+  return item.state === 'done' || item.state === 'notApplicable';
+}
+
+/** "✓ … run on CHG2", or that it is still needed — said in words, never by colour alone. */
+function describeRiskCheckStatus(session: ChecksStepProps['session']): string {
+  if (!hasRunRiskCheck(session)) return '○ Copilot Risk Check: not run yet. It is needed before you can go on.';
+  const checkedNumbers = listRiskCheckChangeNumbers(session).filter((changeNumber) => (session.riskCheckedChangeNumbers ?? []).includes(changeNumber));
+  return `✓ Copilot Risk Check: run on ${checkedNumbers.join(' and ')}.`;
+}
+
+/** The top of the step: how many checks pass, and whether the Risk Check has been run. */
+function StatusSummary({ items, session }: { items: ReadinessItem[]; session: ChecksStepProps['session'] }) {
+  const passingCount = items.filter(isPassing).length;
+  const scoreText = `${passingCount} of ${items.length} checks pass`;
+  return (
+    <section className={styles.card} aria-label="Where this change stands">
+      <div className={styles.checksScore}>
+        <span className={styles.cardTitle}>{scoreText}</span>
+        <progress className={styles.checksMeter} value={passingCount} max={items.length} aria-label={scoreText} />
+      </div>
+      <p className={hasRunRiskCheck(session) ? styles.successText : styles.noticeText}>{describeRiskCheckStatus(session)}</p>
+    </section>
+  );
+}
+
+/** The checks that already pass, folded away so the open ones stand out. */
+function PassingChecks({ items, changeNumber }: { items: ReadinessItem[]; changeNumber: string }) {
+  if (items.length === 0) return null;
+  return (
+    <details className={styles.card}>
+      <summary className={styles.hint}>{`See the ${items.length} check${items.length === 1 ? '' : 's'} that pass`}</summary>
+      <ul className={styles.itemList} aria-label="Checks that pass">
+        {items.map((item) => <CheckLine key={item.id} item={item} changeNumber={changeNumber} onFix={() => undefined} />)}
+      </ul>
+    </details>
+  );
+}
+
+/** Step: the Risk Check, then the Release Management checks. */
 export default function ChecksStep({ items, ...stepProps }: ChecksStepProps) {
   const { session, updateSession, goToStep } = stepProps;
   const [fixStatusById, setFixStatusById] = useState<Record<string, FixStatus>>({});
@@ -118,29 +161,33 @@ export default function ChecksStep({ items, ...stepProps }: ChecksStepProps) {
     }
   }
 
-  if (items === null) return <p className={styles.hint} role="status">Checking your change…</p>;
+  const riskCheckSection = (
+    <RiskCheckSection crg={stepProps.crg} session={session} heading="1. 🛡️ Copilot Risk Check (needed)"
+      onReviewUsed={(changeNumber) => updateSession(recordRiskCheckRun(session, changeNumber))} />
+  );
+  const writingEditor = <WritingEditor crg={stepProps.crg} title="Edit the writing yourself (saved on the last step)" isOpenAtStart={false} />;
+  if (items === null) return <div><p className={styles.hint} role="status">Checking your change…</p>{riskCheckSection}{writingEditor}</div>;
   const changeNumber = session.modify?.changeNumber ?? '';
   const handledLaterCount = items.filter((item) => isHandledLater(item, changeNumber)).length;
   const actionNowCount = items.filter((item) => item.state === 'needsAction').length - handledLaterCount;
-  // "Not needed" counts as passing: it is a check that does not apply to this change.
-  const passingCount = items.filter((item) => item.state === 'done' || item.state === 'notApplicable').length;
   const isAllReady = isReady(items);
+  const openItems = items.filter((item) => !isPassing(item));
   return (
     <div>
-      <RiskCheckSection crg={stepProps.crg} session={session} />
-      <WritingEditor crg={stepProps.crg} title="Edit the writing yourself (saved on the last step)" isOpenAtStart={false} />
-      <h3 className={styles.cardTitle}>Final checks</h3>
+      <StatusSummary items={items} session={session} />
+      {riskCheckSection}
+      {writingEditor}
+      <h3 className={styles.cardTitle}>2. Fix what’s left</h3>
       <p className={styles.stepIntro}>These are the checks Release Management makes before approving a change.</p>
-      <div className={styles.checksScore}>
-        <span className={styles.cardTitle}>{`${passingCount} of ${items.length} checks pass`}</span>
-        <progress className={styles.checksMeter} value={passingCount} max={items.length} aria-label={`${passingCount} of ${items.length} checks pass`} />
-      </div>
       {isAllReady
         ? <p className={styles.successText}>Everything that applies is done. This change should pass review.</p>
         : <p className={styles.noticeText}>{describeOpenChecks(actionNowCount, handledLaterCount)}</p>}
-      <ul className={styles.itemList} aria-label="Checks">
-        {items.map((item) => <CheckLine key={item.id} item={item} changeNumber={changeNumber} fixStatus={fixStatusById[item.id]} onFix={(fixItem) => { void handleFix(fixItem); }} />)}
-      </ul>
+      {openItems.length > 0 ? (
+        <ul className={styles.itemList} aria-label="Checks">
+          {openItems.map((item) => <CheckLine key={item.id} item={item} changeNumber={changeNumber} fixStatus={fixStatusById[item.id]} onFix={(fixItem) => { void handleFix(fixItem); }} />)}
+        </ul>
+      ) : null}
+      <PassingChecks items={items.filter(isPassing)} changeNumber={changeNumber} />
       {isAllReady ? null : <Acknowledgement items={items} session={session} updateSession={updateSession} />}
     </div>
   );

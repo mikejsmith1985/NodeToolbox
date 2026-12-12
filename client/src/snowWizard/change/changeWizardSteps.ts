@@ -33,6 +33,8 @@ export interface ChangeWizardProgress {
   /** Steps the user has moved past with Next or Skip. */
   reviewedStepIds: ChangeWizardStepId[];
   isChecksSatisfied: boolean;
+  /** A Copilot Risk Check review has been used on this job's change (owner: needed on every change). */
+  isRiskCheckDone: boolean;
   paperworkNeed: PaperworkNeed;
   isPaperworkDone: boolean;
   /** A new change: every environment switched on already has its change in ServiceNow. */
@@ -100,6 +102,9 @@ export function readStepTitle(stepId: ChangeWizardStepId, mode: ChangeWizardMode
   return stepId === 'finish' && mode === 'modify' ? MODIFY_FINISH_TITLE : CHANGE_WIZARD_STEP_TITLES[stepId];
 }
 
+/** Why Next waits on the checks step until the Risk Check has been run. */
+export const RISK_CHECK_NEEDED_REASON = 'Run the Copilot Risk Check first.';
+
 /** A gate that blocks Next on its first listed problem. */
 function gateOnProblems(problems: readonly string[], prefix = ''): Pick<StepCompletion, 'canGoNext' | 'blockedReason'> {
   if (problems.length === 0) return { canGoNext: true };
@@ -121,7 +126,10 @@ function evaluateStepGate(stepId: ChangeWizardStepId, progress: ChangeWizardProg
     case 'tasks': return gateOnProblems(progress.taskProblems);
     case 'createChanges':
       return progress.areChangesCreated ? { canGoNext: true } : { canGoNext: false, blockedReason: 'Create the changes in ServiceNow first.' };
+    // The Risk Check is what makes sure the ticket is ready to submit (owner, Dec 12), so it is needed before anything
+    // else here — and the "go on anyway" tick covers only the final checks, never the Risk Check.
     case 'checks':
+      if (!progress.isRiskCheckDone) return { canGoNext: false, blockedReason: RISK_CHECK_NEEDED_REASON };
       return progress.isChecksSatisfied ? { canGoNext: true }
         : { canGoNext: false, blockedReason: 'Fix the items above, or tick that you understand and want to go on anyway.' };
     case 'paperwork':

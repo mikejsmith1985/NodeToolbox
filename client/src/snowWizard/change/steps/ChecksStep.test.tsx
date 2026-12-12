@@ -34,7 +34,7 @@ describe('ChecksStep', () => {
   it('puts Toolbox\'s Risk Check first, and hands writing gaps to it instead of a second AI round', () => {
     const goToStep = vi.fn();
     render(<Harness items={[DONE_OWNER, BACKOUT_GAP]} session={createChangeWizardSession('create')} goToStep={goToStep} updateSession={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '1. 🛡️ Copilot Risk Check (needed)' })).toBeTruthy();
     expect(screen.getByText('Backout Plan is empty.')).toBeTruthy();
     expect(screen.getByText('The Risk Check above rewrites this.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Write the Backout Plan' })).toBeNull();
@@ -98,5 +98,23 @@ describe('ChecksStep', () => {
     expect(screen.getByText(/Handled when you save: the last step sweeps Jira/)).toBeTruthy();
     expect(screen.getByText(/Waiting on the Director's reply\? Save anyway/)).toBeTruthy();
     expect(screen.getByText('1 check needs action. 2 more are handled when you save or when a reply comes back — see the notes below.')).toBeTruthy();
+  });
+
+  it('opens with where the change stands, then the Risk Check, then only the checks still open — the rest folded away (Q9)', () => {
+    render(<Harness items={[DONE_OWNER, DATES_GAP]} session={createChangeWizardSession('create')} goToStep={vi.fn()} updateSession={vi.fn()} />);
+    const summary = screen.getByRole('region', { name: 'Where this change stands' });
+    expect(summary.textContent).toContain('1 of 2 checks pass');
+    expect(summary.textContent).toContain('Copilot Risk Check: not run yet. It is needed before you can go on.');
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+    expect(headings.indexOf('1. 🛡️ Copilot Risk Check (needed)')).toBeLessThan(headings.indexOf('2. Fix what’s left'));
+    expect(screen.getByRole('list', { name: 'Checks' }).textContent).toContain('Task dates');
+    expect(screen.getByRole('list', { name: 'Checks' }).textContent).not.toContain('Change owner');
+    expect(screen.getByText('See the 1 check that pass')).toBeTruthy();
+  });
+
+  it('records the Risk Check as run on the change a review was used on', () => {
+    const session = { ...createChangeWizardSession('create'), riskCheckedChangeNumbers: ['CHG2'], createdChanges: [{ environmentLabel: 'PRD' as const, changeNumber: 'CHG2' }] };
+    render(<Harness items={[DONE_OWNER]} session={session} goToStep={vi.fn()} updateSession={vi.fn()} />);
+    expect(screen.getByText('✓ Copilot Risk Check: run on CHG2.')).toBeTruthy();
   });
 });

@@ -72,6 +72,11 @@ export interface ChangeWizardSession {
   linkedTemplate?: { id: string; name: string } | null;
   /** Bumped after a one-click fix writes to ServiceNow, so the final checks read the change again. */
   readinessRefreshCount?: number;
+  /**
+   * The changes a Copilot Risk Check review was used on. The Risk Check is needed before the checks step lets the user
+   * go on (owner, Dec 12), and this keeps it across a reload. Absent in older jobs.
+   */
+  riskCheckedChangeNumbers?: string[];
 }
 
 /** How a step asks to move: `shouldReturnHere` makes the next screen's Next lead straight back to this step. */
@@ -114,6 +119,27 @@ export function createChangeWizardSession(mode: ChangeWizardMode): ChangeWizardS
     enabledEnvironments: [],
     returnToStepId: null,
   };
+}
+
+/** The changes this job's Risk Check runs on: the change a modify loaded, or every change a new change made. */
+export function listRiskCheckChangeNumbers(session: ChangeWizardSession): string[] {
+  if (session.mode === 'modify') return session.modify ? [session.modify.changeNumber] : [];
+  return session.createdChanges.map((createdChange) => createdChange.changeNumber);
+}
+
+/**
+ * True once a Risk Check review has been used on one of this job's changes. One is enough: the writing is shared by
+ * every change a new change made, and the check opens on the Production change first.
+ */
+export function hasRunRiskCheck(session: ChangeWizardSession): boolean {
+  const checkedNumbers = session.riskCheckedChangeNumbers ?? [];
+  return listRiskCheckChangeNumbers(session).some((changeNumber) => checkedNumbers.includes(changeNumber));
+}
+
+/** The session update that records a Risk Check review used on one change. */
+export function recordRiskCheckRun(session: ChangeWizardSession, changeNumber: string): Partial<ChangeWizardSession> {
+  const checkedNumbers = session.riskCheckedChangeNumbers ?? [];
+  return { riskCheckedChangeNumbers: checkedNumbers.includes(changeNumber) ? [...checkedNumbers] : [...checkedNumbers, changeNumber] };
 }
 
 /** The reviewed list with one more step, never repeated. */

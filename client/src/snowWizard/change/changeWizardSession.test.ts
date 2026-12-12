@@ -6,7 +6,9 @@ import {
   CHANGE_SESSION_STORAGE_KEY,
   buildChangeStorageKey,
   createChangeWizardSession,
+  hasRunRiskCheck,
   markStepReviewed,
+  recordRiskCheckRun,
   useChangeWizardSessionStore,
 } from './changeWizardSession.ts';
 
@@ -56,5 +58,17 @@ describe('changeWizardSession', () => {
   it('adds a reviewed step once', () => {
     expect(markStepReviewed(['scope'], 'scope')).toEqual(['scope']);
     expect(markStepReviewed(['scope'], 'details')).toEqual(['scope', 'details']);
+  });
+
+  it('remembers that the Risk Check was run on one of the job\'s own changes, and only those count', () => {
+    const createSession = { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'REL' as const, changeNumber: 'CHG1' }, { environmentLabel: 'PRD' as const, changeNumber: 'CHG2' }] };
+    expect(hasRunRiskCheck(createSession)).toBe(false);
+    const checkedSession = { ...createSession, ...recordRiskCheckRun(createSession, 'CHG2') };
+    expect(checkedSession.riskCheckedChangeNumbers).toEqual(['CHG2']);
+    expect(hasRunRiskCheck(checkedSession)).toBe(true);
+    expect(recordRiskCheckRun(checkedSession, 'CHG2').riskCheckedChangeNumbers).toEqual(['CHG2']);
+    // A modify that loads a different change starts again: the check on the old one does not count.
+    const modifySession = { ...createChangeWizardSession('modify'), riskCheckedChangeNumbers: ['CHG7'], modify: { changeNumber: 'CHG8', stateLabel: 'New', loadedSnapshot: {}, loadedStepValues: {}, existingTaskNames: [] } };
+    expect(hasRunRiskCheck(modifySession)).toBe(false);
   });
 });

@@ -30,6 +30,7 @@ function buildCompleteProgress(overrides: Partial<ChangeWizardProgress> = {}): C
     taskProblems: [],
     reviewedStepIds: ['scope', 'details', 'planning', 'environments', 'tasks', 'aiDraft', 'createChanges', 'checks', 'paperwork'],
     isChecksSatisfied: true,
+    isRiskCheckDone: true,
     paperworkNeed: { isNeeded: false, reason: 'No Production environment is in this change.' },
     isPaperworkDone: false,
     areChangesCreated: true,
@@ -102,6 +103,12 @@ describe('evaluateStepCompletion', () => {
 
   it('holds Checks until they pass or are acknowledged', () => {
     expect(evaluateStepCompletion('checks', buildCompleteProgress({ isChecksSatisfied: false })).canGoNext).toBe(false);
+  });
+
+  it('holds Checks until the Copilot Risk Check has been run, even when the rest is acknowledged', () => {
+    const progress = buildCompleteProgress({ isRiskCheckDone: false, isChecksSatisfied: true });
+    expect(evaluateStepCompletion('checks', progress)).toEqual({ canGoNext: false, isDone: false, blockedReason: 'Run the Copilot Risk Check first.' });
+    expect(deriveChangeWizardStep(progress)).toBe('checks');
   });
 
   it('lets paperwork go on when it is not needed, and holds it when it is needed and not done', () => {

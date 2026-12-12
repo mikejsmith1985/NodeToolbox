@@ -70,6 +70,8 @@ interface InlineRoundProps {
   onClose: () => void;
   /** A used reply closes the round; its result is kept on the page by the caller. */
   onApplied: (statusMessage: string) => void;
+  /** Every reply the Risk Check used, even one that still has a follow-up — the sign the check has been run. */
+  onReplyUsed?: () => void;
 }
 
 /**
@@ -78,9 +80,10 @@ interface InlineRoundProps {
  * the reason, and "Close this round" is there for a change of mind. A reply that left rows out or strayed from the form
  * keeps the round open with a follow-up for the same Copilot chat (GH #499), whose reply is read here too.
  */
-function InlineRound({ promptSession, onClose, onApplied }: InlineRoundProps) {
+function InlineRound({ promptSession, onClose, onApplied, onReplyUsed }: InlineRoundProps) {
   const readReply = (replyText: string) => {
     const { statusMessage, wasApplied, followUpPrompt = '' } = promptSession.applyReply(replyText);
+    if (wasApplied) onReplyUsed?.();
     if (wasApplied && followUpPrompt === '') onApplied(statusMessage);
     return { message: statusMessage, followUpPrompt };
   };
@@ -93,8 +96,21 @@ function InlineRound({ promptSession, onClose, onApplied }: InlineRoundProps) {
   );
 }
 
+const DEFAULT_HEADING = '🛡️ Copilot Risk Check — on the real ticket';
+
+/** The Risk Check's inputs: the draft and session, plus what the checks step listens for. */
+export interface RiskCheckSectionProps extends Pick<ChangeStepProps, 'crg' | 'session'> {
+  /** The card's heading; the checks step numbers it as the first thing to do. */
+  heading?: string;
+  /**
+   * Called with the change's number whenever the Risk Check uses a pasted reply. Only a review that exists can have a
+   * reply used (its fix and re-check rounds work from it), so this is the sign the check has been run on that change.
+   */
+  onReviewUsed?: (changeNumber: string) => void;
+}
+
 /** The Risk Check, on the change the user picks. */
-export default function RiskCheckSection({ crg, session }: Pick<ChangeStepProps, 'crg' | 'session'>) {
+export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADING, onReviewUsed }: RiskCheckSectionProps) {
   const pickerId = useId();
   const targets = listRiskCheckTargets(session, crg.state);
   const [chosenNumber, setChosenNumber] = useState('');
@@ -108,7 +124,7 @@ export default function RiskCheckSection({ crg, session }: Pick<ChangeStepProps,
   if (!target) {
     return (
       <section className={styles.card} aria-labelledby="risk-check-heading">
-        <h3 id="risk-check-heading" className={styles.cardTitle}>🛡️ Copilot Risk Check — on the real ticket</h3>
+        <h3 id="risk-check-heading" className={styles.cardTitle}>{heading}</h3>
         <p className={styles.hint}>The Risk Check runs on the real ticket, once your change is in ServiceNow.</p>
       </section>
     );
@@ -120,7 +136,7 @@ export default function RiskCheckSection({ crg, session }: Pick<ChangeStepProps,
   };
   return (
     <section className={styles.card} aria-labelledby="risk-check-heading">
-      <h3 id="risk-check-heading" className={styles.cardTitle}>🛡️ Copilot Risk Check — on the real ticket</h3>
+      <h3 id="risk-check-heading" className={styles.cardTitle}>{heading}</h3>
       <p className={styles.hint}>The same Risk Check as Toolbox: it reads the change and every CTASK from ServiceNow. Fixes to the change&apos;s writing land here and are saved on the last step; backout plans for tasks are written straight to ServiceNow when you press their button.</p>
       {targets.length > 1 ? (
         <div className={styles.fieldGroup}>
@@ -143,6 +159,7 @@ export default function RiskCheckSection({ crg, session }: Pick<ChangeStepProps,
           onApplyChangeFields={applyChangeFields}
           renderPromptSession={(promptSession, onClose) => (
             <InlineRound key={promptSession.promptText} promptSession={promptSession} onClose={onClose}
+              onReplyUsed={() => onReviewUsed?.(target.changeNumber)}
               onApplied={(statusMessage) => { setRoundResultText(statusMessage); onClose(); }} />
           )}
         />

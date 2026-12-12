@@ -108,6 +108,8 @@ function startFakeJira() {
   vi.mocked(jiraGet).mockImplementation(async (path: string) => {
     if (path === '/rest/api/2/project') return [{ key: 'ENCUC', name: 'Enrollment' }] as never;
     if (path.includes('/versions')) return [{ id: '1', name: '10232026', released: false }] as never;
+    const singleIssue = /\/issue\/([A-Z]+-\d+)/.exec(path);
+    if (singleIssue) return { id: '1', key: singleIssue[1], fields: { summary: 'Duplicate MBI processing', status: { name: 'Done' }, issuetype: { name: 'Defect' }, attachment: [] } } as never;
     return { issues: [
       { id: '1', key: 'ENCUC-2334', fields: { summary: 'Duplicate MBI processing', status: { name: 'Done' }, issuetype: { name: 'Defect' }, attachment: [] } },
       { id: '2', key: 'ENCUC-2082', fields: { summary: 'Force deny flag', status: { name: 'Done' }, issuetype: { name: 'Story' }, attachment: [] } },
@@ -200,7 +202,12 @@ async function writeCheckAndSave() {
 
   await expectStep('Risk check & final checks');
   await screen.findByRole('list', { name: 'Checks' });
-  expect(screen.getByRole('heading', { name: '🛡️ Copilot Risk Check — on the real ticket' })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: '1. 🛡️ Copilot Risk Check (needed)' })).toBeTruthy();
+  // The Risk Check is needed before Next (owner, Dec 12): run one round on the real ticket.
+  fireEvent.click(await screen.findByRole('button', { name: 'Risk check CHG + CTASKs with Copilot' }));
+  fireEvent.change(await screen.findByLabelText(/Paste Copilot/), { target: { value: 'VERDICT: READY FOR APPROVAL\nPASS | Implementation Plan — complete' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Use this review' }));
+  await screen.findByText(/✓ Copilot Risk Check: run on CHG0052018/);
   if (readNextButton().disabled) fireEvent.click(within(screen.getByText(/I understand these are not all done/).closest('label') as HTMLElement).getByRole('checkbox'));
   // Production paperwork is not needed (the restricted period is off), so Next passes it by.
   await pressNext();

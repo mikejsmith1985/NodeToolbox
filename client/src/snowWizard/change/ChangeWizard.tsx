@@ -18,7 +18,7 @@ import {
   readEnvironmentProblems, readPlanningGaps, type CrgDraftState, type CrgHook,
 } from './changeDraft.ts';
 import {
-  buildChangeStorageKey, createChangeWizardSession, markStepReviewed, useChangeWizardSessionStore,
+  buildChangeStorageKey, createChangeWizardSession, hasRunRiskCheck, markStepReviewed, useChangeWizardSessionStore,
   type ChangeStepProps, type ChangeWizardSession, type StepMoveOptions,
 } from './changeWizardSession.ts';
 import {
@@ -125,6 +125,7 @@ function buildProgress(crg: CrgHook, session: ChangeWizardSession, items: Readin
     taskProblems: [...listTaskProblems(crg.state.changeTasks, readEnabledPlanEnvironments(crg.state), session.mode), ...listUntimedTaskProblems(crg.state)],
     reviewedStepIds: session.reviewedStepIds,
     isChecksSatisfied: session.areChecksAcknowledged || (items ? isReady(items) : session.wereChecksReady),
+    isRiskCheckDone: hasRunRiskCheck(session),
     paperworkNeed,
     isPaperworkDone: session.isPaperworkDone,
     areChangesCreated: haveAllChangesBeenCreated(crg, session),
