@@ -1,6 +1,6 @@
 // ChangeWizardSaveCreated.test.tsx — End to end, through the real screens: a new change whose CHGs are already created
-// is reopened, written by AI Assist, risk-checked with Toolbox's own Risk Check, and saved — creating nothing more, and
-// every write landing on its own record.
+// is reopened, written by AI Assist (saved to the CHGs as the user moves on), risk-checked with Toolbox's own Risk Check,
+// and finished on "All done" — creating nothing more, writing nothing twice, and every write landing on its own record.
 //
 // A small in-memory ServiceNow answers every read and records every write, so the test proves the path the owner
 // takes after "Create in ServiceNow": REL CHG0052017 and PRD CHG0052018, each with its own CTASKs.
@@ -180,10 +180,11 @@ function openCreatedJob() {
   fireEvent.click(screen.getByRole('button', { name: /^Create a new change/ }));
 }
 
-/** AI Assist writes the plans, then the changes already exist, the Risk Check runs on the real ticket, and Save. */
-async function writeCheckAndSave() {
+/** AI Assist writes the plans (saved to the CHGs on Next), the Risk Check runs on the real ticket, and "All done". */
+async function writeCheckAndSave(writeLog: WriteLog) {
   await expectStep('Copilot writes it');
-  expect(screen.getByText(/CHG0052017 and CHG0052018 are in ServiceNow but not finished/)).toBeTruthy();
+  // A job from before fixes were saved at once: its changes count as unsaved until something saves them.
+  expect(screen.getByText(/Your latest edits are not in CHG0052017 and CHG0052018 yet/)).toBeTruthy();
   // The prompt goes out part by part (usually part 1 of 1) — copy every part to read it whole.
   const promptText = await copyEveryPromptPart();
   expect(promptText).toContain('ENCUC-2334');
@@ -195,6 +196,9 @@ async function writeCheckAndSave() {
   await pressNext();
 
   await expectStep('Create in ServiceNow');
+  // Next saved the writing to both changes at once, each once.
+  expect(await screen.findByText('✓ Saved to CHG0052017 and CHG0052018', {}, { timeout: 3000 })).toBeTruthy();
+  expect(writeLog.changePatches).toHaveLength(2);
   expect(screen.getByRole('link', { name: 'CHG0052018' })).toBeTruthy();
   expect(await screen.findByText(/CTASK0100002 Enrollment - AWS - PRD/)).toBeTruthy();
   expect(readNextButton().textContent).not.toMatch(/Yes, create/);
@@ -212,12 +216,16 @@ async function writeCheckAndSave() {
   // Production paperwork is not needed (the restricted period is off), so Next passes it by.
   await pressNext();
 
-  await expectStep('Save to ServiceNow');
+  await expectStep('All done');
   expect(screen.getByRole('heading', { name: 'Save the picks as a template (optional)' })).toBeTruthy();
-  expect(readNextButton().textContent).toBe('Save to ServiceNow');
+  expect(readNextButton().textContent).toBe('Back to home');
+  // The issues carry no files, so only the test evidence is left to add; nothing else is unsaved, so no save button.
+  expect(screen.getByText('Everything is in ServiceNow except the test evidence. Add it below.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Save to ServiceNow now' })).toBeNull();
+  // Nothing more is written on the way out.
+  expect(writeLog.changePatches).toHaveLength(2);
   fireEvent.click(readNextButton());
-  // The issues carry no files, so the save finishes with only the test evidence left to add.
-  await screen.findByText('Saved — only the test evidence is missing. Add it below.', {}, { timeout: 5000 });
+  expect(useWizardJobStore.getState().jobs.newChange?.status).toBe('finished');
 }
 
 /** What every finished path must have written: each change to itself, each task to its own record, nothing created. */
@@ -247,11 +255,11 @@ describe('ChangeWizard — after "Create in ServiceNow": write, risk check and s
   });
   afterEach(() => cleanup());
 
-  it('saves the finished work to CHG0052017 and CHG0052018 — each with its own values and tasks — creating nothing', async () => {
+  it('saves the finished work to CHG0052017 and CHG0052018 once — each with its own values and tasks — creating nothing', async () => {
     const writeLog = startFakeServiceNow();
     openCreatedJob();
 
-    await writeCheckAndSave();
+    await writeCheckAndSave(writeLog);
 
     expectEveryWriteOnItsOwnRecord(writeLog);
   }, 30_000);

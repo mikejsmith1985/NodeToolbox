@@ -11,6 +11,7 @@ import { useWizardJobStore } from '../shell/wizardJobStore.ts';
 
 import type { CrgHook } from './changeDraft.ts';
 import type { ChangeWizardMode, ChangeWizardStepId } from './changeWizardSteps.ts';
+import type { SavedBaselines } from './createdChangeSync.ts';
 import type { CreatedTasksByChange } from './createdChanges.ts';
 import type { CreatedChangeSummary } from './createOutcome.ts';
 import type { PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
@@ -77,6 +78,16 @@ export interface ChangeWizardSession {
    * go on (owner, Dec 12), and this keeps it across a reload. Absent in older jobs.
    */
   riskCheckedChangeNumbers?: string[];
+  /**
+   * A new change: per created change, what the job last wrote to it and what ServiceNow held right after — how the job
+   * knows what is not saved yet, and whether someone else edited the change since. Absent in older jobs.
+   */
+  savedBaselines?: SavedBaselines;
+  /**
+   * A new change: the created changes holding work not saved to ServiceNow yet, kept up to date by the open job so
+   * Home can warn without opening the draft. Absent in older jobs (Home then reads `hasSavedChanges`).
+   */
+  unsavedChangeNumbers?: string[];
 }
 
 /** How a step asks to move: `shouldReturnHere` makes the next screen's Next lead straight back to this step. */
@@ -172,12 +183,14 @@ export const useChangeWizardSessionStore = create<ChangeWizardSessionState>()(pe
 }), { name: CHANGE_SESSION_STORAGE_KEY, storage: createJSONStorage(() => localStorage), partialize: (state) => ({ sessions: state.sessions }) }));
 
 /**
- * The change numbers of a new change that exists in ServiceNow but whose finished work is not saved to it yet — for
+ * The change numbers of a new change that exists in ServiceNow but holds work not saved to it yet — for
  * the reminder on Home, so half-written changes are never forgotten. Empty when there are none.
  */
 export function useUnsavedCreatedChangeNumbers(): string[] {
   const newChangeJob = useWizardJobStore((state) => state.jobs.newChange);
   const jobSession = useChangeWizardSessionStore((state) => (newChangeJob ? state.sessions[newChangeJob.jobId] : undefined));
-  if (newChangeJob?.status !== 'inProgress' || !jobSession || jobSession.hasSavedChanges) return [];
-  return jobSession.createdChanges.map((createdChange) => createdChange.changeNumber);
+  if (newChangeJob?.status !== 'inProgress' || !jobSession) return [];
+  // Every fix is now saved as it is made, so only a change truly holding unsaved work is named (B3).
+  if (jobSession.unsavedChangeNumbers) return jobSession.unsavedChangeNumbers;
+  return jobSession.hasSavedChanges ? [] : jobSession.createdChanges.map((createdChange) => createdChange.changeNumber);
 }

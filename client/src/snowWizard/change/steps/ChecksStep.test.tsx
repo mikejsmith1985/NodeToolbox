@@ -8,6 +8,7 @@ import type { ReadinessItem } from '../../../views/SnowHub/guided/changeReadines
 import { useCrgState } from '../../../views/SnowHub/hooks/useCrgState.ts';
 import { createChangeWizardSession, type ChangeWizardSession } from '../changeWizardSession.ts';
 import { runReadinessFix } from '../readinessFixes.ts';
+import type { CreatedChangeSaver } from '../useCreatedChangeSaver.ts';
 import ChecksStep from './ChecksStep.tsx';
 
 vi.mock('../../../services/jiraApi.ts', () => ({ jiraGet: vi.fn(async () => []) }));
@@ -25,9 +26,9 @@ const DATES_GAP: ReadinessItem = {
 const UNCHECKED_PRBS: ReadinessItem = { id: 'prbs', label: 'Problem records', state: 'couldNotCheck', reason: 'Not checked: Could not read.', action: null };
 const DONE_OWNER: ReadinessItem = { id: 'owner', label: 'Change owner', state: 'done', reason: 'Owned by Pat.', action: null };
 
-function Harness({ items, session, goToStep, updateSession }: { items: ReadinessItem[] | null; session: ChangeWizardSession; goToStep: () => void; updateSession: () => void }) {
+function Harness({ items, session, goToStep, updateSession, saver }: { items: ReadinessItem[] | null; session: ChangeWizardSession; goToStep: () => void; updateSession: () => void; saver?: CreatedChangeSaver }) {
   const crg = useCrgState({ storageKey: 'snowWizard:change:checks-test' });
-  return <ChecksStep crg={crg} session={session} updateSession={updateSession} goToStep={goToStep} items={items} />;
+  return <ChecksStep crg={crg} session={session} updateSession={updateSession} goToStep={goToStep} items={items} saver={saver} />;
 }
 
 describe('ChecksStep', () => {
@@ -116,5 +117,25 @@ describe('ChecksStep', () => {
     const session = { ...createChangeWizardSession('create'), riskCheckedChangeNumbers: ['CHG2'], createdChanges: [{ environmentLabel: 'PRD' as const, changeNumber: 'CHG2' }] };
     render(<Harness items={[DONE_OWNER]} session={session} goToStep={vi.fn()} updateSession={vi.fn()} />);
     expect(screen.getByText('✓ Copilot Risk Check: run on CHG2.')).toBeTruthy();
+  });
+
+  it('on a new change, saves hand edits to the writing on one explicit button and says where they went (B3)', () => {
+    const saver: CreatedChangeSaver = {
+      isActive: true, unsavedChangeNumbers: ['CHG1', 'CHG2'], statusByFix: { writing: { kind: 'saved', changeNumbers: ['CHG3'] } },
+      requestSave: vi.fn(), saveMineAnyway: vi.fn(), keepTheirs: vi.fn(),
+    };
+    const session = { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'REL' as const, changeNumber: 'CHG1' }] };
+    render(<Harness items={[DONE_OWNER]} session={session} goToStep={vi.fn()} updateSession={vi.fn()} saver={saver} />);
+    expect(screen.getByText('Edit the writing yourself')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save these edits to CHG1 and CHG2' }));
+    expect(saver.requestSave).toHaveBeenCalledWith('writing');
+    expect(screen.getByText('✓ Saved to CHG3')).toBeTruthy();
+  });
+
+  it('on a modify, keeps the writing for the last step\'s Save', () => {
+    const session = { ...createChangeWizardSession('modify'), modify: { changeNumber: 'CHG9', stateLabel: 'New', loadedSnapshot: {}, loadedStepValues: {}, existingTaskNames: [], changeSysId: 'sys-9' } };
+    render(<Harness items={[DONE_OWNER]} session={session} goToStep={vi.fn()} updateSession={vi.fn()} />);
+    expect(screen.getByText('Edit the writing yourself (saved on the last step)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Save these edits/ })).toBeNull();
   });
 });

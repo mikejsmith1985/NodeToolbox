@@ -2,7 +2,7 @@
 // each on every change in use until unticked, a failing check gives one reason and one fix that returns to the right step, "could not check" holds the job until
 // acknowledged, and the AI step is shown to everyone and can be skipped.
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useWizardJobStore } from '../shell/wizardJobStore.ts';
@@ -126,6 +126,15 @@ describe('ChangeWizard — new change', () => {
     act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { riskCheckedChangeNumbers: ['CHG2'], areChecksAcknowledged: true }));
     expect(screen.getByText('✓ Copilot Risk Check: run on CHG2.')).toBeTruthy();
     expect(readNextButton().disabled).toBe(false);
+  });
+
+  it('passes Production paperwork by when it is not needed: Next from the checks goes to the last step', async () => {
+    openJobAt('checks');
+    act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { riskCheckedChangeNumbers: ['CHG2'], areChecksAcknowledged: true }));
+    await waitFor(() => expect(readNextButton().disabled).toBe(false));
+    expect(within(screen.getByRole('list', { name: '④ Check & finish' })).getByText('Not needed')).toBeTruthy();
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— All done$/ })).toBeTruthy();
   });
 
   it('brings the user straight back to the checks from a value fix, without stepping through finished steps (GH #468)', async () => {

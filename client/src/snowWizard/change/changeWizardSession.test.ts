@@ -1,5 +1,6 @@
 // changeWizardSession.test.ts — Proves the change wizard keeps each job's own progress, survives a reload, and forgets on discard.
 
+import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
@@ -10,7 +11,9 @@ import {
   markStepReviewed,
   recordRiskCheckRun,
   useChangeWizardSessionStore,
+  useUnsavedCreatedChangeNumbers,
 } from './changeWizardSession.ts';
+import { useWizardJobStore } from '../shell/wizardJobStore.ts';
 
 describe('changeWizardSession', () => {
   beforeEach(() => {
@@ -70,5 +73,18 @@ describe('changeWizardSession', () => {
     // A modify that loads a different change starts again: the check on the old one does not count.
     const modifySession = { ...createChangeWizardSession('modify'), riskCheckedChangeNumbers: ['CHG7'], modify: { changeNumber: 'CHG8', stateLabel: 'New', loadedSnapshot: {}, loadedStepValues: {}, existingTaskNames: [] } };
     expect(hasRunRiskCheck(modifySession)).toBe(false);
+  });
+
+  it('names on Home only the created changes that truly hold unsaved work (B3)', () => {
+    useWizardJobStore.setState({ jobs: { newChange: { jobId: 'job-c', kind: 'newChange', stepId: 'checks', status: 'inProgress', updatedAt: 0, payloadKey: 'k' } } });
+    const createdChanges = [{ environmentLabel: 'REL' as const, changeNumber: 'CHG1' }, { environmentLabel: 'PRD' as const, changeNumber: 'CHG2' }];
+    useChangeWizardSessionStore.setState({ sessions: { 'job-c': { ...createChangeWizardSession('create'), createdChanges, unsavedChangeNumbers: [] } } });
+    expect(renderHook(() => useUnsavedCreatedChangeNumbers()).result.current).toEqual([]);
+    useChangeWizardSessionStore.setState({ sessions: { 'job-c': { ...createChangeWizardSession('create'), createdChanges, unsavedChangeNumbers: ['CHG2'] } } });
+    expect(renderHook(() => useUnsavedCreatedChangeNumbers()).result.current).toEqual(['CHG2']);
+    // An older job that never kept the list: unsaved until its last step saved it, as before.
+    useChangeWizardSessionStore.setState({ sessions: { 'job-c': { ...createChangeWizardSession('create'), createdChanges } } });
+    expect(renderHook(() => useUnsavedCreatedChangeNumbers()).result.current).toEqual(['CHG1', 'CHG2']);
+    useWizardJobStore.setState({ jobs: {} });
   });
 });

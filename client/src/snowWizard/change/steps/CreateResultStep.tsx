@@ -1,11 +1,13 @@
-// CreateResultStep.tsx — The last step: what will be saved, then every change saved, every failure, and Try again.
+// CreateResultStep.tsx — The last step. A new change: "All done" — what is in ServiceNow, its test evidence, and Save as
+// template. A modify: what will be saved, then the save, its failures, and Try again.
 //
-// A new change was already created on "Create in ServiceNow"; here its finished work is saved to each change.
-//
-// The writes themselves run in useFinishRunner; this screen only shows them. Each change links to ServiceNow, lists
-// the tasks it carries exactly as the user built them, its evidence result and the notes the create path reported
-// (outages, PRB links), and a partial create offers "Retry what's missing", which never makes a second change for an
-// environment. When everything went through but the test evidence, its own card puts the evidence on afterwards.
+// A new change was created on "Create in ServiceNow" and every fix since was saved as it was made (owner, Dec 12), so
+// its last step writes nothing by itself: it is a summary with one finish line. Only if something is still unsaved (a
+// write that failed, or an edit made on a step without pressing Next) does it show that, with what would change and a
+// "Save to ServiceNow now" button — through the same saver as every other fix, so nothing is written twice. A modify
+// keeps its single explicit "Save the change" (useFinishRunner). Each change links to ServiceNow, lists its tasks
+// exactly as the user built them, its evidence result and the notes reported (outages, PRB links). When the test
+// evidence is missing, its own card sweeps Jira and attaches it.
 
 import { useEffect, useState } from 'react';
 
@@ -22,9 +24,11 @@ import { EVIDENCE_ATTACHED } from '../evidenceUpload.ts';
 import { planModifyTaskWrites } from '../modifyTasks.ts';
 import { readSavePreview, type SavePreviewRow } from '../savePreview.ts';
 import TemplateSaveCard from '../TemplateSaveCard.tsx';
+import type { CreatedChangeSaver } from '../useCreatedChangeSaver.ts';
 import type { FinishRunner } from '../useFinishRunner.ts';
 import type { TemplateLibrary } from '../useTemplateLibrary.ts';
 import EvidenceSweepCard from './EvidenceSweepCard.tsx';
+import FixSaveStatus from './FixSaveStatus.tsx';
 
 /** Each environment's tasks, as the user built them, in their order. */
 export type TaskNamesByEnvironment = Partial<Record<PlanEnvironmentKey, string[]>>;
@@ -38,6 +42,8 @@ export interface CreateResultStepProps extends ChangeStepProps {
   evidenceFileCount: number;
   /** The template library, for saving this change's picks as a template — the one place templates are saved. */
   library: TemplateLibrary;
+  /** A new change's saver: what is still unsaved, and the way to save it. Absent on a modify. */
+  saver?: CreatedChangeSaver;
 }
 
 const TEMPLATE_TIP = 'Doing one like this again? Save its picks as a template below, so your next change starts from them.';
@@ -110,21 +116,41 @@ function SavePreview({ crg, createdChange }: Pick<CreateResultStepProps, 'crg'> 
   );
 }
 
-/** What pressing the button will do. */
-function PlanSummary(props: CreateResultStepProps) {
-  const { session, taskNamesByEnvironment, evidenceFileCount } = props;
-  if (session.mode === 'modify') return <ModifySummary {...props} />;
+/**
+ * A new change with work not in ServiceNow yet: which changes, what would change on each, and one button to save it —
+ * shown only when something truly is unsaved.
+ */
+function UnsavedWorkCard({ crg, session, saver }: Pick<CreateResultStepProps, 'crg' | 'session'> & { saver: CreatedChangeSaver }) {
+  const unsavedChanges = session.createdChanges.filter((createdChange) => saver.unsavedChangeNumbers.includes(createdChange.changeNumber));
   return (
-    <ul className={styles.itemList} aria-label="Changes to save">
-      {session.createdChanges.map((createdChange) => (
-        <li key={createdChange.changeNumber} className={styles.card}>
-          <h3 className={styles.cardTitle}>{`Save to ${createdChange.changeNumber} (${createdChange.environmentLabel ?? 'change'})`}</h3>
-          <p className={styles.hint}>{`The text, plans, dates and ${describeTasks(createdChange.environmentLabel ? taskNamesByEnvironment[createdChange.environmentLabel] : undefined).toLowerCase()}`}</p>
-          <p className={styles.hint}>{evidenceFileCount > 0 ? `Evidence: ${evidenceFileCount} file(s) zipped and attached.` : 'Evidence: every file on the Jira issues, zipped and attached.'}</p>
-          <SavePreview crg={props.crg} createdChange={createdChange} />
-        </li>
-      ))}
-    </ul>
+    <div className={styles.card} role="region" aria-label="Not saved yet">
+      <p className={styles.noticeText}>{`Some of your edits are not in ServiceNow yet: ${saver.unsavedChangeNumbers.join(' and ')}.`}</p>
+      {unsavedChanges.map((createdChange) => <SavePreview key={createdChange.changeNumber} crg={crg} createdChange={createdChange} />)}
+      <div className={styles.buttonRow}>
+        <button type="button" className={styles.actionButton} onClick={() => saver.requestSave('leftover')}>Save to ServiceNow now</button>
+      </div>
+      <FixSaveStatus fixId="leftover" saver={saver} />
+    </div>
+  );
+}
+
+/** A new change's last step: what is in ServiceNow, its evidence, and anything still to save. */
+function AllDoneSummary(props: CreateResultStepProps) {
+  const { session, saver } = props;
+  const hasUnsaved = Boolean(saver && saver.unsavedChangeNumbers.length > 0);
+  const isEvidenceMissing = listChangesWithoutEvidence(session).length > 0;
+  return (
+    <div>
+      {saver && hasUnsaved ? <UnsavedWorkCard crg={props.crg} session={session} saver={saver} /> : null}
+      {!hasUnsaved && !isEvidenceMissing ? <p className={styles.successText}>All done. Everything below is in ServiceNow.</p> : null}
+      {!hasUnsaved && isEvidenceMissing ? <p className={styles.noticeText}>Everything is in ServiceNow except the test evidence. Add it below.</p> : null}
+      <p className={styles.hint}>{TEMPLATE_TIP}</p>
+      <ul className={styles.itemList} aria-label="What is in ServiceNow">
+        {session.createdChanges.map((createdChange) => <CreatedChangeCard key={createdChange.changeNumber} createdChange={createdChange} session={session} />)}
+      </ul>
+      {session.outcomeNotes.map((outcomeNote) => <p key={outcomeNote} className={styles.hint}>{`• ${outcomeNote}`}</p>)}
+      <EvidenceRetryCard crg={props.crg} session={session} updateSession={props.updateSession} />
+    </div>
   );
 }
 
@@ -173,10 +199,10 @@ function EvidenceRetryCard({ crg, session, updateSession }: Pick<CreateResultSte
   );
 }
 
-/** What happened: every record made, the notes, and any failure with its retry. */
+/** A modify's save: what was saved, the notes, and any failure with its retry. */
 function OutcomeReport(props: CreateResultStepProps) {
   const { session, runner } = props;
-  const failureText = session.mode === 'create' ? session.saveFailureText ?? null : session.failureText;
+  const failureText = session.failureText;
   const isEvidenceMissing = listChangesWithoutEvidence(session).length > 0;
   return (
     <div>
@@ -191,7 +217,7 @@ function OutcomeReport(props: CreateResultStepProps) {
         <div className={styles.card}>
           <p className={styles.errorText}>{`Not everything worked: ${failureText}`}</p>
           <div className={styles.buttonRow}>
-            <button type="button" className={styles.actionButton} onClick={session.mode === 'create' ? runner.startSaveCreated : runner.startSave}>Try saving again</button>
+            <button type="button" className={styles.actionButton} onClick={runner.startSave}>Try saving again</button>
           </div>
         </div>
       ) : null}
@@ -225,14 +251,14 @@ function ConflictPanel({ runner }: Pick<CreateResultStepProps, 'runner'>) {
 /** The last step. */
 export default function CreateResultStep(props: CreateResultStepProps) {
   const { session, runner } = props;
-  const hasAttempted = session.mode === 'create'
-    ? Boolean(session.hasSavedChanges) || Boolean(session.saveFailureText)
-    : session.createdChanges.length > 0 || session.failureText !== null;
+  const hasAttempted = session.createdChanges.length > 0 || session.failureText !== null;
   return (
     <div>
       {runner.phase.kind === 'working' ? <p className={styles.hint} role="status">{runner.phase.message}</p> : null}
-      <ConflictPanel runner={runner} />
-      {hasAttempted ? <OutcomeReport {...props} /> : <PlanSummary {...props} />}
+      {session.mode === 'create' ? <AllDoneSummary {...props} /> : null}
+      {session.mode === 'modify' ? <ConflictPanel runner={runner} /> : null}
+      {session.mode === 'modify' && hasAttempted ? <OutcomeReport {...props} /> : null}
+      {session.mode === 'modify' && !hasAttempted ? <ModifySummary {...props} /> : null}
       <TemplateSaveCard crg={props.crg} session={session} updateSession={props.updateSession} library={props.library} />
     </div>
   );

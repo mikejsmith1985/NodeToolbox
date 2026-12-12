@@ -68,6 +68,16 @@ describe('RiskCheckSection', () => {
     expect(fetchChangeForModify).toHaveBeenCalledWith('CHG1');
   });
 
+  it('on a new change, asks for the applied fixes to be saved straight away and shows how that went', async () => {
+    const onChangeFieldsApplied = vi.fn();
+    const session: ChangeWizardSession = { ...createChangeWizardSession('create'), createdChanges: [{ environmentLabel: 'PRD', changeNumber: 'CHG2' }] };
+    render(<RiskCheckSection crg={buildCrg()} session={session} onChangeFieldsApplied={onChangeFieldsApplied} saveStatus={<p>✓ Saved to CHG2</p>} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply fix' }));
+    expect(onChangeFieldsApplied).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/saved to ServiceNow as soon as you apply them/)).toBeTruthy();
+    expect(screen.getByText('✓ Saved to CHG2')).toBeTruthy();
+  });
+
   it('runs on the change a modify loaded, using the id it already holds', () => {
     const session: ChangeWizardSession = { ...createChangeWizardSession('modify'), modify: { changeNumber: 'CHG9', stateLabel: 'New', loadedSnapshot: {}, loadedStepValues: {}, existingTaskNames: [], changeSysId: 'sys-9' } };
     render(<RiskCheckSection crg={buildCrg()} session={session} />);

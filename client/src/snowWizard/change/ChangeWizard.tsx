@@ -50,7 +50,9 @@ import { listUntimedTaskProblems } from './taskTimeline.ts';
 import TemplatesScreen from './TemplatesScreen.tsx';
 import { useDraftReadiness } from './useDraftReadiness.ts';
 import { useImplementationBackout } from './useImplementationBackout.ts';
+import { useCreatedChangeSaver, type CreatedChangeSaver } from './useCreatedChangeSaver.ts';
 import { useFinishRunner, type FinishRunner } from './useFinishRunner.ts';
+import FixSaveStatus from './steps/FixSaveStatus.tsx';
 import { useStartingPoint, type ChangeStartingPoint, type StartingPointHandle } from './useStartingPoint.ts';
 import { useTemplateLibrary, type TemplateLibrary } from './useTemplateLibrary.ts';
 import shellStyles from '../shell/WizardShell.module.css';
@@ -76,6 +78,10 @@ interface StepExtras {
   items: ReadinessItem[] | null;
   paperworkNeed: PaperworkNeed;
   runner: FinishRunner;
+  /** A new change: saves each fix to its created changes as it is made (B3). Inactive on a modify. */
+  saver: CreatedChangeSaver;
+  /** Marks the job finished, so it is no longer offered to pick up again. */
+  onFinishJob: () => void;
   editedStepIds: ChangeWizardStepId[];
   jiraEvidence: JiraEvidenceAttachment[];
   jobId: string;
@@ -101,9 +107,9 @@ function renderStep(stepId: ChangeWizardStepId, stepProps: ChangeStepProps, extr
     environments: () => <EnvironmentsStep {...withChoices} />,
     tasks: () => <TasksStep {...stepProps} library={extras.library} />,
     createChanges: () => <CreateNowStep {...stepProps} runner={extras.runner} taskNamesByEnvironment={readTaskNamesByEnvironment(stepProps.crg.state)} jiraEvidence={extras.jiraEvidence} />,
-    checks: () => <ChecksStep {...stepProps} items={extras.items} />,
+    checks: () => <ChecksStep {...stepProps} items={extras.items} saver={extras.saver.isActive ? extras.saver : undefined} />,
     paperwork: () => <ProductionPaperworkStep {...stepProps} paperworkNeed={extras.paperworkNeed} />,
-    finish: () => <CreateResultStep {...stepProps} library={extras.library} runner={extras.runner} taskNamesByEnvironment={readTaskNamesByEnvironment(stepProps.crg.state)} editedStepIds={extras.editedStepIds} evidenceFileCount={extras.jiraEvidence.length} />,
+    finish: () => <CreateResultStep {...stepProps} library={extras.library} runner={extras.runner} taskNamesByEnvironment={readTaskNamesByEnvironment(stepProps.crg.state)} editedStepIds={extras.editedStepIds} evidenceFileCount={extras.jiraEvidence.length} saver={extras.saver.isActive ? extras.saver : undefined} />,
   };
   return stepScreens[stepId]();
 }
@@ -139,10 +145,8 @@ function haveAllChangesBeenCreated(crg: CrgHook, session: ChangeWizardSession): 
   return enabledEnvironments.length > 0 && enabledEnvironments.every((environmentLabel) => createdLabels.has(environmentLabel));
 }
 
-/** Whether the last step has already run (so its button now leads home). */
+/** Whether a modify's save has already run (so its button now leads home). */
 function hasFinishAttempt(session: ChangeWizardSession, runner: FinishRunner): boolean {
-  // A new change's changes were made earlier; only saving the finished work to them ends the job.
-  if (session.mode === 'create') return Boolean(session.hasSavedChanges);
   return runner.phase.kind === 'done' || session.createdChanges.length > 0 || session.failureText !== null;
 }
 
@@ -160,24 +164,34 @@ function readCreateNowGate(runner: FinishRunner, progress: ChangeWizardProgress,
   return { canGoNext: true, nextLabel: `Yes, create ${describeCreateCount(draft)}` };
 }
 
-/** The changes a new-change job made, while its finished work is not saved to them yet — said on every later step. */
-function UnsavedChangesBanner({ session, currentStepId }: { session: ChangeWizardSession; currentStepId: ChangeWizardStepId }) {
-  if (session.mode !== 'create' || session.createdChanges.length === 0 || session.hasSavedChanges || currentStepId === 'createChanges') return null;
-  const changeNumbers = session.createdChanges.map((createdChange) => createdChange.changeNumber).join(' and ');
+/**
+ * A new change whose created changes hold edits not in ServiceNow yet — said on the steps between "Create" and the last
+ * step (which shows its own card). Shown only when something truly is unsaved: every fix is saved as it is made.
+ */
+function UnsavedChangesBanner({ saver, currentStepId }: { saver: CreatedChangeSaver; currentStepId: ChangeWizardStepId }) {
+  const unsavedNumbers = saver.unsavedChangeNumbers;
+  if (!saver.isActive || unsavedNumbers.length === 0 || currentStepId === 'createChanges' || currentStepId === 'finish') return null;
   return (
     <p className={styles.noticeText} role="note">
-      {`⚠ ${changeNumbers} ${session.createdChanges.length === 1 ? 'is' : 'are'} in ServiceNow but not finished. Fixes to the writing go on ${session.createdChanges.length === 1 ? 'it' : 'them'} when you press “Save to ServiceNow” on the last step.`}
+      {`⚠ Your latest edits are not in ${unsavedNumbers.join(' and ')} yet. They are saved to ServiceNow when you press Next.`}
     </p>
   );
 }
 
-/** The Next button on the last step: run the write, or go home once it has run. */
+/** A new change's last step: a summary, whose button leads home (its fixes were saved as they were made). */
+function readCreateFinishGate(runner: FinishRunner) {
+  if (runner.phase.kind === 'working') return { canGoNext: false, nextBlockedReason: runner.phase.message, nextLabel: 'Working…' };
+  return { canGoNext: true, nextLabel: 'Back to home' };
+}
+
+/** The Next button on the last step: a modify runs its save, or goes home once it has run; a new change goes home. */
 function readFinishGate(session: ChangeWizardSession, runner: FinishRunner, progress: ChangeWizardProgress) {
+  if (session.mode === 'create') return readCreateFinishGate(runner);
   if (runner.phase.kind === 'working') return { canGoNext: false, nextBlockedReason: runner.phase.message, nextLabel: 'Working…' };
   if (runner.phase.kind === 'conflicts') return { canGoNext: false, nextBlockedReason: 'Choose what to do about the values changed in ServiceNow.', nextLabel: 'Save the change' };
   if (hasFinishAttempt(session, runner)) return { canGoNext: true, nextLabel: 'Back to home' };
   const firstUnfinishedStepId = deriveChangeWizardStep({ ...progress, reviewedStepIds: [...progress.reviewedStepIds, 'finish'] });
-  const nextLabel = session.mode === 'modify' ? 'Save the change' : 'Save to ServiceNow';
+  const nextLabel = 'Save the change';
   if (firstUnfinishedStepId !== 'finish') return { canGoNext: false, nextBlockedReason: `Finish “${readStepTitle(firstUnfinishedStepId, session.mode)}” first.`, nextLabel };
   return { canGoNext: true, nextLabel };
 }
@@ -263,17 +277,20 @@ function ChangeJob({ job, resumedAgeText, startingPoint, onExit, onStartOver }: 
   useDefaultJiraEvidenceTicks(job.jobId, issueKeys, isChecking);
   const { items } = useDraftReadiness(crg.state, session, isChecking, jiraEvidence);
   const progress = buildProgress(crg, session, items, paperworkNeed);
+  const environmentValueByKey = buildEnvironmentValueByKey(choiceOptions.u_environment ?? []);
+  const finishJob = () => useWizardJobStore.getState().finishJob(job.kind, Date.now());
   const runner = useFinishRunner({
-    crg, session, updateSession, ctaskEnvironmentPlan, environmentValueByKey: buildEnvironmentValueByKey(choiceOptions.u_environment ?? []),
-    evidenceFiles: NO_LOCAL_EVIDENCE_FILES, jiraEvidence, hasJiraEvidenceChoice, selectedIssueKeys: [...crg.state.selectedIssueKeys], editedStepIds, onFinished: () => useWizardJobStore.getState().finishJob(job.kind, Date.now()),
+    crg, session, updateSession, ctaskEnvironmentPlan, environmentValueByKey,
+    evidenceFiles: NO_LOCAL_EVIDENCE_FILES, jiraEvidence, hasJiraEvidenceChoice, selectedIssueKeys: [...crg.state.selectedIssueKeys], editedStepIds, onFinished: finishJob,
   });
+  const saver = useCreatedChangeSaver({ crg, session, updateSession, environmentValueByKey, ctaskEnvironmentPlan });
   useRememberChecksVerdict(items, session, updateSession);
   useCreatedTaskNumbers(session, updateSession);
   return (
     <ChangeJobShell
       job={job} crg={crg} session={session} updateSession={updateSession} progress={progress} currentStepId={currentStepId} goToStep={goToStep}
       startingPoint={startingPointHandle}
-      extras={{ choiceOptions, ctaskEnvironmentPlan, items, paperworkNeed, runner, editedStepIds, jiraEvidence, jobId: job.jobId, onExit, library, onStartOver, resumedAgeText }}
+      extras={{ choiceOptions, ctaskEnvironmentPlan, items, paperworkNeed, runner, saver, onFinishJob: finishJob, editedStepIds, jiraEvidence, jobId: job.jobId, onExit, library, onStartOver, resumedAgeText }}
     />
   );
 }
@@ -364,6 +381,8 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
   };
 
   function handleNext() {
+    // A new change: an edit made on any step after its changes exist is saved to them as the user moves on (B3).
+    if (extras.saver.isActive && !isFinishStep && currentStepId !== 'createChanges' && extras.saver.unsavedChangeNumbers.length > 0) extras.saver.requestSave('stepEdits');
     if (returnStepId) {
       goToStep(returnStepId, { reviewedStepIds: markStepReviewed(session.reviewedStepIds, currentStepId), returnToStepId: null });
       return;
@@ -378,9 +397,14 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
       moveForward();
       return;
     }
+    if (session.mode === 'create') {
+      // Done only when ServiceNow holds it all; otherwise the job stays open and Home says what is unsaved.
+      if (extras.saver.unsavedChangeNumbers.length === 0) extras.onFinishJob();
+      extras.onExit();
+      return;
+    }
     if (hasFinishAttempt(session, extras.runner)) extras.onExit();
-    else if (session.mode === 'modify') extras.runner.startSave();
-    else extras.runner.startSaveCreated();
+    else extras.runner.startSave();
   }
 
   const isSkippable = (session.mode === 'modify' ? MODIFY_SKIPPABLE_STEPS : CREATE_SKIPPABLE_STEPS).has(currentStepId);
@@ -398,14 +422,15 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
       onNext={handleNext}
       onBack={() => goToStep(readPreviousStepId(currentStepId, progress), { returnToStepId: null })}
       onSkip={returnStepId ? handleNext : moveForward}
-      advancedAction={<JobFrameActions createdChangeNumbers={session.hasSavedChanges ? [] : session.createdChanges.map((createdChange) => createdChange.changeNumber)}
+      advancedAction={<JobFrameActions createdChangeNumbers={session.createdChanges.map((createdChange) => createdChange.changeNumber)}
         onExit={extras.onExit} onStartOver={extras.onStartOver} />}
     >
       <ResumeNotice resumedAgeText={extras.resumedAgeText} />
       <StartingPointNotice startingPoint={startingPoint} />
-      <UnsavedChangesBanner session={session} currentStepId={currentStepId} />
+      <UnsavedChangesBanner saver={extras.saver} currentStepId={currentStepId} />
+      {extras.saver.isActive && currentStepId !== 'finish' ? <FixSaveStatus fixId="stepEdits" saver={extras.saver} /> : null}
       {session.mode === 'create' && session.createdChanges.length > 0 && (currentStepId === 'environments' || currentStepId === 'tasks')
-        ? <p className={shellStyles.hint}>These changes are already in ServiceNow. Edits here are saved to them on the last step, but a newly ticked environment or a new task is not added.</p>
+        ? <p className={shellStyles.hint}>These changes are already in ServiceNow. Edits here are saved to them when you press Next, but a newly ticked environment or a new task is not added.</p>
         : null}
       {returnStepId ? <p className={shellStyles.hint}>{`Fix it here, then press “${returnLabel}” — no need to go through the other steps again.`}</p> : null}
       {renderStep(currentStepId, { crg, session, updateSession, goToStep: moveToStep }, extras)}

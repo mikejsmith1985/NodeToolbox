@@ -50,7 +50,7 @@ describe('listChangeWizardStepIds', () => {
       const phases = listChangeWizardPhases(mode);
       expect(phases.flatMap((phase) => phase.stepIds).sort()).toEqual(listChangeWizardStepIds(mode).sort());
     }
-    expect(listChangeWizardPhases('create').map((phase) => phase.label)).toEqual(['① Pick', '② Copilot writes it', '③ Create in ServiceNow', '④ Risk check & save']);
+    expect(listChangeWizardPhases('create').map((phase) => phase.label)).toEqual(['① Pick', '② Copilot writes it', '③ Create in ServiceNow', '④ Check & finish']);
   });
 
   it('names Copilot, the team\'s assistant, in the writing step instead of "Copilot"', () => {
@@ -157,7 +157,7 @@ describe('buildShellSteps', () => {
     expect(shellSteps[1]).toEqual({ id: 'details', title: 'Tell us about the change', state: 'done' });
     expect(shellSteps[2]).toEqual({ id: 'planning', title: 'How will it go?', state: 'current' });
     expect(shellSteps[3].state).toBe('todo');
-    expect(shellSteps.at(-1)?.title).toBe('Save to ServiceNow');
+    expect(shellSteps.at(-1)?.title).toBe('All done');
   });
 
   it('calls the last step Save on a modify', () => {

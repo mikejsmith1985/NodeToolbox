@@ -50,7 +50,7 @@ export interface StepCompletion {
 
 // Toolbox's own order, guided (owner's decision): every pick, then AI Assist writes the change, then the change is
 // CREATED in ServiceNow with its CTASKs and the test-evidence zip, then Toolbox's Risk Check and the final checks run
-// on the real ticket, and the last step saves the fixes. Evidence is simply every file on the chosen Jira issues.
+// on the real ticket, each fix saved to it as it is made, and the last step says what is done. Evidence is simply every file on the chosen Jira issues.
 const CREATE_STEP_IDS: readonly ChangeWizardStepId[] = [
   'scope', 'details', 'planning', 'environments', 'tasks', 'aiDraft', 'createChanges', 'checks', 'paperwork', 'finish',
 ];
@@ -63,7 +63,7 @@ const CREATE_PHASES: readonly GuidedFlowPhase[] = [
   { label: '① Pick', stepIds: ['scope', 'details', 'planning', 'environments', 'tasks'] },
   { label: '② Copilot writes it', stepIds: ['aiDraft'] },
   { label: '③ Create in ServiceNow', stepIds: ['createChanges'] },
-  { label: '④ Risk check & save', stepIds: ['checks', 'paperwork', 'finish'] },
+  { label: '④ Check & finish', stepIds: ['checks', 'paperwork', 'finish'] },
 ];
 const MODIFY_PHASES: readonly GuidedFlowPhase[] = [
   { label: '① Load & pick', stepIds: ['whichChange', 'scope', 'details', 'planning', 'environments', 'tasks'] },
@@ -88,7 +88,8 @@ export const CHANGE_WIZARD_STEP_TITLES: Readonly<Record<ChangeWizardStepId, stri
   createChanges: 'Create in ServiceNow',
   checks: 'Risk check & final checks',
   paperwork: 'Production paperwork',
-  finish: 'Save to ServiceNow',
+  // A new change's fixes are saved as they are made (owner, Dec 12), so its last step is a summary, not a save.
+  finish: 'All done',
 };
 const MODIFY_FINISH_TITLE = 'Save the change';
 

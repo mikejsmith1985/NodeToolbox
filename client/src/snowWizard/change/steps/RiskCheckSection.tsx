@@ -2,10 +2,11 @@
 //
 // The owner asked for Toolbox's AI interaction, unchanged, just guided. This mounts Toolbox's ExistingChgRiskCheck
 // (the Modify CHG check: one prompt per round covering the change and its tasks, a review with gaps, a fix round, and
-// CTASK backout plans written to ServiceNow on request). Change-field fixes land in this job's draft and are written
-// by "Save to ServiceNow", exactly as Modify CHG's are written by its Save.
+// CTASK backout plans written to ServiceNow on request). Change-field fixes land in this job's draft. On a new change
+// they are then saved to its created changes at once (owner, Dec 12); a modify writes them with its own Save, exactly
+// as Modify CHG's are written by its Save.
 
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 
 import type { ChgTextFieldKey } from '../../../views/SnowHub/chgFormula/formulaCard.ts';
 import type { AiAssistPromptSession } from '../../../views/SnowHub/tabs/AiAssistPromptModal.tsx';
@@ -107,10 +108,20 @@ export interface RiskCheckSectionProps extends Pick<ChangeStepProps, 'crg' | 'se
    * reply used (its fix and re-check rounds work from it), so this is the sign the check has been run on that change.
    */
   onReviewUsed?: (changeNumber: string) => void;
+  /**
+   * Called after the Risk Check puts its fixes to the change's writing into the draft. On a new change the checks step
+   * saves them to ServiceNow straight away; absent ⇒ they wait for the job's Save, as on a modify.
+   */
+  onChangeFieldsApplied?: () => void;
+  /** Shown at the foot of the card: whether those fixes reached ServiceNow. */
+  saveStatus?: ReactNode;
 }
 
+const SAVED_LATER_HINT = 'The same Risk Check as Toolbox: it reads the change and every CTASK from ServiceNow. Fixes to the change\'s writing land here and are saved on the last step; backout plans for tasks are written straight to ServiceNow when you press their button.';
+const SAVED_AT_ONCE_HINT = 'The same Risk Check as Toolbox: it reads the change and every CTASK from ServiceNow. Fixes to the change\'s writing are saved to ServiceNow as soon as you apply them; backout plans for tasks are written when you press their button.';
+
 /** The Risk Check, on the change the user picks. */
-export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADING, onReviewUsed }: RiskCheckSectionProps) {
+export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADING, onReviewUsed, onChangeFieldsApplied, saveStatus = null }: RiskCheckSectionProps) {
   const pickerId = useId();
   const targets = listRiskCheckTargets(session, crg.state);
   const [chosenNumber, setChosenNumber] = useState('');
@@ -132,12 +143,13 @@ export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADI
   const applyChangeFields = (fields: Partial<Record<ChgTextFieldKey, string>>) => {
     const fieldEntries = Object.entries(fields) as Array<[ChgTextFieldKey, string]>;
     fieldEntries.forEach(([fieldKey, fieldText]) => applyChangeTextField(crg.actions, fieldKey, fieldText));
+    if (fieldEntries.length > 0) onChangeFieldsApplied?.();
     return fieldEntries.length;
   };
   return (
     <section className={styles.card} aria-labelledby="risk-check-heading">
       <h3 id="risk-check-heading" className={styles.cardTitle}>{heading}</h3>
-      <p className={styles.hint}>The same Risk Check as Toolbox: it reads the change and every CTASK from ServiceNow. Fixes to the change&apos;s writing land here and are saved on the last step; backout plans for tasks are written straight to ServiceNow when you press their button.</p>
+      <p className={styles.hint}>{onChangeFieldsApplied ? SAVED_AT_ONCE_HINT : SAVED_LATER_HINT}</p>
       {targets.length > 1 ? (
         <div className={styles.fieldGroup}>
           <label className={styles.fieldLabel} htmlFor={pickerId}>Check which change?</label>
@@ -165,6 +177,7 @@ export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADI
         />
       ) : (failureText ? null : <p className={styles.hint} role="status">{`Opening ${target.changeNumber}…`}</p>)}
       {roundResultText ? <p className={styles.successText}>{roundResultText}</p> : null}
+      {saveStatus}
     </section>
   );
 }

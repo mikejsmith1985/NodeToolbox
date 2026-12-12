@@ -19,11 +19,15 @@ import { isWritingCheck, resolveFixStepId } from '../draftReadinessFacts.ts';
 import { fetchChangeForModify } from '../modifyLoad.ts';
 import { runReadinessFix, type ReadinessFixTarget } from '../readinessFixes.ts';
 import WritingEditor from '../WritingEditor.tsx';
+import type { CreatedChangeSaver } from '../useCreatedChangeSaver.ts';
+import FixSaveStatus from './FixSaveStatus.tsx';
 import RiskCheckSection from './RiskCheckSection.tsx';
 
 /** The checks also need the checklist, built once for the whole job. */
 export interface ChecksStepProps extends ChangeStepProps {
   items: ReadinessItem[] | null;
+  /** A new change's saver: fixes made here go to its created changes at once. Absent (a modify) ⇒ saved on the last step. */
+  saver?: CreatedChangeSaver;
 }
 
 /** Each state in words, so it never depends on colour. */
@@ -138,8 +142,36 @@ function PassingChecks({ items, changeNumber }: { items: ReadinessItem[]; change
   );
 }
 
+/**
+ * "Save these edits to CHG…": hand edits to the writing are saved on this explicit button rather than on every
+ * keystroke or each time a box loses focus — a person editing several boxes gets one write and one clear status, and
+ * nothing is written half-typed. Pressing Next saves anything still unsaved too, so an edit cannot be left behind.
+ */
+function WritingSaveFooter({ saver }: { saver: CreatedChangeSaver }) {
+  const hasUnsaved = saver.unsavedChangeNumbers.length > 0;
+  return (
+    <div>
+      {hasUnsaved ? (
+        <div className={styles.buttonRow}>
+          <button type="button" className={styles.actionButton} onClick={() => saver.requestSave('writing')}>
+            {`Save these edits to ${saver.unsavedChangeNumbers.join(' and ')}`}
+          </button>
+          <span className={styles.hint}>Not saved yet. Pressing Next saves them too.</span>
+        </div>
+      ) : null}
+      <FixSaveStatus fixId="writing" saver={saver} />
+    </div>
+  );
+}
+
+/** The writing boxes: saved here on a new change, or on the last step of a modify. */
+function ChecksWritingEditor({ crg, saver }: { crg: ChecksStepProps['crg']; saver?: CreatedChangeSaver }) {
+  if (!saver?.isActive) return <WritingEditor crg={crg} title="Edit the writing yourself (saved on the last step)" isOpenAtStart={false} />;
+  return <WritingEditor crg={crg} title="Edit the writing yourself" isOpenAtStart={false} footer={<WritingSaveFooter saver={saver} />} />;
+}
+
 /** Step: the Risk Check, then the Release Management checks. */
-export default function ChecksStep({ items, ...stepProps }: ChecksStepProps) {
+export default function ChecksStep({ items, saver, ...stepProps }: ChecksStepProps) {
   const { session, updateSession, goToStep } = stepProps;
   const [fixStatusById, setFixStatusById] = useState<Record<string, FixStatus>>({});
 
@@ -161,11 +193,14 @@ export default function ChecksStep({ items, ...stepProps }: ChecksStepProps) {
     }
   }
 
+  const isSavedAtOnce = Boolean(saver?.isActive);
   const riskCheckSection = (
     <RiskCheckSection crg={stepProps.crg} session={session} heading="1. 🛡️ Copilot Risk Check (needed)"
-      onReviewUsed={(changeNumber) => updateSession(recordRiskCheckRun(session, changeNumber))} />
+      onReviewUsed={(changeNumber) => updateSession(recordRiskCheckRun(session, changeNumber))}
+      onChangeFieldsApplied={isSavedAtOnce && saver ? () => saver.requestSave('riskCheck') : undefined}
+      saveStatus={isSavedAtOnce && saver ? <FixSaveStatus fixId="riskCheck" saver={saver} /> : null} />
   );
-  const writingEditor = <WritingEditor crg={stepProps.crg} title="Edit the writing yourself (saved on the last step)" isOpenAtStart={false} />;
+  const writingEditor = <ChecksWritingEditor crg={stepProps.crg} saver={saver} />;
   if (items === null) return <div><p className={styles.hint} role="status">Checking your change…</p>{riskCheckSection}{writingEditor}</div>;
   const changeNumber = session.modify?.changeNumber ?? '';
   const handledLaterCount = items.filter((item) => isHandledLater(item, changeNumber)).length;

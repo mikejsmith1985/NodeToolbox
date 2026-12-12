@@ -17,7 +17,7 @@ const CRG = {
 } as CrgHook;
 
 function buildRunner(overrides: Partial<FinishRunner> = {}): FinishRunner {
-  return { phase: { kind: 'idle' }, startCreate: vi.fn(), retryMissing: vi.fn(), startSaveCreated: vi.fn(), startSave: vi.fn(), confirmSave: vi.fn(), cancelSave: vi.fn(), retryEvidence: vi.fn(), ...overrides };
+  return { phase: { kind: 'idle' }, startCreate: vi.fn(), retryMissing: vi.fn(), startSave: vi.fn(), confirmSave: vi.fn(), cancelSave: vi.fn(), retryEvidence: vi.fn(), ...overrides };
 }
 
 const JIRA_FILES = [{ issueKey: 'ENCUC-1', issueSummary: '', attachment: { attachmentId: 'a1', filename: 'results.xlsx', sizeBytes: 10, contentUrl: '' } }];
@@ -48,11 +48,12 @@ describe('CreateNowStep', () => {
       evidenceResults: { CHG1: 'attached', CHG2: 'HTTP 413' },
     });
     expect(screen.getByText(/^Test evidence: ✓ attached as Test-Evidence_CHG1_/)).toBeTruthy();
-    expect(screen.getByText('Test evidence: ✗ not attached — HTTP 413. Saving on the last step tries again.')).toBeTruthy();
+    expect(screen.getByText('Test evidence: ✗ not attached — HTTP 413. The last step can sweep Jira and attach it again.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'CHG1' })).toBeTruthy();
     expect(screen.getByText('Tasks: CTASK1 Deploy')).toBeTruthy();
     expect(screen.getByText('Tasks: none')).toBeTruthy();
-    expect(screen.getByText(/Press Next to run the Risk Check on the real ticket/)).toBeTruthy();
+    expect(screen.getByText('Created. Next: the Risk Check, then you’re done.')).toBeTruthy();
+    expect(screen.getByText(/Every fix after this is saved to ServiceNow as you make it/)).toBeTruthy();
   });
 
   it('offers to retry only what is missing after a partial create', () => {
