@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetWizardTransports } from '../transport/wizardTransports.ts';
 import { WIZARD_CHANNEL_NAME } from '../wizardDefaults.ts';
+import { BOOKMARK_DONE_STORAGE_KEY, saveIsBookmarkDone } from './bookmarkSetup.ts';
 import WizardApp from './WizardApp.tsx';
 import { useWizardConnectionStore } from './wizardConnectionStore.ts';
 import { JIRA_URL_STORAGE_KEY, SNOW_URL_STORAGE_KEY } from './wizardSettings.ts';
@@ -57,7 +58,10 @@ beforeEach(() => {
   localStorage.setItem(JIRA_URL_STORAGE_KEY, JIRA_URL);
 });
 
+beforeEach(() => saveIsBookmarkDone(true));
+
 afterEach(() => {
+  localStorage.removeItem(BOOKMARK_DONE_STORAGE_KEY);
   resetWizardTransports();
 });
 
@@ -67,7 +71,8 @@ describe('WizardApp', () => {
     render(<WizardApp dependencies={dependencies} appVersion="v0.317.0" />);
     expect(screen.getByText('Connect to ServiceNow and Jira')).toBeTruthy();
     expect(screen.getAllByRole('button', { name: 'Connect ServiceNow' })).toHaveLength(1);
-    expect(screen.getByRole('button', { name: 'Connect Jira' })).toBeTruthy();
+    // One action at a time: Jira appears once ServiceNow is connected.
+    expect(screen.queryByRole('button', { name: 'Connect Jira' })).toBeNull();
     expect(screen.getAllByRole('button', { name: /Create a new change/ })[0].hasAttribute('disabled')).toBe(true);
     expect(screen.getByText('SNow Wizard v0.317.0')).toBeTruthy();
     expect(dependencies.openWindow).not.toHaveBeenCalled();

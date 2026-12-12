@@ -182,3 +182,24 @@
   font-size: 1.05rem;
   color: var(--color-text-secondary);
 }
+
+/* The tiny "where is the bookmarks bar" picture on Connect and in Settings. */
+.bookmarkPicture {
+  width: 240px;
+  max-width: 100%;
+  color: var(--color-text-secondary);
+}
+
+/* The Connect checklist: numbered actions, only the current one open. */
+.checklist {
+  margin: var(--spacing-sm, 8px) 0;
+  padding-left: 1.6em;
+}
+
+.checklistItem {
+  margin-bottom: var(--spacing-sm, 8px);
+}
+
+.checklistItemFuture {
+  color: var(--color-text-secondary);
+}

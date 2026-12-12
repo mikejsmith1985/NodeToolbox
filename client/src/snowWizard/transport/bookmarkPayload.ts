@@ -67,7 +67,7 @@ export function runRelayAgent(
   }
   const systemLabel = config.system === 'snow' ? 'ServiceNow' : 'Jira';
   openerWindow.postMessage({ channel: config.channelName, kind: 'hello', system: config.system }, '*');
-  showBadge(`SNow Wizard is connected to this ${systemLabel} tab — keep it open; you are back in the Wizard.`, '#238636');
+  showBadge(`SNow Wizard is connected to this ${systemLabel} tab. Keep it open. Now click back to the SNow Wizard tab.`, '#238636');
   // The bookmark click is a user action, which is what lets this tab hand focus back to the Wizard.
   try {
     openerWindow.focus();

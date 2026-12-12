@@ -1,11 +1,9 @@
 // SettingsStep.tsx — Wizard Settings: the ServiceNow and Jira addresses, and the relay bookmark to drag to the bookmarks
 // bar. Saving reconnects whichever address changed, which is the live check that it works.
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
-import { BookmarkletInstallLink } from '../../components/BookmarkletInstallLink/index.tsx';
-import { buildBookmarkHref } from '../transport/bookmarkPayload.ts';
-import { WIZARD_CHANNEL_NAME } from '../wizardDefaults.ts';
+import BookmarkInstall from './BookmarkInstall.tsx';
 import type { SaveAddressResult } from './wizardSettings.ts';
 import styles from './WizardShell.module.css';
 
@@ -28,7 +26,6 @@ export default function SettingsStep({ snowUrl, jiraUrl, appVersion, onSaveSnowU
   const [snowAddressText, setSnowAddressText] = useState(snowUrl);
   const [jiraAddressText, setJiraAddressText] = useState(jiraUrl);
   const [statusMessage, setStatusMessage] = useState('');
-  const bookmarkHref = useMemo(() => buildBookmarkHref({ channelName: WIZARD_CHANNEL_NAME }), []);
 
   function handleSave() {
     const snowResult = onSaveSnowUrl(snowAddressText);
@@ -44,13 +41,7 @@ export default function SettingsStep({ snowUrl, jiraUrl, appVersion, onSaveSnowU
       <h2 id="settings-heading" className={styles.cardTitle}>Settings</h2>
 
       <h3 className={styles.fieldLabel}>The SNow Wizard bookmark</h3>
-      <p className={styles.hint}>
-        Drag this button onto your bookmarks bar (Ctrl+Shift+B shows the bar). You only do this once — new versions of
-        the Wizard use the same bookmark. Do not click it here.
-      </p>
-      {/* Dragged, never followed, on this page: a click here does nothing. */}
-      <BookmarkletInstallLink bookmarkletCode={bookmarkHref} className={styles.bookmarkLink} title="Drag me to your bookmarks bar"
-        onClick={(clickEvent) => clickEvent.preventDefault()}>SNow Wizard</BookmarkletInstallLink>
+      <BookmarkInstall />
 
       <label className={styles.fieldLabel} htmlFor="wizard-snow-address">ServiceNow address</label>
       <input id="wizard-snow-address" type="url" className={styles.inputField} value={snowAddressText}

@@ -1,9 +1,11 @@
-// ConnectStep.test.tsx — Proves the Connect screen offers one Connect button per system and walks the user through the bookmark.
+// ConnectStep.test.tsx — Proves the Connect screen is a checklist that shows one action at a time: the bookmark first,
+// then ServiceNow, then Jira, with a countdown while it waits for the bookmark click.
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { BOOKMARK_DONE_STORAGE_KEY, saveIsBookmarkDone } from './bookmarkSetup.ts';
 import ConnectStep from './ConnectStep.tsx';
 import type { ConnectionState } from './wizardConnectionStore.ts';
 
@@ -19,35 +21,72 @@ function renderConnectStep(overrides: Partial<ComponentProps<typeof ConnectStep>
   return handlers;
 }
 
+beforeEach(() => localStorage.removeItem(BOOKMARK_DONE_STORAGE_KEY));
+afterEach(() => localStorage.removeItem(BOOKMARK_DONE_STORAGE_KEY));
+
 describe('ConnectStep', () => {
-  it('offers a Connect button for each system that is not connected yet', () => {
-    const handlers = renderConnectStep();
-    fireEvent.click(screen.getByRole('button', { name: 'Connect ServiceNow' }));
+  it('first shows only the bookmark step, with the pop-up note, and no Connect button', () => {
+    renderConnectStep();
+    expect(screen.getByText('Put the SNow Wizard button on your bookmarks bar')).toBeTruthy();
+    expect(screen.getByText(/must allow pop-ups/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Connect ServiceNow' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Connect Jira' })).toBeNull();
+  });
+
+  it('remembers "I\'ve done this" and then offers ServiceNow as the one primary action', () => {
+    renderConnectStep();
+    fireEvent.click(screen.getByRole('button', { name: "I've done this" }));
+    expect(localStorage.getItem(BOOKMARK_DONE_STORAGE_KEY)).toBe('yes');
+    expect(screen.getByRole('button', { name: 'Connect ServiceNow' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Connect Jira' })).toBeNull();
+  });
+
+  it('skips the bookmark step for people who already have it, and can show it again', () => {
+    saveIsBookmarkDone(true);
+    renderConnectStep();
+    expect(screen.getByRole('button', { name: 'Connect ServiceNow' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show me the bookmark again' }));
+    expect(screen.getByText('Put the SNow Wizard button on your bookmarks bar')).toBeTruthy();
+  });
+
+  it('after ServiceNow connects, Jira becomes the next action and names who is signed in', () => {
+    saveIsBookmarkDone(true);
+    const handlers = renderConnectStep({ snowState: CONNECTED_SNOW });
+    expect(screen.getByText(/ServiceNow: connected as Smith, Jane/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Connect ServiceNow' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Connect Jira' }));
-    expect(handlers.onConnectSnow).toHaveBeenCalledTimes(1);
     expect(handlers.onConnectJira).toHaveBeenCalledTimes(1);
   });
 
-  it('hides the button of a connected system and names who is signed in', () => {
-    renderConnectStep({ snowState: CONNECTED_SNOW });
-    expect(screen.getByText(/ServiceNow: connected as Smith, Jane/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Connect ServiceNow' })).toBeNull();
+  it('lets people connect Jira first through a secondary link', () => {
+    saveIsBookmarkDone(true);
+    renderConnectStep();
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Jira first instead' }));
     expect(screen.getByRole('button', { name: 'Connect Jira' })).toBeTruthy();
   });
 
-  it('while connecting, tells the user to click the bookmark in that tab and offers to open it again', () => {
-    const handlers = renderConnectStep({ jiraState: CONNECTING });
-    expect(screen.getByText(`In the Jira tab (${JIRA_URL}), sign in if asked, then click the SNow Wizard bookmark.`)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Open Jira again' }));
-    expect(handlers.onConnectJira).toHaveBeenCalled();
+  describe('while waiting for the bookmark click', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('counts down the hello window and offers to open the system again', () => {
+      saveIsBookmarkDone(true);
+      const handlers = renderConnectStep({ snowState: CONNECTING, helloTimeoutMs: 180_000 });
+      expect(screen.getByText(/bookmark in that tab only/).textContent).toContain('Time left: 3:00');
+      act(() => { vi.advanceTimersByTime(5000); });
+      expect(screen.getByText(/bookmark in that tab only/).textContent).toContain('Time left: 2:55');
+      fireEvent.click(screen.getByRole('button', { name: "Didn't work? Open ServiceNow again" }));
+      expect(handlers.onConnectSnow).toHaveBeenCalled();
+    });
   });
 
   it('shows the reason when a system could not connect', () => {
-    renderConnectStep({ jiraState: { status: 'notConnected', identity: '', detail: 'no hello within 180s' } });
+    saveIsBookmarkDone(true);
+    renderConnectStep({ snowState: { status: 'notConnected', identity: '', detail: 'no hello within 180s' } });
     expect(screen.getByText(/no hello within 180s/)).toBeTruthy();
   });
 
-  it('points to Settings for the bookmark', () => {
+  it('keeps Settings reachable for a wrong address', () => {
     const handlers = renderConnectStep();
     fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(handlers.onOpenSettings).toHaveBeenCalled();

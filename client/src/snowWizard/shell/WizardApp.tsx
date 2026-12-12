@@ -95,7 +95,7 @@ export default function WizardApp({ dependencies, appVersion }: WizardAppProps) 
       <ConnectionBanner snowState={snowState} jiraState={jiraState} onConnectSnow={() => connectSnow(snowUrl)} onConnectJira={() => connectJira(jiraUrl)} />
       {!isReady && !isSettingsOpen && (
         <ConnectStep snowState={snowState} jiraState={jiraState} snowUrl={snowUrl} jiraUrl={jiraUrl} onConnectSnow={() => connectSnow(snowUrl)}
-          onConnectJira={() => connectJira(jiraUrl)} onOpenSettings={() => setIsSettingsOpen(true)} />
+          onConnectJira={() => connectJira(jiraUrl)} onOpenSettings={() => setIsSettingsOpen(true)} helloTimeoutMs={dependencies.helloTimeoutMs} />
       )}
       {renderMainArea()}
       <p className={styles.hint}>SNow Wizard {appVersion}</p>
