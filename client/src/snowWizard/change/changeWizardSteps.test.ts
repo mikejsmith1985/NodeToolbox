@@ -6,7 +6,9 @@ import {
   buildShellSteps,
   deriveChangeWizardStep,
   evaluateStepCompletion,
+  isExpressLane,
   listChangeWizardPhases,
+  listJobStepIds,
   listChangeWizardStepIds,
   listSkippedStepIds,
   listWalkStepIds,
@@ -48,7 +50,9 @@ describe('listChangeWizardStepIds', () => {
   it('groups every step of each mode into exactly one stage', () => {
     for (const mode of ['create', 'modify'] as const) {
       const phases = listChangeWizardPhases(mode);
-      expect(phases.flatMap((phase) => phase.stepIds).sort()).toEqual(listChangeWizardStepIds(mode).sort());
+      // A new change's "Check your picks" joins the steps only on the express lane, but always has its stage.
+      const stepIds = mode === 'create' ? [...listChangeWizardStepIds(mode), 'checkPicks'] : listChangeWizardStepIds(mode);
+      expect(phases.flatMap((phase) => phase.stepIds).sort()).toEqual(stepIds.sort());
     }
     expect(listChangeWizardPhases('create').map((phase) => phase.label)).toEqual(['① Pick', '② Copilot writes it', '③ Create in ServiceNow', '④ Check & finish']);
   });
@@ -193,5 +197,55 @@ describe('steps with nothing to do (Q2)', () => {
   it('never resumes onto a step that is now passed by', () => {
     const progress = buildCompleteProgress({ reviewedStepIds: ['scope', 'details', 'planning', 'environments', 'tasks', 'aiDraft', 'createChanges', 'checks'] });
     expect(resolveResumeStep('paperwork', progress)).toBe('finish');
+  });
+});
+
+describe('the template express lane (B2)', () => {
+  /** A new change just opened from a template: picks complete, Jira issues chosen, nothing passed yet. */
+  function buildTemplateProgress(overrides: Partial<ChangeWizardProgress> = {}): ChangeWizardProgress {
+    return buildCompleteProgress({
+      reviewedStepIds: [], areChangesCreated: false, isStartedFromPicks: true, planningAnswerGaps: [], taskCount: 2,
+      detailsGaps: ['a title'], planningGaps: ['the implementation plan'], ...overrides,
+    });
+  }
+
+  it('asks only for the Jira issues and the windows, then shows every pick on one screen', () => {
+    const progress = buildTemplateProgress();
+    expect(isExpressLane(progress)).toBe(true);
+    expect(listWalkStepIds(progress)).toEqual(['scope', 'environments', 'checkPicks', 'aiDraft', 'createChanges', 'checks', 'finish']);
+    expect(readNextStepId('scope', progress)).toBe('environments');
+    expect(readNextStepId('environments', progress)).toBe('checkPicks');
+    expect(readPreviousStepId('aiDraft', progress)).toBe('checkPicks');
+    expect(readStepTitle('checkPicks', 'create')).toBe('Check your picks');
+  });
+
+  it('shows the passed-by steps as done and still reachable, once their own checks pass', () => {
+    const shellSteps = buildShellSteps('create', 'environments', buildTemplateProgress({ detailsGaps: [] }));
+    const stateById = Object.fromEntries(shellSteps.map((shellStep) => [shellStep.id, shellStep.state]));
+    expect(stateById).toMatchObject({ details: 'done', planning: 'done', tasks: 'done', environments: 'current', checkPicks: 'todo' });
+  });
+
+  it('keeps the tasks on the walk while a task still needs its timing', () => {
+    const progress = buildTemplateProgress({ taskProblems: ['Task 1 has no timing yet.'] });
+    expect(listWalkStepIds(progress)).toEqual(['scope', 'environments', 'tasks', 'checkPicks', 'aiDraft', 'createChanges', 'checks', 'finish']);
+  });
+
+  it('falls back to the full walk when a pick is missing, the change was started blank, or it is a modify', () => {
+    const fullWalk = ['scope', 'details', 'planning', 'environments', 'tasks', 'aiDraft', 'createChanges', 'checks', 'finish'];
+    expect(listWalkStepIds(buildTemplateProgress({ detailsGaps: ['an owner'] }))).toEqual(fullWalk);
+    expect(listWalkStepIds(buildTemplateProgress({ planningAnswerGaps: ['Has it been tested?'] }))).toEqual(fullWalk);
+    expect(listWalkStepIds(buildTemplateProgress({ taskCount: 0 }))).toEqual(fullWalk);
+    expect(listWalkStepIds(buildTemplateProgress({ isStartedFromPicks: false }))).toEqual(fullWalk);
+    expect(isExpressLane(buildTemplateProgress({ mode: 'modify' }))).toBe(false);
+  });
+
+  it('resumes on "Check your picks" while the lane holds, and on the first open step once it breaks', () => {
+    const onLane = buildTemplateProgress({ detailsGaps: [], reviewedStepIds: ['scope', 'environments'] });
+    expect(listJobStepIds(onLane)).toContain('checkPicks');
+    expect(resolveResumeStep('checkPicks', onLane)).toBe('checkPicks');
+    expect(deriveChangeWizardStep(onLane)).toBe('checkPicks');
+    const offLane = { ...onLane, detailsGaps: ['an owner'] };
+    expect(listJobStepIds(offLane)).not.toContain('checkPicks');
+    expect(resolveResumeStep('checkPicks', offLane)).toBe('details');
   });
 });

@@ -234,6 +234,62 @@ describe('ChangeWizard — templates', () => {
   });
 });
 
+describe('ChangeWizard — the template express lane (B2)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('tbxRcpRulesEnabled', 'false');
+  });
+
+  /** A job opened from a template: details, answers and a timed task filled in, no title or writing yet. */
+  function openTemplateJob() {
+    const savedDraft = buildSavedDraft('');
+    const answers = { impact: '3', hasBeenTested: 'yes', canBeBackedOut: 'yes', successProbability: 'high' };
+    localStorage.setItem(buildChangeStorageKey(JOB_ID), JSON.stringify({
+      ...savedDraft, generatedShortDescription: '', generatedDescription: '', chgPlanningAssessment: answers,
+      chgPlanningContent: { implementationPlan: '', backoutPlan: '', testPlan: '' },
+    }));
+    useWizardJobStore.setState({ jobs: { newChange: { jobId: JOB_ID, kind: 'newChange', stepId: 'scope', status: 'inProgress', updatedAt: Date.now(), payloadKey: 'draft' } } });
+    useChangeWizardSessionStore.setState({ sessions: { [JOB_ID]: {
+      ...createChangeWizardSession('create'), currentStepId: 'scope', enabledEnvironments: ['REL', 'PRD'], linkedTemplate: { id: 'tpl-1', name: 'Monthly' },
+    } } });
+    render(<ChangeWizard onExit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Create a new change/ }));
+  }
+
+  it('asks only for the issues and the windows, then shows every pick on one screen before Copilot writes it', async () => {
+    openTemplateJob();
+    expect(screen.getByRole('heading', { name: /— What's in this change\?$/ })).toBeTruthy();
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— Where and when\?$/ })).toBeTruthy();
+    const pickStage = screen.getByRole('list', { name: '① Pick' });
+    expect(within(pickStage).getByText('Tell us about the change').closest('li')?.textContent).toMatch(/Done/);
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— Check your picks$/ })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'About the change' })).getByText('Pat Owner', { selector: 'td' })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Tasks' })).getByRole('rowheader', { name: 'Business Checkout' })).toBeTruthy();
+    fireEvent.click(readNextButton());
+    expect(await screen.findByRole('heading', { name: /— Copilot writes it$/ })).toBeTruthy();
+  });
+
+  it('opens a group\u2019s own screen from Edit, and Next goes straight back to the picks', () => {
+    openTemplateJob();
+    fireEvent.click(readNextButton());
+    fireEvent.click(readNextButton());
+    fireEvent.click(screen.getByRole('button', { name: 'Edit how it will go' }));
+    expect(screen.getByRole('heading', { name: /— How will it go\?$/ })).toBeTruthy();
+    expect(readNextButton().textContent).toBe('Back to “Check your picks”');
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— Check your picks$/ })).toBeTruthy();
+  });
+
+  it('walks every step as before for a change started blank', () => {
+    openTemplateJob();
+    act(() => useChangeWizardSessionStore.getState().updateSession(JOB_ID, { linkedTemplate: null }));
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: /— Tell us about the change$/ })).toBeTruthy();
+  });
+});
+
 describe('ChangeWizard — inside SNow Hub (no home screen)', () => {
   beforeEach(() => {
     localStorage.clear();

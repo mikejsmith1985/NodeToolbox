@@ -22,10 +22,11 @@ import {
   type ChangeStepProps, type ChangeWizardSession, type StepMoveOptions,
 } from './changeWizardSession.ts';
 import {
-  buildShellSteps, deriveChangeWizardStep, evaluateStepCompletion, listChangeWizardPhases, listChangeWizardStepIds, readNextStepId, readPaperworkNeed,
+  buildShellSteps, deriveChangeWizardStep, evaluateStepCompletion, listChangeWizardPhases, listJobStepIds, readNextStepId, readPaperworkNeed,
   readPreviousStepId, readStepTitle, resolveResumeStep, type ChangeWizardMode, type ChangeWizardProgress, type ChangeWizardStepId, type PaperworkNeed,
 } from './changeWizardSteps.ts';
 import { useCreatedTaskNumbers } from './useCreatedTaskNumbers.ts';
+import { readPlanningAnswerGaps } from './checkPicksSummary.ts';
 import { buildCtaskEnvironmentPlan, listTaskLabelsByEnvironment, type CtaskEnvironmentPlan, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
 import type { JiraEvidenceAttachment } from './jiraEvidence.ts';
 import { useDefaultJiraEvidenceTicks, useJiraEvidenceChoiceStore, useTickedJiraEvidence } from './jiraEvidenceChoiceStore.ts';
@@ -34,6 +35,7 @@ import StartingPointNotice from './StartingPointNotice.tsx';
 import StartOverControl from './StartOverControl.tsx';
 import AiDraftStep from './steps/AiDraftStep.tsx';
 import WritingEditor from './WritingEditor.tsx';
+import CheckPicksStep from './steps/CheckPicksStep.tsx';
 import ChecksStep from './steps/ChecksStep.tsx';
 import ChooseModeStep from './steps/ChooseModeStep.tsx';
 import CreateNowStep from './steps/CreateNowStep.tsx';
@@ -106,6 +108,7 @@ function renderStep(stepId: ChangeWizardStepId, stepProps: ChangeStepProps, extr
     planning: () => <PlanningStep {...withChoices} />,
     environments: () => <EnvironmentsStep {...withChoices} />,
     tasks: () => <TasksStep {...stepProps} library={extras.library} />,
+    checkPicks: () => <CheckPicksStep {...withChoices} />,
     createChanges: () => <CreateNowStep {...stepProps} runner={extras.runner} taskNamesByEnvironment={readTaskNamesByEnvironment(stepProps.crg.state)} jiraEvidence={extras.jiraEvidence} />,
     checks: () => <ChecksStep {...stepProps} items={extras.items} saver={extras.saver.isActive ? extras.saver : undefined} />,
     paperwork: () => <ProductionPaperworkStep {...stepProps} paperworkNeed={extras.paperworkNeed} />,
@@ -135,7 +138,16 @@ function buildProgress(crg: CrgHook, session: ChangeWizardSession, items: Readin
     paperworkNeed,
     isPaperworkDone: session.isPaperworkDone,
     areChangesCreated: haveAllChangesBeenCreated(crg, session),
+    isStartedFromPicks: isStartedFromPicks(crg, session),
+    planningAnswerGaps: readPlanningAnswerGaps(crg.state),
+    taskCount: crg.state.changeTasks.length,
   };
+}
+
+/** A new change opened from a template, or copied from a change raised before (and the copy went through). */
+function isStartedFromPicks(crg: CrgHook, session: ChangeWizardSession): boolean {
+  if (session.linkedTemplate) return true;
+  return crg.state.cloneChgNumber.trim() !== '' && !crg.state.isCloning && !crg.state.cloneError;
 }
 
 /** A new change: every environment switched on already has its change in ServiceNow. */
@@ -254,7 +266,6 @@ function useStepNavigation(job: WizardJob, crg: CrgHook, session: ChangeWizardSe
 
 /** One change job, from its first step to its result. */
 function ChangeJob({ job, resumedAgeText, startingPoint, onExit, onStartOver }: { job: WizardJob; resumedAgeText: string | null; startingPoint: ChangeStartingPoint | null; onExit: () => void; onStartOver: () => void }) {
-  const mode = readJobMode(job.kind);
   const crg = useCrgState({ storageKey: buildChangeStorageKey(job.jobId) });
   const startingPointHandle = useStartingPoint(crg, startingPoint);
   const { session, updateSession } = useJobSession(job);
@@ -265,13 +276,13 @@ function ChangeJob({ job, resumedAgeText, startingPoint, onExit, onStartOver }: 
   const library = useTemplateLibrary();
   const ctaskEnvironmentPlan = useMemo(() => buildTaskPlan(crg.state), [crg.state]);
   const editedStepIds = session.modify ? listEditedSteps(session.modify.loadedStepValues, readStepValues(crg.state)) : [];
-  const stepIds = listChangeWizardStepIds(mode);
   const paperworkNeed = readPaperworkNeed({ hasProduction: hasProductionEnvironment(crg.state), isRcpActive: isRcpPeriodActive(readRcpRulesEnabled(), readCentralTodayIso()) });
   // A resumed job is judged as it will be once its environment ticks are back.
   const restoredCrg = { ...crg, state: applySavedEnvironments(crg.state, session.enabledEnvironments) };
   const navigationProgress = buildProgress(restoredCrg, session, null, paperworkNeed);
   const { currentStepId, goToStep } = useStepNavigation(job, crg, session, updateSession, navigationProgress);
   useImplementationBackout(crg);
+  const stepIds = listJobStepIds(navigationProgress);
   const isChecking = stepIds.indexOf(currentStepId) >= stepIds.indexOf('aiDraft');
   const issueKeys = useMemo(() => [...crg.state.selectedIssueKeys].sort(), [crg.state.selectedIssueKeys]);
   useDefaultJiraEvidenceTicks(job.jobId, issueKeys, isChecking);
@@ -360,18 +371,42 @@ function ResumeNotice({ resumedAgeText }: { resumedAgeText: string | null }) {
   );
 }
 
+/**
+ * The steps a Next here has shown the user. "Check your picks" shows the details, planning and tasks, so they count as
+ * passed too: should the express lane break later, they stay done and the job does not walk them again.
+ */
+function readStepsSeenHere(currentStepId: ChangeWizardStepId): ChangeWizardStepId[] {
+  return currentStepId === 'checkPicks' ? ['checkPicks', 'details', 'planning', 'tasks'] : [currentStepId];
+}
+
+/** Each of `stepIds` marked passed once. */
+function markStepsReviewed(reviewedStepIds: readonly ChangeWizardStepId[], stepIds: readonly ChangeWizardStepId[]): ChangeWizardStepId[] {
+  return stepIds.reduce<ChangeWizardStepId[]>((marked, stepId) => markStepReviewed(marked, stepId), [...reviewedStepIds]);
+}
+
+/** A step that left the job while on it (the express lane broke on "Check your picks") moves to the first open step. */
+function useLeaveStepNoLongerInJob(stepIds: readonly ChangeWizardStepId[], currentStepId: ChangeWizardStepId, progress: ChangeWizardProgress, goToStep: ChangeJobShellProps['goToStep']) {
+  const isStepInJob = stepIds.includes(currentStepId);
+  const fallbackStepId = deriveChangeWizardStep(progress);
+  useEffect(() => {
+    if (!isStepInJob) goToStep(fallbackStepId, { returnToStepId: null });
+  }, [isStepInJob, fallbackStepId, goToStep]);
+}
+
 /** The guided frame itself, around the current step. */
 function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, goToStep, startingPoint, extras }: ChangeJobShellProps) {
-  const stepIds = listChangeWizardStepIds(session.mode);
+  const stepIds = listJobStepIds(progress);
+  useLeaveStepNoLongerInJob(stepIds, currentStepId, progress, goToStep);
   const currentIndex = stepIds.indexOf(currentStepId);
   const isFinishStep = currentStepId === 'finish';
   const completion = evaluateStepCompletion(currentStepId, progress);
   const finishGate = isFinishStep ? readFinishGate(session, extras.runner, progress)
     : currentStepId === 'createChanges' ? readCreateNowGate(extras.runner, progress, crg.state) : null;
   // Next goes to the next step that has something to do: a step with nothing to do is passed by (Q2).
-  const moveForward = () => goToStep(readNextStepId(currentStepId, progress), { reviewedStepIds: markStepReviewed(session.reviewedStepIds, currentStepId) });
-  // Opened from a fix button: Next goes straight back to where the fix was asked for (GH #468).
-  const returnStepId = session.returnToStepId && session.returnToStepId !== currentStepId ? session.returnToStepId : null;
+  const moveForward = () => goToStep(readNextStepId(currentStepId, progress), { reviewedStepIds: markStepsReviewed(session.reviewedStepIds, readStepsSeenHere(currentStepId)) });
+  // Opened from a fix button: Next goes straight back to where the fix was asked for (GH #468) — while that step is
+  // still part of the job ("Check your picks" leaves it once the express lane breaks).
+  const returnStepId = session.returnToStepId && session.returnToStepId !== currentStepId && stepIds.includes(session.returnToStepId) ? session.returnToStepId : null;
   const returnLabel = returnStepId ? `Back to “${readStepTitle(returnStepId, session.mode)}”` : undefined;
   const moveToStep = (stepId: ChangeWizardStepId, options?: StepMoveOptions) => goToStep(stepId, { returnToStepId: options?.shouldReturnHere ? currentStepId : null });
   // A finished step's chip jumps to it; going back to one offers the way straight back here.
