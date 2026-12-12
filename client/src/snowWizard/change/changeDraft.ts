@@ -32,8 +32,11 @@ const PRODUCTION_ENVIRONMENT_KEYS: readonly DraftEnvironmentKey[] = ['prd', 'pfi
  * The required values on "Tell us about the change", each named exactly as its box is labelled (so "Show me" and the
  * blocked reason point at the same box), and as a test of the draft.
  */
+/** The title's name in the details gaps; the express lane looks for it, because Scope's Next writes the title. */
+export const TITLE_DETAIL_LABEL = 'Title';
+
 const REQUIRED_DETAILS: ReadonlyArray<{ label: string; isMissing: (draft: CrgDraftState) => boolean }> = [
-  { label: 'Title', isMissing: (draft) => draft.generatedShortDescription.trim() === '' },
+  { label: TITLE_DETAIL_LABEL, isMissing: (draft) => draft.generatedShortDescription.trim() === '' },
   { label: 'Category', isMissing: (draft) => draft.chgBasicInfo.category.trim() === '' },
   { label: 'Change type', isMissing: (draft) => draft.chgBasicInfo.changeType.trim() === '' },
   { label: 'Assignment group', isMissing: (draft) => draft.chgBasicInfo.assignmentGroup.sysId === '' },

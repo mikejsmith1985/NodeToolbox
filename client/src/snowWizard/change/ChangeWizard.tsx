@@ -13,6 +13,7 @@ import { readRcpRulesEnabled } from '../../views/SnowHub/rcp/rcpApprovalEmail.ts
 import { isRcpPeriodActive, readCentralTodayIso } from '../../views/SnowHub/rcp/rcpRules.ts';
 import type { ChangeEntry, WizardJobProps } from '../shell/wizardJobProps.ts';
 import { useWizardJobStore, type WizardJob, type WizardJobKind } from '../shell/wizardJobStore.ts';
+import { describeAge } from '../shell/describeAge.ts';
 import {
   DRAFT_ENVIRONMENTS, buildEnvironmentValueByKey, hasProductionEnvironment, readDetailsGaps, readEnabledPlanEnvironments,
   readEnvironmentProblems, readPlanningGaps, type CrgDraftState, type CrgHook,
@@ -345,15 +346,6 @@ function JobFrameActions({ createdChangeNumbers, onExit, onStartOver }: JobFrame
   );
 }
 
-const MINUTES_PER_HOUR = 60;
-const MILLISECONDS_PER_MINUTE = 60_000;
-
-/** "5 minute(s) ago" / "3 hour(s) ago": how long since a job was last worked on. */
-function describeJobAge(updatedAt: number, now: number): string {
-  const minutesAgo = Math.max(0, Math.round((now - updatedAt) / MILLISECONDS_PER_MINUTE));
-  return minutesAgo < MINUTES_PER_HOUR ? `${minutesAgo} minute(s) ago` : `${Math.round(minutesAgo / MINUTES_PER_HOUR)} hour(s) ago`;
-}
-
 /** The guided frame around the current step. */
 function ChangeJobShell(props: ChangeJobShellProps) {
   return <ChangeJobFrame {...props} />;
@@ -517,7 +509,7 @@ function beginChangeJob(jobKind: WizardJobKind, nextStartingPoint: ChangeStartin
   if (nextStartingPoint?.kind === 'template') {
     useChangeWizardSessionStore.getState().updateSession(job.jobId, { linkedTemplate: { id: nextStartingPoint.template.id, name: nextStartingPoint.template.name } });
   }
-  return { job, resumedAgeText: isReopened ? describeJobAge(job.updatedAt, Date.now()) : null };
+  return { job, resumedAgeText: isReopened ? describeAge(job.updatedAt) : null };
 }
 
 /** The "Make or change a change" job. */

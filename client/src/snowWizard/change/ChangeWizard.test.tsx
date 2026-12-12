@@ -189,7 +189,7 @@ describe('ChangeWizard — new change', () => {
 
   it('picks up the change already under way and says so, with Start over for a fresh one', () => {
     openJobAt('details');
-    expect(screen.getByRole('status').textContent).toMatch(/Picking up where you left off \(0 minute\(s\) ago\)/);
+    expect(screen.getByRole('status').textContent).toMatch(/Picking up where you left off \(0 minutes ago\)/);
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
     expect(screen.queryByText(/Picking up where you left off/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Start over' })).toBeTruthy();

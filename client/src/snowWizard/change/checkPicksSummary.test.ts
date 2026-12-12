@@ -59,7 +59,7 @@ describe('buildPickSections', () => {
 
   it('shows each window as entered, and each task with its changes and timing', () => {
     const sections = buildPickSections(buildTemplateDraft(), CHOICES);
-    expect(sections[2].rows).toEqual([{ label: 'PRD', value: '2026-10-24 22:00 to 2026-10-25 01:00' }]);
+    expect(sections[2].rows).toEqual([{ label: 'PRD', value: '2026-10-24 22:00 to 2026-10-25 01:00 (Central time)' }]);
     expect(sections[3].rows[0].label).toBe('Deploy');
     expect(sections[3].rows[0].value).toMatch(/^On PRD, implementation 30 minutes/);
     expect(sections[3].rows[1]).toEqual({ label: 'Task 2', value: 'On PRD, no timing yet' });

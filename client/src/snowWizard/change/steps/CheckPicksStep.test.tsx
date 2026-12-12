@@ -24,7 +24,7 @@ describe('CheckPicksStep', () => {
     render(<CheckPicksStep crg={buildCrg()} session={createChangeWizardSession('create')} updateSession={vi.fn()} goToStep={vi.fn()} choiceOptions={{}} />);
     const aboutGroup = screen.getByRole('region', { name: 'About the change' });
     expect(within(aboutGroup).getByRole('rowheader', { name: 'Owner' }).nextSibling?.textContent).toBe('Jane Doe');
-    expect(within(screen.getByRole('region', { name: 'Where and when' })).getByText('2026-10-24 22:00 to 2026-10-25 01:00')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Where and when' })).getByText('2026-10-24 22:00 to 2026-10-25 01:00 (Central time)')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Tasks' })).getByText('Nothing picked yet.')).toBeTruthy();
   });
 

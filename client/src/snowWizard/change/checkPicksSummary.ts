@@ -11,6 +11,7 @@ import type { ChangeWizardStepId } from './changeWizardSteps.ts';
 import { readTaskEnvironmentTicks, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
 import { describeTaskCard } from './taskCards.ts';
 import { describeTaskTiming } from './taskTimeline.ts';
+import { CENTRAL_TIME_LABEL } from '../../utils/centralTime.ts';
 
 /** One pick: what it is, and what was picked. */
 export interface PickRow {
@@ -78,7 +79,7 @@ function buildEnvironmentRows(draft: CrgDraftState): PickRow[] {
   return DRAFT_ENVIRONMENTS.filter(({ stateKey }) => draft[stateKey].isEnabled).map(({ stateKey, label }) => {
     const { plannedStartDate, plannedEndDate } = draft[stateKey];
     const hasWindow = plannedStartDate !== '' && plannedEndDate !== '';
-    return { label, value: hasWindow ? `${formatFormDateTime(plannedStartDate)} to ${formatFormDateTime(plannedEndDate)}` : 'No window yet' };
+    return { label, value: hasWindow ? `${formatFormDateTime(plannedStartDate)} to ${formatFormDateTime(plannedEndDate)} (${CENTRAL_TIME_LABEL})` : 'No window yet' };
   });
 }
 

@@ -5,6 +5,7 @@
 // plain lists of gaps, so this module needs no ServiceNow or React and is unit-tested on its own.
 
 import type { GuidedFlowPhase, GuidedFlowStep } from '../../components/GuidedFlow/GuidedFlowShell.tsx';
+import { TITLE_DETAIL_LABEL } from './changeDraft.ts';
 
 /** Whether the job raises new changes or edits one that exists. */
 export type ChangeWizardMode = 'create' | 'modify';
@@ -105,9 +106,6 @@ export function listChangeWizardStepIds(mode: ChangeWizardMode): ChangeWizardSte
   return [...(mode === 'modify' ? MODIFY_STEP_IDS : CREATE_STEP_IDS)];
 }
 
-// The title is written from the Jira issues when Next is pressed on Scope, so it never keeps a change off the lane.
-const TITLE_GAP = 'a title';
-
 /**
  * The template express lane (B2): people almost always start from a template (owner), and then the details, the
  * planning answers and the tasks are already picked. Such a change only asks for its Jira issues and its windows, then
@@ -116,7 +114,8 @@ const TITLE_GAP = 'a title';
  */
 export function isExpressLane(progress: ChangeWizardProgress): boolean {
   if (progress.mode !== 'create' || !progress.isStartedFromPicks) return false;
-  const detailsGapsAfterScope = progress.detailsGaps.filter((gap) => gap !== TITLE_GAP);
+  // The title is written from the Jira issues when Next is pressed on Scope, so it never keeps a change off the lane.
+  const detailsGapsAfterScope = progress.detailsGaps.filter((gap) => gap !== TITLE_DETAIL_LABEL);
   return detailsGapsAfterScope.length === 0 && (progress.planningAnswerGaps ?? []).length === 0 && (progress.taskCount ?? 0) > 0;
 }
 
@@ -191,7 +190,8 @@ export function listSkippedStepIds(progress: ChangeWizardProgress): ChangeWizard
 function isStepPassedBy(stepId: ChangeWizardStepId, progress: ChangeWizardProgress): boolean {
   if (listSkippedStepIds(progress).includes(stepId)) return true;
   if (!EXPRESS_SUMMARISED_STEP_IDS.includes(stepId) || !isExpressLane(progress)) return false;
-  // The lane itself needs the details and answers complete; the tasks must also be timed, which the lane does not check.
+  // The lane itself needs the details and answers complete; the task cards must also pass their own check (a short
+  // description and a change to go on). Timings are asked for later, on "Copilot writes it".
   return stepId !== 'tasks' || evaluateStepGate('tasks', progress).canGoNext;
 }
 

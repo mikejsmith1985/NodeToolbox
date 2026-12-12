@@ -78,7 +78,7 @@ function ChangePicks({ crg, choiceOptions }: { crg: CrgHook; choiceOptions: Snow
       <SnowLookupField shouldWarnWhenUnpicked label="Assignment group" tableName="sys_user_group" value={basicInfo.assignmentGroup} onChange={(assignmentGroup) => setBasicInfo({ assignmentGroup })} />
       <SnowLookupField shouldWarnWhenUnpicked label="Owner" tableName="sys_user" value={basicInfo.assignedTo} onChange={(assignedTo) => setBasicInfo({ assignedTo })} />
       <SnowLookupField shouldWarnWhenUnpicked label="Requested by" tableName="sys_user" value={basicInfo.requestedBy} onChange={(requestedBy) => setBasicInfo({ requestedBy })} />
-      <SnowLookupField shouldWarnWhenUnpicked label="Configuration item" tableName="cmdb_ci" value={basicInfo.configItem} onChange={(configItem) => setBasicInfo({ configItem })} />
+      <SnowLookupField shouldWarnWhenUnpicked label="System (configuration item)" tableName="cmdb_ci" value={basicInfo.configItem} onChange={(configItem) => setBasicInfo({ configItem })} />
       <SnowLookupField shouldWarnWhenUnpicked label="Change manager" tableName="sys_user" value={basicInfo.changeManager} onChange={(changeManager) => setBasicInfo({ changeManager })} />
       <SnowLookupField shouldWarnWhenUnpicked label="Tester" tableName="sys_user" value={basicInfo.tester} onChange={(tester) => setBasicInfo({ tester })} />
       <SnowLookupField shouldWarnWhenUnpicked label="Service manager" tableName="sys_user" value={basicInfo.serviceManager} onChange={(serviceManager) => setBasicInfo({ serviceManager })} />
@@ -118,7 +118,7 @@ function EnvironmentPicks({ crg }: { crg: CrgHook }) {
             {ENVIRONMENT_DESCRIPTIONS[entry.label]}
           </label>
           {crg.state[entry.stateKey].isEnabled ? (
-            <SnowLookupField shouldWarnWhenUnpicked label={`${entry.label} configuration item`} tableName="cmdb_ci" value={crg.state[entry.stateKey].configItem}
+            <SnowLookupField shouldWarnWhenUnpicked label={`System for ${entry.label} (configuration item)`} tableName="cmdb_ci" value={crg.state[entry.stateKey].configItem}
               onChange={(configItem) => crg.actions.updateEnvironment(entry.key, { configItem })} />
           ) : null}
         </div>

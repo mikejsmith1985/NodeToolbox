@@ -134,7 +134,7 @@ describe('deriveChangeWizardStep and resolveResumeStep', () => {
   });
 
   it('never resumes ahead of a step whose prerequisites are missing', () => {
-    const progress = buildCompleteProgress({ detailsGaps: ['an owner'] });
+    const progress = buildCompleteProgress({ detailsGaps: ['Owner'] });
     expect(resolveResumeStep('checks', progress)).toBe('details');
     expect(resolveResumeStep('scope', progress)).toBe('scope');
   });
@@ -205,7 +205,7 @@ describe('the template express lane (B2)', () => {
   function buildTemplateProgress(overrides: Partial<ChangeWizardProgress> = {}): ChangeWizardProgress {
     return buildCompleteProgress({
       reviewedStepIds: [], areChangesCreated: false, isStartedFromPicks: true, planningAnswerGaps: [], taskCount: 2,
-      detailsGaps: ['a title'], planningGaps: ['the implementation plan'], ...overrides,
+      detailsGaps: ['Title'], planningGaps: ['the implementation plan'], ...overrides,
     });
   }
 
@@ -225,14 +225,14 @@ describe('the template express lane (B2)', () => {
     expect(stateById).toMatchObject({ details: 'done', planning: 'done', tasks: 'done', environments: 'current', checkPicks: 'todo' });
   });
 
-  it('keeps the tasks on the walk while a task still needs its timing', () => {
-    const progress = buildTemplateProgress({ taskProblems: ['Task 1 has no timing yet.'] });
+  it('keeps the tasks on the walk while a task card still has a problem', () => {
+    const progress = buildTemplateProgress({ taskProblems: ['Task 1 needs a short description.'] });
     expect(listWalkStepIds(progress)).toEqual(['scope', 'environments', 'tasks', 'checkPicks', 'aiDraft', 'createChanges', 'checks', 'finish']);
   });
 
   it('falls back to the full walk when a pick is missing, the change was started blank, or it is a modify', () => {
     const fullWalk = ['scope', 'details', 'planning', 'environments', 'tasks', 'aiDraft', 'createChanges', 'checks', 'finish'];
-    expect(listWalkStepIds(buildTemplateProgress({ detailsGaps: ['an owner'] }))).toEqual(fullWalk);
+    expect(listWalkStepIds(buildTemplateProgress({ detailsGaps: ['Owner'] }))).toEqual(fullWalk);
     expect(listWalkStepIds(buildTemplateProgress({ planningAnswerGaps: ['Has it been tested?'] }))).toEqual(fullWalk);
     expect(listWalkStepIds(buildTemplateProgress({ taskCount: 0 }))).toEqual(fullWalk);
     expect(listWalkStepIds(buildTemplateProgress({ isStartedFromPicks: false }))).toEqual(fullWalk);
@@ -244,7 +244,7 @@ describe('the template express lane (B2)', () => {
     expect(listJobStepIds(onLane)).toContain('checkPicks');
     expect(resolveResumeStep('checkPicks', onLane)).toBe('checkPicks');
     expect(deriveChangeWizardStep(onLane)).toBe('checkPicks');
-    const offLane = { ...onLane, detailsGaps: ['an owner'] };
+    const offLane = { ...onLane, detailsGaps: ['Owner'] };
     expect(listJobStepIds(offLane)).not.toContain('checkPicks');
     expect(resolveResumeStep('checkPicks', offLane)).toBe('details');
   });
