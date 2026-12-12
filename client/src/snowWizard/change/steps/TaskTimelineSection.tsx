@@ -131,7 +131,7 @@ export default function TaskTimelineSection({ crg }: { crg: CrgHook }) {
         work and what you have told us, and says which tasks run at the same time, which are only on stand-by, and which
         must wait for a set time. Change any of that under “Runs”.
       </p>
-      <PromptRound promptText={buildTaskTimelinePrompt(state)} copyLabel="Copy the timing prompt" readButtonLabel="Read the timings" onReadReply={handleReadReply} />
+      <PromptRound promptText={buildTaskTimelinePrompt(state)} readButtonLabel="Read the timings" onReadReply={handleReadReply} />
       {timelines.map((timeline) => <TimelineTable key={timeline.label} timeline={timeline} onPlacementChange={handlePlacementChange} />)}
       {overruns.map((overrun) => <p key={overrun} className={styles.errorText}>{overrun}</p>)}
     </section>

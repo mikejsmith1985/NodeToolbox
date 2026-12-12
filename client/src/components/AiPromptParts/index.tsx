@@ -12,28 +12,8 @@ import { copyToClipboard } from '../../views/FeatureCanvas/ai/clipboard.ts';
 import {
   ASSISTANT_MESSAGE_CHARACTER_LIMIT, buildAssistantPromptFile, isPromptTooLongForOneMessage, splitPromptIntoParts,
 } from '../../utils/aiPromptParts.ts';
+import { downloadPromptFile, type PromptFile } from '../../utils/downloadPromptFile.ts';
 import styles from './AiPromptParts.module.css';
-
-// How long the browser keeps the download's temporary URL alive before it is released.
-const DOWNLOAD_URL_RELEASE_MS = 10_000;
-
-/** One built file, as the file-builder returns it. */
-interface PromptFile {
-  fileName: string;
-  blob: Blob;
-}
-
-/** Hands a built file to the browser's own download, so it lands in the user's Downloads folder. */
-function downloadPromptFile(promptFile: PromptFile): void {
-  const objectUrl = URL.createObjectURL(promptFile.blob);
-  const downloadLink = document.createElement('a');
-  downloadLink.href = objectUrl;
-  downloadLink.download = promptFile.fileName;
-  document.body.append(downloadLink);
-  downloadLink.click();
-  downloadLink.remove();
-  setTimeout(() => URL.revokeObjectURL(objectUrl), DOWNLOAD_URL_RELEASE_MS);
-}
 
 interface AiPromptPartsProps {
   /** The whole prompt; nothing shows when it fits one Copilot message. */

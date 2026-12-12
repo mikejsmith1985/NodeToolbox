@@ -6,30 +6,35 @@ import { describe, expect, it, vi } from 'vitest';
 import PromptRound from './PromptRound.tsx';
 
 describe('PromptRound', () => {
-  it('offers a prompt too long for one AI Mode message in parts, the whole prompt still beside it (GH #499)', () => {
+  it('sends the prompt only part by part — no whole-prompt box — and asks back for one answer (owner, 2026-12-12)', () => {
     const longPrompt = Array.from({ length: 300 }, (_unused, lineIndex) => `line ${lineIndex} ${'w'.repeat(60)}`).join('\n');
-    render(<PromptRound promptText={longPrompt} copyLabel="Copy the prompt" readButtonLabel="Read the reply" onReadReply={vi.fn(() => '')} />);
+    render(<PromptRound promptText={longPrompt} readButtonLabel="Read the reply" onReadReply={vi.fn(() => '')} />);
     expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Copy the prompt' })).toBeTruthy();
-    expect((screen.getByLabelText(/Copy this and paste it/) as HTMLTextAreaElement).value).toBe(longPrompt);
+    expect(screen.queryByRole('button', { name: 'Copy the prompt' })).toBeNull();
+    expect(screen.queryByDisplayValue(longPrompt)).toBeNull();
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+  });
+
+  it('shows a short prompt as part 1 of 1, the same way', () => {
+    render(<PromptRound promptText="Review this change" readButtonLabel="Read the reply" onReadReply={vi.fn(() => '')} />);
+    expect(screen.getByRole('button', { name: 'Copy part 1 of 1' })).toBeTruthy();
   });
 
   it("names Copilot, the team's assistant, in every step, never a generic AI assistant", () => {
-    render(<PromptRound promptText="Review this change" copyLabel="Copy the prompt" readButtonLabel="Read the reply" onReadReply={vi.fn(() => ({ message: 'x', followUpPrompt: 'again' }))} />);
-    expect(screen.getByLabelText('1. Copy this and paste it into Copilot')).toBeTruthy();
-    expect(screen.getByLabelText('2. Paste Copilot’s whole reply here')).toBeTruthy();
+    render(<PromptRound promptText="Review this change" readButtonLabel="Read the reply" onReadReply={vi.fn(() => ({ message: 'x', followUpPrompt: 'again' }))} />);
+    expect(screen.getByText('1. Send the prompt to Copilot')).toBeTruthy();
+    expect(screen.getByLabelText('2. Paste Copilot’s answer here')).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'reply' } });
     fireEvent.click(screen.getByRole('button', { name: 'Read the reply' }));
     expect(screen.getByLabelText('Follow-up for the same Copilot chat')).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/AI assistant|AI chat|the assistant/);
   });
 
-  it('shows the prompt, waits for a reply, then reports what the reader said', () => {
+  it('offers the prompt, waits for a reply, then reports what the reader said', () => {
     const onReadReply = vi.fn(() => 'Read 2 suggestions.');
-    render(<PromptRound promptText="Review this change" copyLabel="Copy the prompt" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
+    render(<PromptRound promptText="Review this change" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
 
-    expect(screen.getByDisplayValue('Review this change')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Copy the prompt' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Copy part 1 of 1' })).toBeTruthy();
     const readButton = screen.getByRole('button', { name: 'Read the reply' }) as HTMLButtonElement;
     expect(readButton.disabled).toBe(true);
 
@@ -41,7 +46,7 @@ describe('PromptRound', () => {
 
   it('offers a follow-up to copy when the reply strayed, and clears the box so the next reply is read on paste (GH #499)', () => {
     const onReadReply = vi.fn(() => ({ message: 'No timings could be read.', followUpPrompt: 'Your last reply was not in the form I need.' }));
-    render(<PromptRound promptText="Time these" copyLabel="Copy the prompt" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
+    render(<PromptRound promptText="Time these" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
 
     fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'CTASK01 | 13:00 | 14:30' } });
     fireEvent.click(screen.getByRole('button', { name: 'Read the reply' }));
@@ -61,7 +66,7 @@ describe('PromptRound', () => {
     const onReadReply = vi.fn(() => 'Read 3 fields.');
     const readText = vi.fn(async () => 'BACKOUT_PLAN: 1. Redeploy v1');
     Object.defineProperty(navigator, 'clipboard', { value: { readText, writeText: vi.fn(async () => undefined) }, configurable: true });
-    render(<PromptRound promptText="Prompt" copyLabel="Copy the prompt" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
+    render(<PromptRound promptText="Prompt" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
     fireEvent.click(screen.getByRole('button', { name: 'Paste from clipboard' }));
     await screen.findByText('Read 3 fields.');
     expect(onReadReply).toHaveBeenCalledWith('BACKOUT_PLAN: 1. Redeploy v1');
@@ -75,7 +80,7 @@ describe('PromptRound', () => {
 
   it('stops waiting for a clipboard the browser never answers, and puts the cursor in the reply box', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: { readText: vi.fn(() => new Promise<string>(() => undefined)) }, configurable: true });
-    render(<PromptRound promptText="Prompt" copyLabel="Copy the prompt" readButtonLabel="Read the reply" onReadReply={vi.fn(() => '')} />);
+    render(<PromptRound promptText="Prompt" readButtonLabel="Read the reply" onReadReply={vi.fn(() => '')} />);
     fireEvent.click(screen.getByRole('button', { name: 'Paste from clipboard' }));
     await screen.findByText(/press Ctrl\+V now/, undefined, { timeout: 4000 });
     expect(document.activeElement).toBe(screen.getByLabelText(/Paste Copilot/));
@@ -83,7 +88,7 @@ describe('PromptRound', () => {
 
   it('reads a reply pasted into the empty box straight away', () => {
     const onReadReply = vi.fn(() => 'Read 1 field.');
-    render(<PromptRound promptText="Prompt" copyLabel="Copy the prompt" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
+    render(<PromptRound promptText="Prompt" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
     fireEvent.paste(screen.getByLabelText(/Paste Copilot/), { clipboardData: { getData: () => 'SUMMARY: x' } });
     expect(onReadReply).toHaveBeenCalledWith('SUMMARY: x');
     expect(screen.getByRole('status').textContent).toBe('Read 1 field.');

@@ -10,6 +10,7 @@ import { linkProblemsToNewChange } from '../problems/changeProblems.ts';
 import { fetchReviewedCtasks, saveCtaskPlannedDates } from '../chgFormula/ctaskReviewApi.ts';
 import type { CrgTemplate, CtaskTemplate, CtaskTemplateData } from './useCrgState.ts';
 import { buildEnvironmentChangePayload, createChangeTask, fetchChangeTaskDefaults, fetchChangeTasksAttachedToChange, formatSnowDateTimeForApi, listEnvironmentDateOrderErrors, NO_ENABLED_ENVIRONMENT_MESSAGE, reconcileStagedChangeTasks, updateChangeTaskRecord, useCrgState } from './useCrgState.ts';
+import { DEFAULT_CONFLICT_RESOLUTION_TEXT } from '../conflictResolution.ts';
 
 vi.mock('../../../services/jiraApi.ts', () => ({
   jiraGet: vi.fn(),
@@ -739,6 +740,8 @@ describe('useCrgState', () => {
       expect(result.current.state.isCloning).toBe(false);
       expect(result.current.state.cloneError).toBeNull();
       expect(result.current.state.generatedShortDescription).toBe('Deploy v2');
+      // The record left Conflict Resolution empty, so the standard wording fills it.
+      expect(result.current.state.generatedConflictResolution).toBe(DEFAULT_CONFLICT_RESOLUTION_TEXT);
       expect(result.current.state.chgBasicInfo.category).toBe('software');
       expect(result.current.state.chgBasicInfo.changeType).toBe('normal');
       expect(result.current.state.chgBasicInfo.assignmentGroup).toEqual({ sysId: 'grp-001', displayName: 'Platform Team' });
@@ -1086,6 +1089,26 @@ describe('useCrgState', () => {
       );
       expect(result.current.state.submitResult).toBe(NO_ENABLED_ENVIRONMENT_MESSAGE);
       expect(result.current.state.isSubmitting).toBe(false);
+    });
+
+    it('writes the Conflict Resolution field with the standard wording unless the user changed it (owner, 2026-12-12)', async () => {
+      vi.mocked(snowFetch)
+        .mockResolvedValueOnce({ result: { number: 'CHG0001234', sys_id: 'chg-sys-001' } } as never)
+        .mockResolvedValueOnce({ result: [] } as never);
+
+      const { result } = await advanceToChangeDetailsStep();
+      expect(result.current.state.generatedConflictResolution).toBe(DEFAULT_CONFLICT_RESOLUTION_TEXT);
+      act(() => { result.current.actions.updateGeneratedField('conflictResolution', 'Runs beside CHG0005555; no shared systems.'); });
+
+      await act(async () => {
+        await result.current.actions.createChg();
+      });
+
+      const createCall = vi.mocked(snowFetch).mock.calls.find(([requestPath, requestInit]) => (
+        requestPath === '/api/now/table/change_request' && (requestInit as RequestInit | undefined)?.method === 'POST'
+      ));
+      const postedBody = JSON.parse(String((createCall?.[1] as RequestInit).body)) as Record<string, unknown>;
+      expect(postedBody.u_conflict_resolution).toBe('Runs beside CHG0005555; no shared systems.');
     });
 
     it('POSTs the generated fields to the SNow table endpoint and records the CHG number', async () => {

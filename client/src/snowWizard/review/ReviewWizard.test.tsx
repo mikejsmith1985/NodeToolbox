@@ -10,6 +10,7 @@ import { runChangeReview, type ChangeReviewResult } from './changeReview.ts';
 import { COACHING_PHRASES } from './coachingNote.ts';
 import { isReadOnlySnowTransport } from './readOnlyTransport.ts';
 import ReviewWizard from './ReviewWizard.tsx';
+import { copyEveryPromptPart } from '../shell/promptPartsTestSupport.ts';
 
 vi.mock('./changeReview.ts', () => ({ runChangeReview: vi.fn(), AUTHOR_ONLY_ITEM_IDS: new Set(['riskCheck', 'prbs']) }));
 
@@ -97,10 +98,9 @@ describe('ReviewWizard', () => {
     mockedRunChangeReview.mockResolvedValue(buildReview());
     render(<ReviewWizard onExit={vi.fn()} />);
     await findChange('CHG0012345');
-    const promptText = (screen.getByLabelText(/Copy this and paste it into Copilot/) as HTMLTextAreaElement).value;
+    const promptText = await copyEveryPromptPart();
     expect(promptText).toContain('Change: CHG0012345');
     expect(promptText).toContain('- Outage record: NEEDS ACTION — No outage is recorded.');
-    expect(screen.getByRole('button', { name: 'Copy the prompt' })).toBeTruthy();
   });
 
   it('turns the note agreed with the AI assistant into the coaching note, and can put the Wizard\'s own back', async () => {

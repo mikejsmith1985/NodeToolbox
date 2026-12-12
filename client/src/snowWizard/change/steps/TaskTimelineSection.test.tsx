@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCrgState, type CtaskTemplate } from '../../../views/SnowHub/hooks/useCrgState.ts';
 import TaskTimelineSection from './TaskTimelineSection.tsx';
+import { copyEveryPromptPart } from '../../shell/promptPartsTestSupport.ts';
 
 vi.mock('../../../services/jiraApi.ts', () => ({ jiraGet: vi.fn(async () => []) }));
 vi.mock('../../../services/snowApi.ts', () => ({ snowFetch: vi.fn(async () => ({ result: [] })) }));
@@ -49,9 +50,9 @@ function readTimelineRows(): string[] {
 describe('TaskTimelineSection', () => {
   beforeEach(() => localStorage.clear());
 
-  it('offers a timing prompt naming every task', () => {
+  it('offers a timing prompt naming every task', async () => {
     render(<Harness windowEnd="2026-10-25T01:00" />);
-    const promptText = (screen.getByLabelText(/Copy this and paste it/) as HTMLTextAreaElement).value;
+    const promptText = await copyEveryPromptPart();
     expect(promptText).toContain('T1 — Business Checkout');
     expect(promptText).toContain('T2 — Deploy payments');
   });

@@ -27,6 +27,7 @@ const TRACKED_RECORD_FIELDS: ReadonlyArray<{ recordField: string; label: string;
   { recordField: 'description', label: 'Description', stepId: 'details' },
   { recordField: 'justification', label: 'Justification', stepId: 'details' },
   { recordField: 'risk_impact_analysis', label: 'Risk and impact', stepId: 'details' },
+  { recordField: 'u_conflict_resolution', label: 'Conflict resolution', stepId: 'details' },
   { recordField: 'category', label: 'Category', stepId: 'details' },
   { recordField: 'type', label: 'Change type', stepId: 'details' },
   { recordField: 'requested_by', label: 'Requested by', stepId: 'details' },
@@ -59,7 +60,7 @@ function readDetailsValues(draft: CrgDraftState): Record<string, string> {
   const basicInfo = draft.chgBasicInfo;
   return {
     Title: draft.generatedShortDescription, Description: draft.generatedDescription, Justification: draft.generatedJustification,
-    'Risk and impact': draft.generatedRiskImpact, Category: basicInfo.category, 'Change type': basicInfo.changeType,
+    'Risk and impact': draft.generatedRiskImpact, 'Conflict resolution': draft.generatedConflictResolution, Category: basicInfo.category, 'Change type': basicInfo.changeType,
     'Requested by': basicInfo.requestedBy.sysId, 'Assignment group': basicInfo.assignmentGroup.sysId, Owner: basicInfo.assignedTo.sysId,
     'Configuration item': basicInfo.configItem.sysId, Expedited: String(basicInfo.isExpedited),
   };

@@ -125,7 +125,7 @@ export default function AiDraftStep({ crg, purpose = 'write', buildPrompt = buil
   return (
     <div>
       <p className={styles.stepIntro}>{words.intro}</p>
-      <PromptRound promptText={promptText} copyLabel="Copy the prompt" readButtonLabel="Read the reply" onReadReply={handleReadReply} />
+      <PromptRound promptText={promptText} readButtonLabel="Read the reply" onReadReply={handleReadReply} />
       {draftReply && draftReply.suggestions.length > 0 ? <SuggestionPicker draftReply={draftReply} applyVerb={words.applyVerb} onFill={fillTicked} /> : null}
       {filledCount !== null ? (
         <p className={styles.successText} role="status">{`✓ ${words.doneVerb} ${countFields(filledCount)}. Press Next to go on.`}</p>

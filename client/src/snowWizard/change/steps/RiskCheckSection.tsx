@@ -87,7 +87,7 @@ function InlineRound({ promptSession, onClose, onApplied }: InlineRoundProps) {
   return (
     <div>
       <p className={styles.hint}>{promptSession.instructions}</p>
-      <PromptRound promptText={promptSession.promptText} copyLabel="Copy the prompt" readButtonLabel={promptSession.applyButtonLabel} onReadReply={readReply} />
+      <PromptRound promptText={promptSession.promptText} readButtonLabel={promptSession.applyButtonLabel} onReadReply={readReply} />
       <div className={styles.buttonRow}><button type="button" className={styles.secondaryButton} onClick={onClose}>Close this round</button></div>
     </div>
   );

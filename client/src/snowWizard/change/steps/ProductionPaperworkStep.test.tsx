@@ -34,7 +34,7 @@ describe('ProductionPaperworkStep', () => {
   it('offers the email prompt and the change plan, and counts either as done', () => {
     const updateSession = vi.fn();
     render(<Harness paperworkNeed={NEEDED} updateSession={updateSession} isProduction />);
-    expect(screen.getByRole('button', { name: 'Copy the email prompt' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Open the change plan to save as PDF' }));
     expect(openChangePlanForPrinting).toHaveBeenCalledWith(expect.stringContaining('New change'));

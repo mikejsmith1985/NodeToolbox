@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { useEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_CONFLICT_RESOLUTION_TEXT } from '../../../views/SnowHub/conflictResolution.ts';
 import { useCrgState } from '../../../views/SnowHub/hooks/useCrgState.ts';
 import { readDetailsGaps } from '../changeDraft.ts';
 import { createChangeWizardSession } from '../changeWizardSession.ts';
@@ -39,5 +40,18 @@ describe('DetailsStep', () => {
     render(<Harness />);
     expect((screen.getByText('More options').closest('details') as HTMLDetailsElement).open).toBe(true);
     expect(document.body.textContent).not.toMatch(/u_[a-z]|cmdb_ci|customfield_|sys_id/);
+  });
+
+  it('starts Conflict resolution with the standard wording, keeps it editable, and puts it back in one click', () => {
+    localStorage.clear();
+    render(<Harness />);
+    const conflictField = screen.getByLabelText('Conflict resolution') as HTMLTextAreaElement;
+    expect(conflictField.value).toBe(DEFAULT_CONFLICT_RESOLUTION_TEXT);
+    expect(screen.queryByRole('button', { name: 'Use the standard wording' })).toBeNull();
+
+    fireEvent.change(conflictField, { target: { value: 'Shares the window with CHG0005555.' } });
+    expect((screen.getByLabelText('Conflict resolution') as HTMLTextAreaElement).value).toBe('Shares the window with CHG0005555.');
+    fireEvent.click(screen.getByRole('button', { name: 'Use the standard wording' }));
+    expect((screen.getByLabelText('Conflict resolution') as HTMLTextAreaElement).value).toBe(DEFAULT_CONFLICT_RESOLUTION_TEXT);
   });
 });
