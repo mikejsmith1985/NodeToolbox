@@ -11,17 +11,18 @@
 
 import { stripCodeFences, CODE_BLOCK_REPLY_INSTRUCTION } from '../../views/SnowHub/chgFormula/assistantReplyText.ts';
 import {
-  buildFillInTable, buildFormatFixPrompt, describeFillInRules, findHeaderColumns, readDurationCellMinutes, splitReplyCells,
+  FILL_IN_BLANK, buildFillInTable, buildFormatFixPrompt, describeFillInRules, findHeaderColumns, readDurationCellMinutes, splitReplyCells,
 } from '../../utils/aiReplyTable.ts';
 import { rankCtaskStage } from '../../views/SnowHub/chgFormula/ctaskTimeline.ts';
 import {
   formatMinutes, listMissingEstimateLabels, normalizeEstimates, readEstimateMinutes, readPlannedWindowMinutes, type DurationEstimates,
 } from '../../views/SnowHub/ctaskDurations.ts';
-import type { CtaskTemplate, TaskTimelinePlacement } from '../../views/SnowHub/hooks/useCrgState.ts';
+import type { CtaskTemplate, CtaskTemplateData, TaskTimelinePlacement } from '../../views/SnowHub/hooks/useCrgState.ts';
 import { DRAFT_ENVIRONMENTS, readEnabledPlanEnvironments, readSelectedIssues, type CrgDraftState } from './changeDraft.ts';
 import { readTaskEnvironmentTicks, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
 import { buildIssueDetailText } from '../../views/SnowHub/hooks/useAiAssist.ts';
 import { describeTaskCard } from './taskCards.ts';
+import { buildTaskTemplateData } from './templateSave.ts';
 import {
   describeTaskPlacement, readLaterDate, readLocalTimeZone, readMinutesBetween, readPlacementCell, readTaskPlacement, resolveNotBeforeDate,
   type PlacementReadContext,
@@ -229,11 +230,33 @@ export function buildEnvironmentTimelines(draft: CrgDraftState): EnvironmentTime
   });
 }
 
-/** Each task with no timing yet, in plain words — these hold the tasks step, since a task must never go out unestimated. */
-export function listUntimedTaskProblems(draft: CrgDraftState): string[] {
+// Where the timing-only round sits (the "Just the task schedule" short cut); the writing step passes its own words.
+const DEFAULT_WHERE_TO_TIME_TEXT = 'Use “Time the tasks with Copilot” below.';
+
+/** The cards with no timing yet, in the user's order. */
+export function listUntimedCards(cards: readonly CtaskTemplate[]): CtaskTemplate[] {
+  return cards.filter((card) => !isTaskTimed(card));
+}
+
+/** Each task with no timing yet, in plain words, saying where to time it — a task must never go out unestimated. */
+export function listUntimedTaskProblems(draft: CrgDraftState, whereToTimeText = DEFAULT_WHERE_TO_TIME_TEXT): string[] {
   return draft.changeTasks
-    .map((card, cardIndex) => (isTaskTimed(card) ? '' : `${describeTaskCard(card, cardIndex)} has no timing yet. Use “Time the tasks with Copilot” below.`))
+    .map((card, cardIndex) => (isTaskTimed(card) ? '' : `${describeTaskCard(card, cardIndex)} has no timing yet. ${whereToTimeText}`))
     .filter((problem) => problem !== '');
+}
+
+/**
+ * What still holds the "Copilot writes it" step about the tasks, as short "Still needed" phrases: a timing for each
+ * untimed task, and tasks that fit each change's window. Moved here from the tasks step (owner, Dec 12) because the
+ * writing round now times the tasks too.
+ */
+export function listTaskTimingGaps(draft: CrgDraftState): string[] {
+  const untimedNames = draft.changeTasks.flatMap((card, cardIndex) => (isTaskTimed(card) ? [] : [describeTaskCard(card, cardIndex)]));
+  const timingGaps = untimedNames.length > 0 ? [`a timing for ${untimedNames.join(', ')}`] : [];
+  const windowGaps = buildEnvironmentTimelines(draft)
+    .filter((timeline) => timeline.overrunMinutes > 0)
+    .map((timeline) => `${timeline.label} tasks that fit inside the window (they run ${formatMinutes(timeline.overrunMinutes)} over)`);
+  return [...timingGaps, ...windowGaps];
 }
 
 /** Each change whose timed tasks run past its window's end, in plain words. */
@@ -318,6 +341,11 @@ function buildTimelineFillInTable(cards: readonly CtaskTemplate[]): string[] {
   return buildFillInTable(TIMELINE_TABLE_HEADER, rowNamingCells);
 }
 
+/** The fill-in table cut to the asked cards — each keeps its own id (T3 stays T3), so a reply still names the right one. */
+function buildAskedTimelineTable(cards: readonly CtaskTemplate[], askedCards: readonly CtaskTemplate[]): string[] {
+  return buildTimelineFillInTable(cards).filter((_tableLine, lineIndex) => lineIndex === 0 || askedCards.includes(cards[lineIndex - 1]));
+}
+
 /** What the earlier steps already say about the change, so each task is timed and placed with the whole picture. */
 function describeChangeForPrompt(draft: CrgDraftState): string[] {
   const basicInfo = draft.chgBasicInfo;
@@ -331,13 +359,19 @@ function describeChangeForPrompt(draft: CrgDraftState): string[] {
   return factLines.length > 0 ? ['', 'What the earlier steps say about this change:', ...factLines] : [];
 }
 
+/** The tasks as the timing prompt lists them, each with its id, type, changes and instructions. */
+function describeTasksForPrompt(draft: CrgDraftState): string[] {
+  const enabledEnvironments = readEnabledPlanEnvironments(draft);
+  return draft.changeTasks.flatMap((card, cardIndex) => describeTaskForPrompt(card, cardIndex, enabledEnvironments));
+}
+
 /**
  * The timing prompt: the windows, every task, the Jira work, the rules, and a table listing every task for the assistant
  * to fill in. The table comes last, so it is the last thing read: an answer engine follows a table it can complete far
- * better than a line format it must invent (GH #499).
+ * better than a line format it must invent (GH #499). Given `askedCards`, only those rows are in the table ("Time just
+ * the new tasks") while every task is still listed, so the new ones are timed with the whole picture.
  */
-export function buildTaskTimelinePrompt(draft: CrgDraftState): string {
-  const enabledEnvironments = readEnabledPlanEnvironments(draft);
+export function buildTaskTimelinePrompt(draft: CrgDraftState, askedCards: readonly CtaskTemplate[] = draft.changeTasks): string {
   const selectedIssues = readSelectedIssues(draft);
   return [
     'You are a Release Manager timing the tasks (CTASKs) of a ServiceNow change, so they can be scheduled back to back inside the change window.',
@@ -347,7 +381,7 @@ export function buildTaskTimelinePrompt(draft: CrgDraftState): string {
     ...describeChangeForPrompt(draft),
     '',
     'The tasks:',
-    ...draft.changeTasks.flatMap((card, cardIndex) => describeTaskForPrompt(card, cardIndex, enabledEnvironments)),
+    ...describeTasksForPrompt(draft),
     ...(selectedIssues.length > 0 ? ['', 'Jira work this change delivers:', buildIssueDetailText(selectedIssues)] : []),
     '',
     ...TIMING_RULES,
@@ -356,8 +390,41 @@ export function buildTaskTimelinePrompt(draft: CrgDraftState): string {
     CODE_BLOCK_REPLY_INSTRUCTION,
     '',
     TIMELINE_REPLY_MARKER,
-    ...buildTimelineFillInTable(draft.changeTasks),
+    ...buildAskedTimelineTable(draft.changeTasks, askedCards),
   ].join('\n');
+}
+
+// How the writing prompt asks for the timings alongside its seven texts: after them, in the same fill-in table.
+const WRITING_ROUND_TIMING_INTRO = 'TASK TIMINGS — this same reply must also time the change\'s tasks (CTASKs), so they can be '
+  + 'scheduled inside each change window shown above';
+const WRITING_ROUND_TABLE_RULES = [
+  `After the last field, write the line ${TIMELINE_REPLY_MARKER} and then copy the table below, replacing every ${FILL_IN_BLANK} with your answer.`,
+  'Keep every row, in this order, with its task exactly as written. Do not add, remove, rename or renumber tasks, do not '
+    + 'add columns, and do not give start or end times — the schedule is worked out from your answers.',
+  'The Implementation Plan must use these same timings.',
+];
+
+/**
+ * The timing part of the "Copilot writes it" prompt (owner, Dec 12: one round writes the change AND times its tasks):
+ * the tasks, the timing rules and the fill-in table for every task not timed yet — the same rules and table as the
+ * timing prompt, so one reader takes both replies. Empty when every task already has its timing.
+ */
+export function buildWritingRoundTimingSection(draft: CrgDraftState): string[] {
+  const askedCards = listUntimedCards(draft.changeTasks);
+  if (askedCards.length === 0) return [];
+  return [
+    '',
+    `${WRITING_ROUND_TIMING_INTRO} (on the ${readLocalTimeZone()} clock).`,
+    'The tasks:',
+    ...describeTasksForPrompt(draft),
+    '',
+    ...TIMING_RULES,
+    '',
+    ...WRITING_ROUND_TABLE_RULES,
+    '',
+    TIMELINE_REPLY_MARKER,
+    ...buildAskedTimelineTable(draft.changeTasks, askedCards),
+  ];
 }
 
 /** Lower-case letters and digits only, so a title compares without punctuation or spacing. */
@@ -438,9 +505,7 @@ function buildPlacementContext(cards: readonly CtaskTemplate[], windowDate: stri
 /** The follow-up asking for just these cards, in the same table under their prompt ids; '' when none is needed. */
 function buildTimelineFollowUp(cards: readonly CtaskTemplate[], askedCards: readonly CtaskTemplate[]): string {
   if (askedCards.length === 0) return '';
-  const fillInTable = buildTimelineFillInTable(cards);
-  const askedRows = fillInTable.filter((_tableLine, lineIndex) => lineIndex === 0 || askedCards.includes(cards[lineIndex - 1]));
-  return buildFormatFixPrompt(TIMELINE_REPLY_MARKER, askedRows);
+  return buildFormatFixPrompt(TIMELINE_REPLY_MARKER, buildAskedTimelineTable(cards, askedCards));
 }
 
 /**
@@ -462,7 +527,10 @@ export function readTaskTimelineReply(replyText: string, cards: readonly CtaskTe
   }
   const timedCount = Object.keys(estimatesByTaskId).length;
   if (timedCount === 0) {
-    return { isUsable: false, message: NOT_A_TIMING_MESSAGE, estimatesByTaskId, placementsByTaskId, followUpPrompt: buildTimelineFollowUp(cards, cards) };
+    // Ask again for the tasks still untimed — or for every task when all were timed before and this is a fresh go.
+    const untimedCards = listUntimedCards(cards);
+    const askedCards = untimedCards.length > 0 ? untimedCards : cards;
+    return { isUsable: false, message: NOT_A_TIMING_MESSAGE, estimatesByTaskId, placementsByTaskId, followUpPrompt: buildTimelineFollowUp(cards, askedCards) };
   }
   // A card an earlier reply already timed is not missing: a follow-up's reply answers only the tasks it was asked about.
   const untimedCards = cards.filter((card) => !estimatesByTaskId[card.id] && !isTaskTimed(card));
@@ -472,4 +540,71 @@ export function readTaskTimelineReply(replyText: string, cards: readonly CtaskTe
     ? `✓ Every task is timed (${timedCount}). The schedule below shows when each one runs.`
     : `Timed ${timedCount} of ${cards.length}. The reply left out ${untimedLabels.join(', ')} — copy the follow-up below into the same Copilot chat, then paste its reply here.`;
   return { isUsable: true, message, estimatesByTaskId, placementsByTaskId, followUpPrompt };
+}
+
+// ── One reply carrying both the writing and the timings ──
+
+// The line the timings start under, with or without bold marks: "TIMELINE:", "**TIMELINE:**".
+const TIMELINE_MARKER_LINE_PATTERN = /^\s*\**\s*TIMELINE\s*:?\s*\**\s*$/i;
+// A table's divider row: "|---|---|", "-- | --".
+const TABLE_DIVIDER_LINE_PATTERN = /^[\s|:-]+$/;
+
+/** True when a line is a table row (pipes or tabs) — a comma line may be a plan's own sentence, so it never counts. */
+function isTableShapedLine(replyLine: string): boolean {
+  return replyLine.includes('|') || replyLine.includes('\t');
+}
+
+/** The header columns a table-shaped line names, or null when it is not the timing table's header. */
+function readTimelineHeaderLine(replyLine: string): TimelineHeaderColumns | null {
+  return isTableShapedLine(replyLine) ? findHeaderColumns(splitReplyCells(replyLine), TIMELINE_HEADER_COLUMNS) : null;
+}
+
+/** True when the next line with content after `lineIndex` (dividers and blanks skipped) times one of the cards. */
+function isFollowedByTimingLine(replyLines: readonly string[], lineIndex: number, headerColumns: TimelineHeaderColumns, readContext: TimingLineReadContext): boolean {
+  const nextLine = replyLines.slice(lineIndex + 1).find((replyLine) => replyLine.trim() !== '' && !TABLE_DIVIDER_LINE_PATTERN.test(replyLine.trim()));
+  return nextLine !== undefined && readTimingLine(nextLine, readContext.cards, readContext.placementContext, headerColumns) !== null;
+}
+
+/** The cards and placement rules a line is read against while splitting a reply. */
+interface TimingLineReadContext {
+  cards: readonly CtaskTemplate[];
+  placementContext: PlacementReadContext;
+}
+
+/**
+ * Splits one pasted reply into its timing table and everything else (the writing), line by line, wherever the table
+ * sits. The writing reader runs each text to the next field, so the table must come out first or it would end up
+ * inside the Backout Plan; the timing reader then reads only the table, so a plan line can never be taken for a timing.
+ * A header row only counts when a timing row follows it, so a plan written as its own table stays with the writing.
+ */
+export function splitTimelineFromReply(replyText: string, cards: readonly CtaskTemplate[]): { timelineText: string; remainingText: string } {
+  const readContext: TimingLineReadContext = { cards, placementContext: buildPlacementContext(cards, '') };
+  const replyLines = replyText.split(/\r?\n/);
+  const timelineLines: string[] = [];
+  const remainingLines: string[] = [];
+  let activeHeader: TimelineHeaderColumns | null = null;
+  replyLines.forEach((replyLine, lineIndex) => {
+    const headerColumns = readTimelineHeaderLine(replyLine);
+    const isTimingHeader = headerColumns !== null && isFollowedByTimingLine(replyLines, lineIndex, headerColumns, readContext);
+    if (isTimingHeader) activeHeader = headerColumns;
+    const isTimelineLine = isTimingHeader
+      || TIMELINE_MARKER_LINE_PATTERN.test(replyLine)
+      || (activeHeader !== null && isTableShapedLine(replyLine) && TABLE_DIVIDER_LINE_PATTERN.test(replyLine.trim()))
+      || readTimingLine(replyLine, cards, readContext.placementContext, activeHeader) !== null;
+    (isTimelineLine ? timelineLines : remainingLines).push(replyLine);
+  });
+  return { timelineText: timelineLines.join('\n'), remainingText: remainingLines.join('\n') };
+}
+
+/** The writer a timing reply goes on the cards through — the same one the task cards use. */
+export type UpdateChangeTask = (taskId: string, taskData: CtaskTemplateData) => void;
+
+/** Puts a read timing reply's estimates and placements on the cards it timed; a card it left out is not touched. */
+export function applyTaskTimingReply(updateChangeTask: UpdateChangeTask, cards: readonly CtaskTemplate[], timingReply: TaskTimelineReply): void {
+  for (const card of cards) {
+    const durationEstimates = timingReply.estimatesByTaskId[card.id];
+    if (!durationEstimates) continue;
+    const timelinePlacement = timingReply.placementsByTaskId[card.id] ?? card.timelinePlacement;
+    updateChangeTask(card.id, { ...buildTaskTemplateData(card), durationEstimates, ...(timelinePlacement ? { timelinePlacement } : {}) });
+  }
 }

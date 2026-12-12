@@ -19,7 +19,7 @@ const PERSON = { sysId: 'usr-1', displayName: 'Pat Owner' };
 const BLANK_PERSON = { sysId: '', displayName: '' };
 
 /** A draft with every step's values written, REL and PRD windows, and Business Checkout staged. */
-function buildSavedDraft(backoutPlan: string, implementationMinutes = '20') {
+function buildSavedDraft(backoutPlan: string, implementationMinutes = '20', ownerName = PERSON.displayName) {
   const window = (day: string) => ({ plannedStartDate: `2026-11-0${day}T19:00`, plannedEndDate: `2026-11-0${day}T21:00` });
   return {
     fetchedIssues: [{ id: 'ABC-1', key: 'ABC-1', fields: { summary: 'Login' } }],
@@ -27,7 +27,7 @@ function buildSavedDraft(backoutPlan: string, implementationMinutes = '20') {
     generatedShortDescription: 'Payments 1.2', generatedDescription: 'What changes', generatedJustification: 'Why now', generatedRiskImpact: 'Low',
     chgBasicInfo: {
       category: 'software', changeType: 'normal', environment: '', requestedBy: PERSON, configItem: { sysId: 'ci-1', displayName: 'Payments API' },
-      assignmentGroup: { sysId: 'grp-1', displayName: 'Payments' }, assignedTo: PERSON, changeManager: BLANK_PERSON, tester: BLANK_PERSON,
+      assignmentGroup: { sysId: 'grp-1', displayName: 'Payments' }, assignedTo: { ...PERSON, displayName: ownerName }, changeManager: BLANK_PERSON, tester: BLANK_PERSON,
       serviceManager: BLANK_PERSON, isExpedited: false,
     },
     chgPlanningContent: { implementationPlan: '1. Deploy', backoutPlan, testPlan: '1. Smoke test' },
@@ -41,9 +41,9 @@ function buildSavedDraft(backoutPlan: string, implementationMinutes = '20') {
 }
 
 /** Puts a job waiting on `stepId`, with every earlier step passed, then opens the wizard and continues it. */
-function openJobAt(stepId: ChangeWizardStepId, backoutPlan = '1. Roll back', implementationMinutes = '20') {
+function openJobAt(stepId: ChangeWizardStepId, backoutPlan = '1. Roll back', implementationMinutes = '20', ownerName = PERSON.displayName) {
   const stepIds = listChangeWizardStepIds('create');
-  localStorage.setItem(buildChangeStorageKey(JOB_ID), JSON.stringify(buildSavedDraft(backoutPlan, implementationMinutes)));
+  localStorage.setItem(buildChangeStorageKey(JOB_ID), JSON.stringify(buildSavedDraft(backoutPlan, implementationMinutes, ownerName)));
   useWizardJobStore.setState({ jobs: { newChange: { jobId: JOB_ID, kind: 'newChange', stepId, status: 'inProgress', updatedAt: Date.now(), payloadKey: 'draft' } } });
   // Past "Create in ServiceNow", the job's REL and PRD changes already exist.
   const isPastCreate = stepIds.indexOf(stepId) > stepIds.indexOf('createChanges');
@@ -84,6 +84,8 @@ describe('ChangeWizard — new change', () => {
   it('shows the user’s own task as a card, on every change in use until the user unticks one', async () => {
     openJobAt('tasks');
     expect(screen.getByRole('heading', { name: 'Step 5 of 10 — Build the tasks' })).toBeTruthy();
+    // A finished card starts folded to one line; Edit opens it.
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Business Checkout' }));
     expect(((await screen.findByLabelText('Business Checkout on PRD')) as HTMLInputElement).checked).toBe(true);
     const relTick = screen.getByLabelText('Business Checkout on REL') as HTMLInputElement;
     expect(relTick.checked).toBe(true);
@@ -112,13 +114,32 @@ describe('ChangeWizard — new change', () => {
   });
 
   it('brings the user straight back to the checks from a value fix, without stepping through finished steps (GH #468)', async () => {
-    // A task too long for its window: the timeline is fixed on "Build the tasks".
-    openJobAt('checks', undefined, '600');
-    fireEvent.click(await screen.findByRole('button', { name: 'Plan the task timeline' }));
-    expect(screen.getByRole('heading', { name: /Build the tasks/ })).toBeTruthy();
+    // The change's owner shows no name on the record: the owner is chosen on "Tell us about the change".
+    openJobAt('checks', undefined, undefined, '');
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose an owner' }));
+    expect(screen.getByRole('heading', { name: /Tell us about the change/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to “Risk check & final checks”' }));
     expect(screen.getByRole('heading', { name: /Risk check & final checks/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Back to “/ })).toBeNull();
+  });
+
+  it('lets the user past the tasks with no timings yet, and holds “Copilot writes it” until every task is timed', () => {
+    openJobAt('tasks', undefined, '');
+    expect(readNextButton().disabled).toBe(false);
+    fireEvent.click(readNextButton());
+    expect(screen.getByRole('heading', { name: 'Step 6 of 10 — Copilot writes it' })).toBeTruthy();
+    expect(readNextButton().disabled).toBe(true);
+    expect(document.body.textContent).toContain('a timing for Business Checkout');
+  });
+
+  it('times the tasks on “Copilot writes it”, and holds Next there while they run past the window', async () => {
+    // A task too long for its window: the tasks step lets the user on, and the timeline is fixed where tasks are timed.
+    openJobAt('aiDraft', undefined, '600');
+    expect(screen.getByRole('heading', { name: 'Step 6 of 10 — Copilot writes it' })).toBeTruthy();
+    const scheduleSection = screen.getByRole('region', { name: 'When does each task run?' });
+    expect(within(scheduleSection).getByRole('table', { name: 'PRD task timeline' })).toBeTruthy();
+    expect(within(scheduleSection).getAllByText(/past the window's end/).length).toBeGreaterThan(0);
+    expect(readNextButton().disabled).toBe(true);
   });
 
   it('creates the changes, their tasks and the evidence zip from its own step, after Copilot', () => {

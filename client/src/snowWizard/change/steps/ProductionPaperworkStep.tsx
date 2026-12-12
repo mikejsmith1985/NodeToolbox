@@ -3,6 +3,8 @@
 // Framework-first: the email is Toolbox's RCP approval template and prompt (rcpApprovalEmail), the plan page is
 // Toolbox's print-ready change plan (changePlanDocument) — saved through the browser's own "Save as PDF". When the
 // change is not for Production, or the restricted change period rules are not in force, the step says why it is skipped.
+// The ready-made template email comes first (owner, Dec 12): a new change needs only two Copilot rounds, so polishing
+// the email with Copilot is folded away as optional.
 
 import { useId, useMemo, useState } from 'react';
 
@@ -33,14 +35,15 @@ const PRINT_HINT = 'In the print window choose "Save as PDF", then attach the fi
 const QUESTION_PASTED_TEXT = 'That is Copilot\'s question — answer it in its chat, then paste its finished email here.';
 const GENERATED_ON_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Chicago' };
 
-/** The finished email, ready to copy. */
-function FinishedEmail({ emailText }: { emailText: string }) {
+/** The email, ready to copy: the template's, or Copilot's polished one once it is read. Copying it counts as done. */
+function FinishedEmail({ emailText, isPolished, onCopied }: { emailText: string; isPolished: boolean; onCopied: () => void }) {
   const emailFieldId = useId();
   return (
     <div className={styles.card}>
-      <label className={styles.fieldLabel} htmlFor={emailFieldId}>Your approval email</label>
+      <label className={styles.fieldLabel} htmlFor={emailFieldId}>{isPolished ? 'Your approval email (polished by Copilot)' : 'Your approval email'}</label>
+      <p className={styles.hint}>Ready to send. Copy it into a new email to the Director.</p>
       <textarea id={emailFieldId} className={styles.textArea} readOnly value={emailText} />
-      <div className={styles.buttonRow}><CopyButton text={emailText} label="Copy the email" fallbackTargetId={emailFieldId} /></div>
+      <div className={styles.buttonRow}><CopyButton text={emailText} label="Copy the email" fallbackTargetId={emailFieldId} onCopied={onCopied} /></div>
     </div>
   );
 }
@@ -80,22 +83,21 @@ export default function ProductionPaperworkStep({ crg, session, updateSession, p
       <ul className={styles.itemList} aria-label="Restricted change period rules">
         {evaluation.results.map((result) => <li key={result.ruleId} className={styles.hint}>{`${RULE_STATUS_WORDS[result.status]} — ${result.title}: ${result.detail}`}</li>)}
       </ul>
-      <PromptRound promptText={buildRcpApprovalEmailPrompt(emailContext, processOwnerName)} readButtonLabel="Read the email" onReadReply={(replyText) => {
-        // The assistant's question is answered in its own chat — it must never become the email (GH #499).
-        if (isRcpEmailQuestionReply(replyText)) return QUESTION_PASTED_TEXT;
-        const readEmail = readRcpEmailReply(replyText).emailText;
-        setEmailText(readEmail);
-        if (readEmail !== '') markDone();
-        return readEmail !== '' ? 'Your email is ready below.' : 'That reply held no email. Paste the whole reply.';
-      }} />
-      {emailText ? <FinishedEmail emailText={emailText} /> : null}
+      <FinishedEmail emailText={emailText || buildRcpApprovalEmailTemplate(emailContext, processOwnerName)} isPolished={emailText !== ''} onCopied={markDone} />
       <details className={styles.moreOptions}>
-        <summary>Write the email yourself instead</summary>
-        <FinishedEmail emailText={buildRcpApprovalEmailTemplate(emailContext, processOwnerName)} />
+        <summary>Polish this email with Copilot (optional)</summary>
+        <PromptRound promptText={buildRcpApprovalEmailPrompt(emailContext, processOwnerName)} readButtonLabel="Read the email" onReadReply={(replyText) => {
+          // The assistant's question is answered in its own chat — it must never become the email (GH #499).
+          if (isRcpEmailQuestionReply(replyText)) return QUESTION_PASTED_TEXT;
+          const readEmail = readRcpEmailReply(replyText).emailText;
+          // A reply with no email keeps the email already shown rather than blanking it.
+          if (readEmail !== '') { setEmailText(readEmail); markDone(); }
+          return readEmail !== '' ? 'Your polished email is ready above.' : 'That reply held no email. Paste the whole reply.';
+        }} />
       </details>
       <ChangePlanButton crg={crg} session={session} onOpened={markDone} />
       <div className={styles.buttonRow}>
-        <button type="button" className={styles.secondaryButton} onClick={markDone}>I&apos;ll do this after the change is created</button>
+        <button type="button" className={styles.secondaryButton} onClick={markDone}>I&apos;ll do this later</button>
       </div>
     </div>
   );
