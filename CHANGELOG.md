@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   step no longer reads as if it wants one paste per part: it asks for Copilot's one answer. When the browser blocks
   copying, the part appears selected for Ctrl+C; "Save prompt to file" still sends the whole prompt as one
   attachment. Toolbox's own AI panels are unchanged.
+- **CHG "Conflict Resolution" filled in for you.** New changes in the SNow Wizard and Toolbox's Create CHG start with
+  the team's standard wording in ServiceNow's Conflict Resolution field (`u_conflict_resolution`): "This is an isolated
+  change and will not impact any other scheduled changes during this window." It stays editable (Wizard: Details ›
+  More options; Toolbox: the generated content list), and the Wizard offers "Use the standard wording" to put it back
+  after an edit. A change loaded to clone or modify keeps its own text; one with the field empty gets the standard
+  wording, so saving a modified change fills a blank field.
 
 ### Added
 - **SNow Wizard: "Write release notes".** A fifth job on the Wizard's Home brings the Team Dashboard Releases tab's

@@ -6,6 +6,7 @@
 import { useId } from 'react';
 
 import { SnowLookupField } from '../../../views/SnowHub/components/SnowLookupField.tsx';
+import { DEFAULT_CONFLICT_RESOLUTION_TEXT } from '../../../views/SnowHub/conflictResolution.ts';
 import type { SnowChoiceOptionMap } from '../../../views/SnowHub/hooks/useSnowChoiceOptions.ts';
 import ChoiceSelect from '../ChoiceSelect.tsx';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
@@ -29,17 +30,39 @@ function TextEntry({ label, value, isMultiline = false, onChange }: { label: str
   );
 }
 
+/**
+ * "Conflict resolution": starts with the team's standard sentence (owner, 2026-12-12) and stays editable; once edited,
+ * one click puts the standard sentence back.
+ */
+function ConflictResolutionEntry({ crg }: Pick<ChangeStepProps, 'crg'>) {
+  const { state, actions } = crg;
+  const isStandardWording = state.generatedConflictResolution === DEFAULT_CONFLICT_RESOLUTION_TEXT;
+  return (
+    <>
+      <TextEntry label="Conflict resolution" isMultiline value={state.generatedConflictResolution} onChange={(text) => actions.updateGeneratedField('conflictResolution', text)} />
+      {isStandardWording ? null : (
+        <div className={styles.buttonRow}>
+          <button type="button" className={styles.secondaryButton} onClick={() => actions.updateGeneratedField('conflictResolution', DEFAULT_CONFLICT_RESOLUTION_TEXT)}>
+            Use the standard wording
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** The less common details, folded away. Opens itself while one of its texts is still empty. */
 function MoreDetails({ crg }: Pick<ChangeStepProps, 'crg'>) {
   const { state, actions } = crg;
   const basicInfo = state.chgBasicInfo;
-  const hasEmptyText = [state.generatedDescription, state.generatedJustification, state.generatedRiskImpact].some((text) => text.trim() === '');
+  const hasEmptyText = [state.generatedDescription, state.generatedJustification, state.generatedRiskImpact, state.generatedConflictResolution].some((text) => text.trim() === '');
   return (
     <details className={styles.moreOptions} open={hasEmptyText}>
       <summary>More options</summary>
       <TextEntry label="What is changing (description)" isMultiline value={state.generatedDescription} onChange={(text) => actions.updateGeneratedField('description', text)} />
       <TextEntry label="Why it is needed (justification)" isMultiline value={state.generatedJustification} onChange={(text) => actions.updateGeneratedField('justification', text)} />
       <TextEntry label="Risk and impact" isMultiline value={state.generatedRiskImpact} onChange={(text) => actions.updateGeneratedField('riskImpact', text)} />
+      <ConflictResolutionEntry crg={crg} />
       <SnowLookupField label="Change manager" tableName="sys_user" value={basicInfo.changeManager} onChange={(reference) => actions.setChgBasicInfo({ changeManager: reference })} />
       <SnowLookupField label="Tester" tableName="sys_user" value={basicInfo.tester} onChange={(reference) => actions.setChgBasicInfo({ tester: reference })} />
       <SnowLookupField label="Service manager" tableName="sys_user" value={basicInfo.serviceManager} onChange={(reference) => actions.setChgBasicInfo({ serviceManager: reference })} />

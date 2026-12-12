@@ -22,6 +22,7 @@ const PREVIEW_FIELDS: ReadonlyArray<{ recordField: string; label: string }> = [
   { recordField: 'description', label: 'Description' },
   { recordField: 'justification', label: 'Justification' },
   { recordField: 'risk_impact_analysis', label: 'Risk and impact' },
+  { recordField: 'u_conflict_resolution', label: 'Conflict resolution' },
   { recordField: 'implementation_plan', label: 'Implementation plan' },
   { recordField: 'backout_plan', label: 'Backout plan' },
   { recordField: 'test_plan', label: 'Test plan' },

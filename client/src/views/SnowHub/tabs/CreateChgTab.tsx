@@ -87,6 +87,7 @@ const GENERATED_FIELD_DEFINITIONS = [
   { key: 'description', label: 'Description', valueKey: 'generatedDescription' },
   { key: 'justification', label: 'Justification', valueKey: 'generatedJustification' },
   { key: 'riskImpact', label: 'Risk & Impact', valueKey: 'generatedRiskImpact' },
+  { key: 'conflictResolution', label: 'Conflict Resolution', valueKey: 'generatedConflictResolution' },
 ] as const;
 
 // ── Planning assessment row schema ──

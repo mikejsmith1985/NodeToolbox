@@ -28,12 +28,13 @@ import {
   type CtaskEnvironmentPlan,
   type PlanEnvironmentKey,
 } from '../../../snowWizard/change/ctaskEnvironmentPlan.ts';
+import { CONFLICT_RESOLUTION_FIELD_NAME, DEFAULT_CONFLICT_RESOLUTION_TEXT, readConflictResolutionOrDefault } from '../conflictResolution.ts';
 
 // Step 3 was added (Change Details) so the wizard now runs 1 through 6.
 type CrgStep = 1 | 2 | 3 | 4 | 5 | 6;
 // How the user wants to pull issues in Step 1: by project key + fix version, or a raw JQL query.
 type FetchMode = 'project' | 'jql';
-type GeneratedFieldKey = 'shortDescription' | 'description' | 'justification' | 'riskImpact';
+type GeneratedFieldKey = 'shortDescription' | 'description' | 'justification' | 'riskImpact' | 'conflictResolution';
 export type EnvironmentKey = 'rel' | 'prd' | 'pfix';
 export type EnvironmentValueByKey = Partial<Record<EnvironmentKey, string>>;
 
@@ -198,7 +199,7 @@ const SNOW_DATE_TIME_INPUT_PATTERN = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\
 const INSPECTED_FIELD_SKIP_LIST = new Set([
   'sys_id', 'sys_created_by', 'sys_created_on', 'sys_updated_by', 'sys_updated_on',
   'sys_class_name', 'sys_domain', 'sys_mod_count', 'sys_tags', 'watch_list', 'work_notes_list',
-  'number', 'short_description', 'description', 'justification', 'risk_impact_analysis',
+  'number', 'short_description', 'description', 'justification', 'risk_impact_analysis', 'u_conflict_resolution',
   'category', 'type', 'u_environment', 'requested_by', 'cmdb_ci', 'assignment_group',
   'assigned_to', 'change_manager', 'u_tester', 'u_service_manager', 'u_expedited',
   'impact', 'u_availability_impact', 'u_change_tested', 'u_impacted_persons_aware',
@@ -480,6 +481,8 @@ export interface CrgState {
   generatedDescription: string;
   generatedJustification: string;
   generatedRiskImpact: string;
+  /** SNow field: u_conflict_resolution ("Conflict Resolution"); starts with the team's standard wording. */
+  generatedConflictResolution: string;
   shortDescriptionConfig: ShortDescriptionConfig;
   // Step 4: Planning assessment dropdowns
   chgPlanningAssessment: ChgPlanningAssessment;
@@ -709,6 +712,7 @@ function createDefaultCrgState(): CrgState {
     generatedDescription: EMPTY_VALUE,
     generatedJustification: EMPTY_VALUE,
     generatedRiskImpact: EMPTY_VALUE,
+    generatedConflictResolution: DEFAULT_CONFLICT_RESOLUTION_TEXT,
     shortDescriptionConfig: loadShortDescriptionConfigFromStorage(),
     chgPlanningAssessment: createDefaultChgPlanningAssessment(),
     chgPlanningContent: createDefaultChgPlanningContent(),
@@ -1246,6 +1250,7 @@ function buildChangeRequestPayload(
     justification:        state.generatedJustification,
     risk_impact_analysis: state.generatedRiskImpact,
   };
+  if (state.generatedConflictResolution.trim()) changeRequestPayload[CONFLICT_RESOLUTION_FIELD_NAME] = state.generatedConflictResolution;
 
   if (state.chgBasicInfo.category)     changeRequestPayload.category      = state.chgBasicInfo.category;
   if (state.chgBasicInfo.changeType)   changeRequestPayload.type          = state.chgBasicInfo.changeType;
@@ -1856,6 +1861,7 @@ function getGeneratedStateKey(fieldName: GeneratedFieldKey) {
     description:      'generatedDescription',
     justification:    'generatedJustification',
     riskImpact:       'generatedRiskImpact',
+    conflictResolution: 'generatedConflictResolution',
   } as const;
   return generatedFieldMap[fieldName];
 }
@@ -2050,6 +2056,7 @@ export function applyChgSnapshot(previousState: CrgState, chgSnapshot: ChgSnapsh
     generatedDescription:      extractStringValue(chg.description),
     generatedJustification:    extractStringValue(chg.justification),
     generatedRiskImpact:       extractStringValue(chg.risk_impact_analysis),
+    generatedConflictResolution: readConflictResolutionOrDefault(extractStringValue(chg[CONFLICT_RESOLUTION_FIELD_NAME])),
     chgBasicInfo: {
       category:        extractChoiceValue(chg.category),
       changeType:      extractChoiceValue(chg.type),
@@ -2160,6 +2167,7 @@ export function useCrgState(options?: UseCrgStateOptions): { state: CrgState; ac
       generatedDescription:      state.generatedDescription,
       generatedJustification:    state.generatedJustification,
       generatedRiskImpact:       state.generatedRiskImpact,
+      generatedConflictResolution: state.generatedConflictResolution,
       shortDescriptionConfig:    state.shortDescriptionConfig,
       chgPlanningAssessment:     state.chgPlanningAssessment,
       chgPlanningContent:        state.chgPlanningContent,
