@@ -5,6 +5,7 @@
 import { useMemo } from 'react';
 
 import GuidedFlowShell, { type GuidedFlowStep } from '../../components/GuidedFlow/GuidedFlowShell.tsx';
+import ResumedJobNotice from '../shell/ResumedJobNotice.tsx';
 import type { WizardJobProps } from '../shell/wizardJobProps.ts';
 import { loadJiraUrl, loadSnowUrl } from '../shell/wizardSettings.ts';
 import shellStyles from '../shell/WizardShell.module.css';
@@ -84,9 +85,14 @@ export default function PrbWizard({ onExit }: WizardJobProps) {
   const model = usePrbWizardState();
   const jiraUrl = useMemo(() => loadJiraUrl(), []);
   const snowUrl = useMemo(() => loadSnowUrl(), []);
-  const { state, actions } = model;
+  const { state, actions, resume } = model;
   const gate = readPrbStepGate(state);
   const isResultStep = state.stepId === 'result';
+  // A finished job is not kept: its work is in Jira, and the next visit should start on a clean first screen.
+  function leaveFinishedJob() {
+    resume.finishJob();
+    onExit();
+  }
   return (
     <section aria-label="Turn a problem into Jira work">
       <GuidedFlowShell
@@ -95,10 +101,11 @@ export default function PrbWizard({ onExit }: WizardJobProps) {
         canGoNext={gate.canGoNext}
         nextBlockedReason={gate.blockedReason}
         nextLabel={readNextLabel(state)}
-        onNext={isResultStep ? onExit : actions.goNext}
+        onNext={isResultStep ? leaveFinishedJob : actions.goNext}
         onBack={actions.goBack}
         advancedAction={isResultStep ? undefined : <button type="button" className={shellStyles.secondaryButton} onClick={onExit}>{HOME_LABEL}</button>}
       >
+        <ResumedJobNotice resumedAgeText={resume.resumedAgeText} onStartOver={resume.startOver} />
         <PrbStepBody model={model} jiraUrl={jiraUrl} snowUrl={snowUrl} />
       </GuidedFlowShell>
     </section>

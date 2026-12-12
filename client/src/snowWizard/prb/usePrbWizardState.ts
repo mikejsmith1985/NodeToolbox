@@ -1,9 +1,10 @@
 // usePrbWizardState.ts — Holds everything the "Turn a problem into Jira work" job knows, step by step, and the
 // actions that move it forward. The screens only draw this state, so going Back never loses an entry.
 
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, type Dispatch, type SetStateAction } from 'react';
 
 import type { JiraProject } from '../../types/jira.ts';
+import { useResumableJobState } from '../shell/useResumableJobState.ts';
 import { loadSnowUrl } from '../shell/wizardSettings.ts';
 import { createPrbJiraWork, EMPTY_PRB_PROGRESS, findExistingPrbIssues, hasPrbWorkToDo, type PrbCreateResult } from './prbJiraCreate.ts';
 import {
@@ -111,6 +112,35 @@ function createInitialState(): PrbWizardState {
     createResult: null,
   };
 }
+
+// ── Saved work ──
+
+/** A search that was still running when the job was left cannot finish later, so it shows as not started. */
+function settleList<Item>(list: LoadedList<Item>): LoadedList<Item> {
+  return list.status === 'loading' ? { status: 'idle', items: [] } : list;
+}
+
+/**
+ * Makes a saved job safe to show again. Reads that were mid-flight are reset; a creation that was interrupted before
+ * it reported back returns to the last screen before it, where pressing Create again is safe because the work is
+ * recognised by its problem label and never made twice.
+ */
+export function repairSavedPrbState(saved: PrbWizardState): PrbWizardState {
+  const settledState: PrbWizardState = {
+    ...saved,
+    problemSearch: settleList(saved.problemSearch),
+    projectList: settleList(saved.projectList),
+    epicSearch: settleList(saved.epicSearch),
+    existingWork: saved.existingWork.status === 'checking' ? { status: 'failed', foundIssues: NO_FOUND_ISSUES } : saved.existingWork,
+    roleSearches: Object.fromEntries(PRB_JIRA_ROLES.map((role) => [role, { ...saved.roleSearches[role], results: settleList(saved.roleSearches[role].results) }])) as Record<PrbJiraRole, RoleIssueSearch>,
+    isCreating: false,
+  };
+  const isInterruptedCreate = saved.stepId === 'result' && saved.createResult === null;
+  return isInterruptedCreate ? { ...settledState, stepId: readNeighbourStep(settledState, -1) } : settledState;
+}
+
+/** The job kind and first screen the job store records for this job. */
+const PRB_JOB_KIND = 'prbToJira';
 
 // ── Pure helpers ──
 
@@ -265,9 +295,16 @@ function useCreateAction(setState: Dispatch<SetStateAction<PrbWizardState>>) {
 
 // ── Hook ──
 
-/** The job's state and every action its screens call. */
+/** The screen a saved job is on, recorded in the job store. */
+function readPrbStepId(state: PrbWizardState): string {
+  return state.stepId;
+}
+
+/** The job's state (saved as it changes, so leaving never loses it) and every action its screens call. */
 export function usePrbWizardState() {
-  const [state, setState] = useState<PrbWizardState>(createInitialState);
+  const { state, setState, resumedAgeText, startOver, finishJob } = useResumableJobState<PrbWizardState>({
+    kind: PRB_JOB_KIND, firstStepId: 'find', createInitialState, repairSavedState: repairSavedPrbState, readStepId: readPrbStepId,
+  });
   const { runProblemSearch, checkExistingWork } = useProblemActions(setState);
   const { loadProjects, runEpicSearch } = useJiraPlaceActions(setState);
   const choiceActions = useChoiceActions(setState);
@@ -311,6 +348,7 @@ export function usePrbWizardState() {
 
   return {
     state,
+    resume: { resumedAgeText, startOver, finishJob },
     actions: {
       patchState, runProblemSearch, chooseProblem, checkExistingWork, loadProjects, chooseProject,
       runEpicSearch, updateDraft, goNext, goBack, retryRest, ...choiceActions,

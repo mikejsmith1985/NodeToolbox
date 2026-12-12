@@ -21,8 +21,9 @@ const createMock = vi.hoisted(() => ({
 vi.mock('./prbLookups.ts', () => lookupsMock);
 vi.mock('./prbJiraCreate.ts', () => createMock);
 
+import { useWizardJobStore } from '../shell/wizardJobStore.ts';
 import { SNOW_URL_STORAGE_KEY } from '../shell/wizardSettings.ts';
-import { hasExistingWork, readActiveStepIds, readPrbStepGate, usePrbWizardState } from './usePrbWizardState.ts';
+import { hasExistingWork, readActiveStepIds, readPrbStepGate, repairSavedPrbState, usePrbWizardState } from './usePrbWizardState.ts';
 
 const PROBLEM = { sysId: 's1', number: 'PRB1', shortDescription: 'Broken', description: 'Text', stateLabel: 'Assess' };
 const EPIC = { key: 'EP-1', summary: 'Epic', statusName: 'Open' };
@@ -51,6 +52,8 @@ async function walkToDrafts() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  useWizardJobStore.setState({ jobs: {} });
   createMock.findExistingPrbIssues.mockResolvedValue({});
   createMock.hasPrbWorkToDo.mockReturnValue(true);
   lookupsMock.loadJiraProjects.mockResolvedValue([{ id: '1', key: 'ENCUC', name: 'Enrollment' }]);
@@ -168,5 +171,23 @@ describe('readPrbStepGate', () => {
     act(() => rendered.result.current.actions.goBack());
     act(() => rendered.result.current.actions.patchState({ chosenEpic: null }));
     expect(readPrbStepGate(rendered.result.current.state).blockedReason).toMatch(/Epic/);
+  });
+});
+
+describe('repairSavedPrbState', () => {
+  it('settles reads that were mid-flight and sends an interrupted create back a screen', () => {
+    const { result } = renderHook(() => usePrbWizardState());
+    const savedState = {
+      ...result.current.state,
+      stepId: 'result' as const,
+      isCreating: true,
+      problemSearch: { status: 'loading' as const, items: [] },
+      existingWork: { status: 'checking' as const, foundIssues: {} },
+    };
+    const repairedState = repairSavedPrbState(savedState);
+    expect(repairedState.isCreating).toBe(false);
+    expect(repairedState.problemSearch.status).toBe('idle');
+    expect(repairedState.existingWork.status).toBe('failed');
+    expect(repairedState.stepId).not.toBe('result');
   });
 });
