@@ -3,8 +3,9 @@
 // Before a change exists, three rules can be judged from what is typed — the window, the justification, and
 // that a Director is named — and two cannot: the approval email can only be attached to a record that exists,
 // and the risk level is calculated by ServiceNow on save. Those two are reported as "confirm once created"
-// rather than guessed. The dates typed here are the user's own local time.
+// rather than guessed. The dates typed here are Central time, whatever the PC clock says.
 
+import { formatInstantAsCentralWallClock, readCentralWallClockAsInstant } from '../../../utils/centralTime.ts';
 import type { SnowReference } from '../hooks/useCrgState.ts';
 import type { RcpApprovalEmailContext } from './rcpApprovalEmail.ts';
 import {
@@ -44,23 +45,15 @@ export interface NewChangeRcpEvaluation {
   emailContext: RcpApprovalEmailContext;
 }
 
-/** A date-time typed into the builder (local time) as an ISO instant, or null when there is none. */
+/** A date-time typed into the builder (Central time) as an ISO instant, or null when there is none. */
 export function readLocalDateTimeAsUtc(localDateTime: string): string | null {
-  if (localDateTime.trim() === '') {
-    return null;
-  }
-  const parsedTime = Date.parse(localDateTime);
-  return Number.isNaN(parsedTime) ? null : new Date(parsedTime).toISOString();
+  const instant = readCentralWallClockAsInstant(localDateTime);
+  return instant ? instant.toISOString() : null;
 }
 
-// Pads a calendar or clock part to two digits, as the builder's date fields write them.
-const padTwoDigits = (datePart: number) => String(datePart).padStart(2, '0');
-
-/** An instant as the local date-time the builder's date fields hold ("2026-10-16T19:00"), for writing a window back. */
+/** An instant as the Central date-time the builder's date fields hold ("2026-10-16T19:00"), for writing a window back. */
 export function formatUtcAsLocalDateTime(instantIso: string): string {
-  const localDate = new Date(instantIso);
-  return `${localDate.getFullYear()}-${padTwoDigits(localDate.getMonth() + 1)}-${padTwoDigits(localDate.getDate())}`
-    + `T${padTwoDigits(localDate.getHours())}:${padTwoDigits(localDate.getMinutes())}`;
+  return formatInstantAsCentralWallClock(new Date(instantIso));
 }
 
 /** The RCP checklist for a change still being built; null when it is not a Production change. */

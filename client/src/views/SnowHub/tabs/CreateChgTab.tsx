@@ -15,6 +15,7 @@ import type {
 } from '../hooks/useCrgState.ts';
 import type { CrgPinnedField, CrgPinnedFieldInput } from '../hooks/useCrgFieldPins.ts';
 import { useCrgFieldPins } from '../hooks/useCrgFieldPins.ts';
+import { CENTRAL_TIME_LABEL } from '../../../utils/centralTime.ts';
 import { buildRebuildStorageKey } from '../hooks/crgStorageKeys.ts';
 import { describeAutoCreatedChangeTasks, listEnvironmentDateOrderErrors, listRebuildEnvironmentRefusal, useCrgState } from '../hooks/useCrgState.ts';
 import { useCtaskTemplates } from '../hooks/useCtaskTemplates.ts';
@@ -1957,7 +1958,7 @@ function EnvironmentStep({
 
               <div className={styles.fieldGrid}>
                 <label className={styles.fieldGroup}>
-                  <span className={styles.fieldLabel}>Planned Start</span>
+                  <span className={styles.fieldLabel}>{`Planned Start (${CENTRAL_TIME_LABEL})`}</span>
                   <input
                     className={styles.input}
                     disabled={isDateInputDisabled}
@@ -1967,7 +1968,7 @@ function EnvironmentStep({
                   />
                 </label>
                 <label className={styles.fieldGroup}>
-                  <span className={styles.fieldLabel}>Planned End</span>
+                  <span className={styles.fieldLabel}>{`Planned End (${CENTRAL_TIME_LABEL})`}</span>
                   <input
                     className={styles.input}
                     disabled={isDateInputDisabled}

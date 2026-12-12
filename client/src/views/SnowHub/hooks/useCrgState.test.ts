@@ -39,17 +39,30 @@ vi.mock('../outage/changeOutageRecord.ts', async (importOriginal) => ({
   createPlannedOutage: vi.fn(async () => 'OUT0009001'),
 }));
 
-/** The UTC string ServiceNow should receive for a wall clock typed in this machine's timezone. */
-function expectedUtcFor(localInput: string): string {
-  return new Date(localInput).toISOString().slice(0, 19).replace('T', ' ');
+/**
+ * Hours Central time is behind UTC on a date: 6 in winter (CST), 5 in summer (CDT). Written out by hand, from the
+ * calendar, so these tests do not lean on the code they check. Only dates well away from a clock change are used.
+ */
+function centralHoursBehindUtc(dateText: string): number {
+  const month = Number(dateText.slice(5, 7));
+  return month >= 4 && month <= 10 ? 5 : 6;
 }
 
-/** The wall clock a form should SHOW for a UTC value ServiceNow returned. */
+/** Shifts "YYYY-MM-DDTHH:mm[:ss]" by whole hours, on the calendar, with no machine zone involved. */
+function shiftHours(dateTimeText: string, hours: number): string {
+  const instant = new Date(`${dateTimeText.replace(' ', 'T').slice(0, 19).padEnd(19, ':00')}Z`);
+  instant.setUTCHours(instant.getUTCHours() + hours);
+  return instant.toISOString().slice(0, 19);
+}
+
+/** The UTC string ServiceNow should receive for a wall clock typed in Central time (whatever zone this machine is in). */
+function expectedUtcFor(centralInput: string): string {
+  return shiftHours(centralInput, centralHoursBehindUtc(centralInput)).replace('T', ' ');
+}
+
+/** The Central wall clock a form should SHOW for a UTC value ServiceNow returned. */
 function expectedLocalInputFor(utcValue: string): string {
-  const instant = new Date(`${utcValue.replace(' ', 'T').slice(0, 19)}Z`);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${instant.getFullYear()}-${pad(instant.getMonth() + 1)}-${pad(instant.getDate())}`
-    + `T${pad(instant.getHours())}:${pad(instant.getMinutes())}`;
+  return shiftHours(utcValue, -centralHoursBehindUtc(utcValue)).slice(0, 16);
 }
 
 function createMockJiraIssue(issueKey: string, summary: string, issueTypeName = 'Story') {
@@ -2947,11 +2960,9 @@ describe('formatSnowDateTimeForApi', () => {
     // only never converted — ServiceNow reads a bare datetime as UTC and then renders it in the
     // user's profile timezone, so sending the local clock verbatim shifts it by the offset.
     //
-    // Asserted against the instant rather than a fixed string, so this holds wherever it is run.
-    const sentValue = formatSnowDateTimeForApi('2026-07-02T13:00');
-    const sentInstantMs = new Date(sentValue.replace(' ', 'T') + 'Z').getTime();
-
-    expect(sentInstantMs).toBe(new Date('2026-07-02T13:00').getTime());
+    // Always Central now, whatever zone the PC is in: 1pm CDT is 18:00 UTC, 1pm CST is 19:00 UTC.
+    expect(formatSnowDateTimeForApi('2026-07-02T13:00')).toBe('2026-07-02 18:00:00');
+    expect(formatSnowDateTimeForApi('2026-01-15T13:00')).toBe('2026-01-15 19:00:00');
   });
 
   it('accepts an already space-separated value and converts it too', () => {

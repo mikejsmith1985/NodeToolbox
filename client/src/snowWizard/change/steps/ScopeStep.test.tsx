@@ -40,8 +40,8 @@ async function findReleaseIssues() {
   fireEvent.change(screen.getByLabelText('Find a project by key or name'), { target: { value: 'abc' } });
   expect((screen.getByLabelText('Jira project') as HTMLSelectElement).value).toBe('ABC');
   await waitFor(() => expect(screen.getByRole('option', { name: 'Release 12' })).toBeTruthy());
+  // Picking the release searches at once; there is no button to press.
   fireEvent.change(screen.getByLabelText('Release'), { target: { value: 'Release 12' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Find the issues' }));
 }
 
 describe('ScopeStep', () => {
@@ -52,9 +52,11 @@ describe('ScopeStep', () => {
     render(<Harness />);
     await findReleaseIssues();
     await waitFor(() => expect(screen.getByText('3 of 3 issues chosen')).toBeTruthy());
+    expect(screen.getByText('3 issues found and all ticked. Untick any that are not in this change.')).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText('ABC-2 — Logout'));
     expect(screen.getByText('2 of 3 issues chosen')).toBeTruthy();
+    expect(screen.getByText('3 issues found, 2 ticked. Untick any that are not in this change.')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Add one more issue by its key'), { target: { value: 'abc-9' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
@@ -77,5 +79,29 @@ describe('ScopeStep', () => {
     fireEvent.change(screen.getByLabelText('Add one more issue by its key'), { target: { value: 'hello' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText(/does not look like a Jira key/)).toBeTruthy();
+  });
+
+  it('remembers the project and release, and puts them back next time without searching until asked', async () => {
+    mockJira([buildIssue('ABC-1', 'Login')]);
+    const firstVisit = render(<Harness />);
+    await findReleaseIssues();
+    await waitFor(() => expect(screen.getByText('1 of 1 issues chosen')).toBeTruthy());
+    firstVisit.unmount();
+    localStorage.removeItem('snowWizard:change:scope-test');
+
+    vi.mocked(jiraGet).mockClear();
+    render(<Harness />);
+    await waitFor(() => expect((screen.getByLabelText('Jira project') as HTMLSelectElement).value).toBe('ABC'));
+    await waitFor(() => expect((screen.getByLabelText('Release') as HTMLSelectElement).value).toBe('Release 12'));
+    expect(vi.mocked(jiraGet).mock.calls.some(([path]) => String(path).includes('/search'))).toBe(false);
+  });
+
+  it('does not pick a remembered release that is no longer listed as unreleased', async () => {
+    localStorage.setItem('snowWizard:lastScope', JSON.stringify({ projectKey: 'ABC', fixVersion: 'Shipped 11' }));
+    mockJira([]);
+    render(<Harness />);
+    await waitFor(() => expect((screen.getByLabelText('Jira project') as HTMLSelectElement).value).toBe('ABC'));
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Release 12' })).toBeTruthy());
+    expect((screen.getByLabelText('Release') as HTMLSelectElement).value).toBe('');
   });
 });

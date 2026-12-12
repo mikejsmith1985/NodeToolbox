@@ -10,6 +10,7 @@ import { normaliseIssueKey } from '../../../views/SnowHub/chgFormula/changeIssue
 import ProjectKeyPicker from '../../shell/ProjectKeyPicker.tsx';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';
+import { loadLastScopeChoice, saveLastScopeChoice } from '../lastScopeChoice.ts';
 import StartFromCard from './StartFromCard.tsx';
 
 interface JiraProjectOption {
@@ -66,14 +67,66 @@ function usePendingIssueAdd(crg: ChangeStepProps['crg']) {
   };
 }
 
+/**
+ * Puts back the last project, then the last release once Jira lists it as still unreleased (a shipped release is not
+ * listed, so it is simply not chosen). Runs once per screen, and only on an empty choice, so it never overrides a pick.
+ */
+function useRememberedScope(crg: ChangeStepProps['crg'], projectOptions: readonly JiraProjectOption[]) {
+  const rememberedRef = useRef(loadLastScopeChoice());
+  const hasRestoredProjectRef = useRef(false);
+  const hasRestoredReleaseRef = useRef(false);
+  const { projectKey, fixVersion, availableFixVersions, fetchedIssues } = crg.state;
+  const { setProjectKey, setFixVersion } = crg.actions;
+  useEffect(() => {
+    const remembered = rememberedRef.current;
+    if (hasRestoredProjectRef.current || projectOptions.length === 0 || projectKey !== '' || fetchedIssues.length > 0) return;
+    hasRestoredProjectRef.current = true;
+    if (projectOptions.some((project) => project.key === remembered.projectKey)) setProjectKey(remembered.projectKey);
+  }, [projectOptions, projectKey, fetchedIssues.length, setProjectKey]);
+  useEffect(() => {
+    const remembered = rememberedRef.current;
+    if (hasRestoredReleaseRef.current || !hasRestoredProjectRef.current || projectKey !== remembered.projectKey || fixVersion !== '' || availableFixVersions.length === 0) return;
+    hasRestoredReleaseRef.current = true;
+    if (availableFixVersions.includes(remembered.fixVersion)) setFixVersion(remembered.fixVersion);
+  }, [projectKey, fixVersion, availableFixVersions, setFixVersion]);
+}
+
+/**
+ * Searches Jira as soon as the user picks a release, so the common path has no extra button. Only a pick made on this
+ * screen triggers it (a remembered or resumed release does not), because a search replaces the found list and its ticks.
+ */
+function useSearchOnReleasePick(crg: ChangeStepProps['crg'], onSearched: () => void) {
+  const pickedReleaseRef = useRef('');
+  const { fixVersion, fetchMode, projectKey, isFetchingIssues } = crg.state;
+  const { fetchIssues } = crg.actions;
+  useEffect(() => {
+    if (pickedReleaseRef.current === '' || pickedReleaseRef.current !== fixVersion || fetchMode !== 'project' || projectKey === '' || isFetchingIssues) return;
+    pickedReleaseRef.current = '';
+    onSearched();
+    void fetchIssues();
+  }, [fixVersion, fetchMode, projectKey, isFetchingIssues, fetchIssues, onSearched]);
+  return (releaseName: string) => { pickedReleaseRef.current = releaseName; };
+}
+
 /** By release (project + release) or by search. */
 function FindIssuesPanel({ crg, onSearched }: Pick<ChangeStepProps, 'crg'> & { onSearched: () => void }) {
   const projectOptions = useJiraProjectOptions();
+  useRememberedScope(crg, projectOptions);
+  const markReleasePicked = useSearchOnReleasePick(crg, onSearched);
   const projectId = useId();
   const versionId = useId();
   const searchId = useId();
   const { state, actions } = crg;
   const canSearch = state.fetchMode === 'jql' ? state.customJql.trim() !== '' : state.projectKey !== '' && state.fixVersion !== '';
+  function chooseProject(projectKey: string) {
+    saveLastScopeChoice({ projectKey: projectKey.toUpperCase(), fixVersion: '' });
+    actions.setProjectKey(projectKey);
+  }
+  function chooseRelease(releaseName: string) {
+    saveLastScopeChoice({ projectKey: state.projectKey, fixVersion: releaseName });
+    markReleasePicked(releaseName);
+    actions.setFixVersion(releaseName);
+  }
   return (
     <div className={styles.card}>
       <div className={styles.choiceRow}>
@@ -83,11 +136,11 @@ function FindIssuesPanel({ crg, onSearched }: Pick<ChangeStepProps, 'crg'> & { o
       {state.fetchMode === 'project' ? (
         <div className={styles.fieldRow}>
           <div className={styles.fieldGroup}>
-            <ProjectKeyPicker id={projectId} projects={projectOptions} value={state.projectKey} isLoading={projectOptions.length === 0} onChoose={actions.setProjectKey} />
+            <ProjectKeyPicker id={projectId} projects={projectOptions} value={state.projectKey} isLoading={projectOptions.length === 0} onChoose={chooseProject} />
           </div>
           <div className={styles.fieldGroup}>
             <label className={styles.fieldLabel} htmlFor={versionId}>Release</label>
-            <select id={versionId} className={styles.selectField} value={state.fixVersion} disabled={state.availableFixVersions.length === 0} onChange={(changeEvent) => actions.setFixVersion(changeEvent.target.value)}>
+            <select id={versionId} className={styles.selectField} value={state.fixVersion} disabled={state.availableFixVersions.length === 0} onChange={(changeEvent) => chooseRelease(changeEvent.target.value)}>
               <option value="">{state.availableFixVersions.length > 0 ? 'Choose…' : 'Choose a project first'}</option>
               {state.availableFixVersions.map((versionName) => <option key={versionName} value={versionName}>{versionName}</option>)}
             </select>
@@ -106,6 +159,15 @@ function FindIssuesPanel({ crg, onSearched }: Pick<ChangeStepProps, 'crg'> & { o
   );
 }
 
+/** One plain sentence on what the search found and what is ticked. */
+function describeFoundIssues(foundCount: number, tickedCount: number): string {
+  const issueWord = foundCount === 1 ? 'issue' : 'issues';
+  if (tickedCount === foundCount) {
+    return `${foundCount} ${issueWord} found and ${foundCount === 1 ? 'it is' : 'all'} ticked. Untick any that are not in this change.`;
+  }
+  return `${foundCount} ${issueWord} found, ${tickedCount} ticked. Untick any that are not in this change.`;
+}
+
 /** The found issues, each with a tick to keep or drop it. */
 function IssueChecklist({ crg, hasSearched }: Pick<ChangeStepProps, 'crg'> & { hasSearched: boolean }) {
   const { state, actions } = crg;
@@ -115,6 +177,7 @@ function IssueChecklist({ crg, hasSearched }: Pick<ChangeStepProps, 'crg'> & { h
   }
   return (
     <div className={styles.card}>
+      <p className={styles.stepIntro}>{describeFoundIssues(state.fetchedIssues.length, state.selectedIssueKeys.size)}</p>
       <h3 className={styles.cardTitle}>{`${state.selectedIssueKeys.size} of ${state.fetchedIssues.length} issues chosen`}</h3>
       <ul className={styles.itemList}>
         {state.fetchedIssues.map((issue) => (
@@ -164,7 +227,7 @@ export default function ScopeStep({ crg, session, updateSession }: ChangeStepPro
       <p className={styles.stepIntro}>
         {isModify ? 'Add any Jira issue this change now also covers. If nothing changed, skip this step.' : 'Choose the Jira work this change delivers.'}
       </p>
-      {isModify ? null : <StartFromCard crg={crg} updateSession={updateSession} />}
+      {isModify ? null : <StartFromCard crg={crg} updateSession={updateSession} isOpenByDefault={Boolean(session.linkedTemplate)} />}
       {isModify ? null : <FindIssuesPanel crg={crg} onSearched={() => setHasSearched(true)} />}
       {crg.state.isFetchingIssues ? <p className={styles.hint} role="status">Looking in Jira…</p> : null}
       {crg.state.fetchError ? <p className={styles.errorText}>{crg.state.fetchError}</p> : null}

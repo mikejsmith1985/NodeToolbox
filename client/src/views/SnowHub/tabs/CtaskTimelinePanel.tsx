@@ -5,6 +5,7 @@
 // dates the tasks back to back from the change's planned start, and writes the dates when the owner says so.
 
 import { useMemo, useState } from 'react';
+import { convertSnowUtcToCentralWallClock } from '../../../utils/centralTime.ts';
 
 import { fetchReviewedCtasks, saveCtaskPlannedDates } from '../chgFormula/ctaskReviewApi.ts';
 import type { ReviewedCtask } from '../chgFormula/ctaskReviewRecord.ts';
@@ -27,18 +28,10 @@ interface CtaskTimelinePanelProps {
   changeWindow: ChangeWindow;
 }
 
-/**
- * A UTC form date-time ("2026-10-10T05:00") as the viewer's own wall clock ("2026-10-10 00:00") — how ServiceNow
- * shows dates, so the timeline reads the same as the change and its outage.
- */
+/** A UTC form date-time ("2026-10-10T05:00") as the Central wall clock ("2026-10-10 00:00") the change form shows. */
 function formatFormDateTime(formDateTimeUtc: string): string {
-  const instant = new Date(`${formDateTimeUtc}:00Z`);
-  if (Number.isNaN(instant.getTime())) {
-    return formDateTimeUtc.replace('T', ' ');
-  }
-  const padTwo = (value: number) => String(value).padStart(2, '0');
-  return `${instant.getFullYear()}-${padTwo(instant.getMonth() + 1)}-${padTwo(instant.getDate())} `
-    + `${padTwo(instant.getHours())}:${padTwo(instant.getMinutes())}`;
+  const centralWallClock = convertSnowUtcToCentralWallClock(`${formDateTimeUtc}:00`.replace('T', ' '));
+  return centralWallClock.replace('T', ' ');
 }
 
 /** The status once a reply is captured, asking for the follow-up while any task is still missing. */
@@ -162,7 +155,7 @@ export function CtaskTimelinePanel({ changeSysId, changeWindow }: CtaskTimelineP
     <div className={styles.clonePanel}>
       <h4 className={styles.panelSectionTitle}>CTASK timeline</h4>
       <p className={styles.panelHint}>
-        Times are shown in your own time zone, as ServiceNow shows them. Sets each CTASK&apos;s planned start and end
+        Times are shown in Central time. Sets each CTASK&apos;s planned start and end
         in the order of operations: Implementation → Review Technical Checkout
         → Review Business Checkout, back to back from the change&apos;s planned start.
       </p>

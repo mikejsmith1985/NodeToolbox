@@ -45,7 +45,7 @@ describe('buildDraftReadinessFacts — a new change', () => {
     expect(facts.change).toEqual({ changeNumber: '', stateLabel: '', ownerName: 'Pat Owner', configItemName: 'Payments API' });
     expect(facts.textFields?.backoutPlan).toBe('1. Roll back');
     expect(facts.isProduction).toBe(true);
-    expect(facts.plannedWindow?.plannedStartUtc).toBe(new Date('2026-11-02T19:00').toISOString());
+    expect(facts.plannedWindow?.plannedStartUtc).toBe('2026-11-03T01:00:00.000Z');
     expect(facts.attachmentFileNames).toEqual(['results.pdf']);
   });
 

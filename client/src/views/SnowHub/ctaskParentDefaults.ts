@@ -5,8 +5,9 @@
 // reused, so their stored dates usually belong to an earlier change; sending them made CTASKs that ran days or
 // months away from the change they were part of. A template therefore carries its timing as minutes after the
 // change starts and a duration, placed onto each change it is used on. Every date here is in the form's local
-// datetime-local shape.
+// datetime-local shape, read as US Central time.
 
+import { formatInstantAsCentralWallClock, readCentralWallClockAsInstant } from '../../utils/centralTime.ts';
 import { formatMinutes } from './ctaskDurations.ts';
 
 /** The facts a new CTASK takes from its change. Empty strings mean the change does not carry that fact. */
@@ -47,12 +48,9 @@ function readMinutes(typedMinutes: string | undefined): number | null {
   return Number.isFinite(parsedMinutes) && parsedMinutes >= 0 ? Math.round(parsedMinutes) : null;
 }
 
-/** An instant as the `YYYY-MM-DDTHH:mm` a datetime-local input holds, in local time. */
+/** An instant as the Central `YYYY-MM-DDTHH:mm` a datetime-local input holds. */
 function formatLocalDateTime(instantMilliseconds: number): string {
-  const instant = new Date(instantMilliseconds);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${instant.getFullYear()}-${pad(instant.getMonth() + 1)}-${pad(instant.getDate())}`
-    + `T${pad(instant.getHours())}:${pad(instant.getMinutes())}`;
+  return formatInstantAsCentralWallClock(new Date(instantMilliseconds));
 }
 
 /** True when the template carries any timing of its own. */
@@ -78,9 +76,9 @@ export function describeCtaskTiming(timing: CtaskTimingOffsets): string {
   return `${startText} · ${runText}`;
 }
 
-/** The instant a local datetime-local value names, or NaN when it names none. */
+/** The instant a Central datetime-local value names, or NaN when it names none. */
 function readLocalInstant(localDateTime: string): number {
-  return localDateTime.trim() === '' ? Number.NaN : Date.parse(localDateTime);
+  return readCentralWallClockAsInstant(localDateTime)?.getTime() ?? Number.NaN;
 }
 
 /** True when the CTASK's own window is complete and lies within the change's window. */
