@@ -4,7 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { CtaskTemplate } from '../../views/SnowHub/hooks/useCrgState.ts';
 import type { CrgDraftState } from './changeDraft.ts';
-import { buildBlankChangeTask, buildTaskFromTemplate, describeTaskCard, listTaskProblems } from './taskCards.ts';
+import {
+  buildBlankChangeTask, buildTaskFromTemplate, describeTaskCard, describeTaskSummaryLine, isTaskCardComplete, listTaskProblems,
+} from './taskCards.ts';
 
 const GROUP = { sysId: 'grp-1', displayName: 'Payments' };
 const OWNER = { sysId: 'usr-1', displayName: 'Pat' };
@@ -52,5 +54,22 @@ describe('listTaskProblems', () => {
   it('is empty when every card is complete, and when there are no cards', () => {
     expect(listTaskProblems([buildTask()], ['REL'], 'create')).toEqual([]);
     expect(listTaskProblems([], ['REL'], 'create')).toEqual([]);
+  });
+});
+
+describe('isTaskCardComplete', () => {
+  it('is complete once the card has a short description, a task type and an assignment group', () => {
+    expect(isTaskCardComplete(buildTask({ changeTaskType: 'testing' }))).toBe(true);
+    expect(isTaskCardComplete(buildTask({ changeTaskType: '' }))).toBe(false);
+    expect(isTaskCardComplete(buildTask({ changeTaskType: 'testing', shortDescription: ' ' }))).toBe(false);
+    expect(isTaskCardComplete(buildTask({ changeTaskType: 'testing', assignmentGroup: { sysId: '', displayName: '' } }))).toBe(false);
+  });
+});
+
+describe('describeTaskSummaryLine', () => {
+  it('reads as one line: place and name, type, team and the changes it goes on', () => {
+    const task = buildTask({ shortDescription: 'Smoke test the payments page', changeTaskType: 'testing' });
+    expect(describeTaskSummaryLine(task, 1, 'Testing', ['REL', 'PRD'])).toBe('Task 2: Smoke test the payments page · Testing · Payments · REL, PRD');
+    expect(describeTaskSummaryLine(task, 1, 'Testing', [])).toBe('Task 2: Smoke test the payments page · Testing · Payments');
   });
 });

@@ -9,6 +9,8 @@ import type { ChangeWizardMode } from './changeWizardSteps.ts';
 import { PLAN_ENVIRONMENT_KEYS, readTaskEnvironmentTicks, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
 
 const UNTITLED_TASK_PREFIX = 'Task';
+// Between the parts of a folded card's one-line summary.
+const SUMMARY_SEPARATOR = ' · ';
 
 /** "Smoke test", or "Task 3" for a card with no short description yet. */
 export function describeTaskCard(task: Pick<CtaskTemplate, 'shortDescription'>, taskIndex: number): string {
@@ -59,4 +61,27 @@ export function listTaskProblems(tasks: readonly CtaskTemplate[], enabledEnviron
     }
   });
   return taskProblems;
+}
+
+/**
+ * True when a card has what most tasks need — a short description, a task type and an assignment group — so it can fold
+ * to one line and leave room for the cards still being built.
+ */
+export function isTaskCardComplete(task: Pick<CtaskTemplate, 'shortDescription' | 'changeTaskType' | 'assignmentGroup'>): boolean {
+  return task.shortDescription.trim() !== '' && (task.changeTaskType ?? '').trim() !== '' && task.assignmentGroup.displayName.trim() !== '';
+}
+
+/**
+ * A folded card's one line: "Task 2: Smoke test the payments page · Testing · Payments team · REL, PRD". The type is
+ * shown by its ServiceNow label; the changes are left off when there is no choice of change to show.
+ */
+export function describeTaskSummaryLine(
+  task: CtaskTemplate,
+  taskIndex: number,
+  typeLabel: string,
+  environmentKeys: readonly PlanEnvironmentKey[],
+): string {
+  const summaryParts = [`${UNTITLED_TASK_PREFIX} ${taskIndex + 1}: ${describeTaskCard(task, taskIndex)}`, typeLabel, task.assignmentGroup.displayName.trim()];
+  if (environmentKeys.length > 0) summaryParts.push(environmentKeys.join(', '));
+  return summaryParts.filter((summaryPart) => summaryPart !== '').join(SUMMARY_SEPARATOR);
 }
