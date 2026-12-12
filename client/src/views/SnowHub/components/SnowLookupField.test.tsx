@@ -323,4 +323,62 @@ describe('SnowLookupField', () => {
 
     expect(screen.getByLabelText('Assignment Group')).toBeDisabled();
   });
+
+  describe('when asked to warn about unpicked text (the SNow Wizard)', () => {
+    function renderWarningField(onChange = vi.fn()) {
+      render(<SnowLookupField label="Owner" tableName="sys_user" value={buildEmptyReference()} onChange={onChange} shouldWarnWhenUnpicked hint="The person in charge." />);
+      return onChange;
+    }
+
+    it('says "Not chosen yet" when text was typed, nothing was picked and the search finds several people', async () => {
+      vi.mocked(snowFetch).mockResolvedValue(makeSuggestionResponse([{ sys_id: 'a', name: 'Jane Smith' }, { sys_id: 'b', name: 'Jane Jones' }]));
+      renderWarningField();
+      fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'Jane' } });
+      expect(screen.getByLabelText('Owner')).toHaveAttribute('data-unpicked', 'true');
+      await act(async () => { fireEvent.blur(screen.getByLabelText('Owner')); });
+      expect(screen.getByRole('alert')).toHaveTextContent('Not chosen yet. Pick a person from the list.');
+    });
+
+    it('says it too when the search finds nothing', async () => {
+      vi.mocked(snowFetch).mockResolvedValue(makeSuggestionResponse([]));
+      renderWarningField();
+      fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'Zed' } });
+      await act(async () => { fireEvent.blur(screen.getByLabelText('Owner')); });
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+    });
+
+    it('picks the only match on its own and says so', async () => {
+      vi.mocked(snowFetch).mockResolvedValue(makeSuggestionResponse([{ sys_id: 'a', name: 'Jane Smith' }]));
+      const onChange = renderWarningField();
+      fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'Jane Sm' } });
+      await act(async () => { fireEvent.blur(screen.getByLabelText('Owner')); });
+      expect(onChange).toHaveBeenCalledWith({ sysId: 'a', displayName: 'Jane Smith' });
+      expect(screen.getByRole('status')).toHaveTextContent('Picked Jane Smith.');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('stays quiet for an empty box, and clears the message when the user types again', async () => {
+      vi.mocked(snowFetch).mockResolvedValue(makeSuggestionResponse([]));
+      renderWarningField();
+      await act(async () => { fireEvent.blur(screen.getByLabelText('Owner')); });
+      expect(screen.queryByRole('alert')).toBeNull();
+      fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'Zed' } });
+      await act(async () => { fireEvent.blur(screen.getByLabelText('Owner')); });
+      fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'Zed2' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('shows its hint', () => {
+      renderWarningField();
+      expect(screen.getByText('The person in charge.')).toBeInTheDocument();
+    });
+  });
+
+  it('does nothing on leaving an unpicked box when the option is off (Toolbox behaviour)', async () => {
+    render(<SnowLookupField label="Owner" tableName="sys_user" value={buildEmptyReference()} onChange={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Owner'), { target: { value: 'Jane' } });
+    await act(async () => { fireEvent.blur(screen.getByLabelText('Owner')); });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText('Owner')).not.toHaveAttribute('data-unpicked');
+  });
 });

@@ -119,3 +119,25 @@
   color: var(--color-text-secondary);
   font-size: var(--font-size-xs, 11px);
 }
+
+/* One short line of help under the box. */
+.lookupHint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+/* Typed text that was never picked from the list (opt-in, used by the SNow Wizard). */
+.unpickedMessage {
+  margin: 0;
+  color: var(--color-tone-danger-fg, var(--color-tone-warning-fg));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Said once when the only match was picked automatically. */
+.autoPickedNote {
+  margin: 0;
+  color: var(--color-success);
+  font-size: 12px;
+}

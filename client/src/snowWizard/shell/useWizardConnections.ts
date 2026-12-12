@@ -46,10 +46,16 @@ function nameThisWindow(): void {
   }
 }
 
+/** The signed-in ServiceNow user's record id, held from the identity read until Connect finishes (see connectSystem). */
+let latestSnowIdentitySysId = '';
+
 function readSnowIdentity(responseBody: string): string {
   try {
-    return String((JSON.parse(responseBody) as { result?: Array<{ name?: unknown }> }).result?.[0]?.name ?? '');
+    const signedInUser = (JSON.parse(responseBody) as { result?: Array<{ name?: unknown; sys_id?: unknown }> }).result?.[0];
+    latestSnowIdentitySysId = String(signedInUser?.sys_id ?? '');
+    return String(signedInUser?.name ?? '');
   } catch {
+    latestSnowIdentitySysId = '';
     return '';
   }
 }
@@ -108,7 +114,7 @@ export function useWizardConnections(dependencies: WizardAppDependencies): Wizar
     transports[system].connect(systemUrl)
       .then(({ displayName }) => {
         if (system === 'snow') setToolboxRelayConnected(true);
-        setConnection(system, { status: 'connected', identity: displayName });
+        setConnection(system, { status: 'connected', identity: displayName, ...(system === 'snow' ? { identitySysId: latestSnowIdentitySysId } : {}) });
       })
       .catch((connectError: Error) => setConnection(system, { status: 'notConnected', detail: connectError.message }));
   }, [transports]);

@@ -42,7 +42,7 @@ function createFakeAgentTab(system: 'snow' | 'jira', origin: string, identitySta
 
 /** Opens fake tabs that answer as signed in, unless a system is listed in `silentSystems` (its tab never says hello). */
 function createDependencies(options: { snowIdentityStatus?: number; silentSystems?: string[] } = {}) {
-  const snowAgentTab = createFakeAgentTab('snow', SNOW_URL, options.snowIdentityStatus ?? 200, '{"result":[{"name":"Smith, Jane"}]}');
+  const snowAgentTab = createFakeAgentTab('snow', SNOW_URL, options.snowIdentityStatus ?? 200, '{"result":[{"name":"Smith, Jane","sys_id":"user-sys-1"}]}');
   const jiraAgentTab = createFakeAgentTab('jira', JIRA_URL, 200, '{"displayName":"Smith, Jane (CTR)"}');
   const openWindow = vi.fn((url: string) => {
     const agentTab = url.startsWith(SNOW_URL) ? snowAgentTab : jiraAgentTab;
@@ -81,7 +81,7 @@ describe('useWizardConnections', () => {
     expect(useWizardConnectionStore.getState().snow.status).toBe('connecting');
     expect(openWindow).toHaveBeenCalledWith(SNOW_URL, expect.stringMatching(/^snowWizardServiceNow-/));
 
-    await waitFor(() => expect(useWizardConnectionStore.getState().snow).toEqual({ status: 'connected', identity: 'Smith, Jane', detail: '' }));
+    await waitFor(() => expect(useWizardConnectionStore.getState().snow).toEqual({ status: 'connected', identity: 'Smith, Jane', identitySysId: 'user-sys-1', detail: '' }));
     expect(useConnectionStore.getState().relayBridgeStatus).toEqual(expect.objectContaining({ system: 'snow', isConnected: true, hasSessionToken: true }));
     expect(useWizardConnectionStore.getState().jira.status).toBe('notConnected');
   });

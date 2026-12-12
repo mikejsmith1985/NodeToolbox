@@ -80,8 +80,8 @@ export default function TaskTemplateEditor({ library, session, onSaved, onCancel
       <TextEntry label="Description" isMultiline value={taskData.description} onChange={(description) => updateTaskData({ description })} />
       <ChoiceSelect label="Task type" options={typeOptions} value={taskData.changeTaskType ?? ''} unavailableText={TYPES_UNAVAILABLE_TEXT}
         onChange={(changeTaskType) => updateTaskData({ changeTaskType })} />
-      <SnowLookupField label="Assignment group" tableName="sys_user_group" value={taskData.assignmentGroup} onChange={(assignmentGroup) => updateTaskData({ assignmentGroup })} />
-      <SnowLookupField label="Assigned to" tableName="sys_user" value={taskData.assignedTo} onChange={(assignedTo) => updateTaskData({ assignedTo })} />
+      <SnowLookupField shouldWarnWhenUnpicked label="Assignment group" tableName="sys_user_group" value={taskData.assignmentGroup} onChange={(assignmentGroup) => updateTaskData({ assignmentGroup })} />
+      <SnowLookupField shouldWarnWhenUnpicked label="Assigned to" tableName="sys_user" value={taskData.assignedTo} onChange={(assignedTo) => updateTaskData({ assignedTo })} />
       {problemText ? <p className={styles.errorText} role="alert">{problemText}</p> : null}
       <div className={styles.buttonRow}>
         <button type="button" className={styles.actionButton} onClick={handleSave}>Save the task</button>

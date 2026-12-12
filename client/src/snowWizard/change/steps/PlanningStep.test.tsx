@@ -36,8 +36,14 @@ describe('PlanningStep', () => {
   it('asks the questions first and holds no AI round of its own — AI writes once, later (GH #468)', () => {
     render(<Harness />);
     expect(screen.queryByLabelText(/Paste Copilot/)).toBeNull();
-    expect(screen.getByText(/Copilot writes them on “Let Copilot write it”/)).toBeTruthy();
+    expect(screen.getByText(/Copilot writes them on the “Copilot writes it” step/)).toBeTruthy();
     expect(screen.getByText('Write the plans yourself (optional)')).toBeTruthy();
+  });
+
+  it('says what each question means, under the question', () => {
+    render(<Harness />);
+    expect(screen.getByText('Whether someone already tried it and it worked.')).toBeTruthy();
+    expect(screen.getByText('Whether anything stops working during the change.')).toBeTruthy();
   });
 
   it('never shows an internal field name', () => {

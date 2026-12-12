@@ -124,8 +124,8 @@ export default function TaskCard(props: TaskCardProps) {
       <TaskWords task={task} onChange={onChange} isDescriptionShown={props.isDescriptionShown} />
       <ChoiceSelect label="Task type" options={typeOptions} value={task.changeTaskType ?? ''} unavailableText={typeUnavailableText}
         onChange={(changeTaskType) => onChange({ ...task, changeTaskType })} />
-      <SnowLookupField label="Assignment group" tableName="sys_user_group" value={task.assignmentGroup} onChange={(assignmentGroup) => onChange({ ...task, assignmentGroup })} />
-      <SnowLookupField label="Assigned to" tableName="sys_user" value={task.assignedTo} onChange={(assignedTo) => onChange({ ...task, assignedTo })} />
+      <SnowLookupField shouldWarnWhenUnpicked label="Assignment group" tableName="sys_user_group" value={task.assignmentGroup} onChange={(assignmentGroup) => onChange({ ...task, assignmentGroup })} />
+      <SnowLookupField shouldWarnWhenUnpicked label="Assigned to" tableName="sys_user" value={task.assignedTo} onChange={(assignedTo) => onChange({ ...task, assignedTo })} />
       <p className={styles.hint}>The configuration item is the change&apos;s own, so there is nothing to pick.</p>
       <p className={styles.hint}>{describeTaskTiming(task) ? `⏱️ Timing: ${describeTaskTiming(task)}` : '⏱️ No timing yet — “Time the tasks with Copilot” below works it out.'}</p>
       {isEnvironmentChoiceShown ? <TaskEnvironmentTicks task={task} taskIndex={taskIndex} enabledEnvironments={props.enabledEnvironments} onChange={onChange} /> : null}

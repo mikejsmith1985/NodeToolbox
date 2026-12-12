@@ -34,7 +34,12 @@ function EnvironmentFields({ crg, entry }: Pick<ChangeStepProps, 'crg'> & { entr
         <DateTimeField label={`${entry.label} starts`} value={environment.plannedStartDate} onChange={(value) => crg.actions.updateEnvironment(entry.key, { plannedStartDate: value })} />
         <DateTimeField label={`${entry.label} ends`} value={environment.plannedEndDate} onChange={(value) => crg.actions.updateEnvironment(entry.key, { plannedEndDate: value })} />
       </div>
-      <SnowLookupField label={`${entry.label} configuration item`} tableName="cmdb_ci" value={environment.configItem} onChange={(reference) => crg.actions.updateEnvironment(entry.key, { configItem: reference })} />
+      <p className={styles.hint}>Starts is when the work begins. Ends is when it must be finished: leave room to check it and undo it.</p>
+      {/* Empty is safe: creating the change uses the change's own system when an environment has none (useCrgState). */}
+      <SnowLookupField
+        label={`System for ${entry.label} (leave empty to use the one from Tell us about the change)`} placeholder="Search for a system…"
+        hint="The system in that environment. REL and PRD often have different ones." shouldWarnWhenUnpicked tableName="cmdb_ci" value={environment.configItem} onChange={(reference) => crg.actions.updateEnvironment(entry.key, { configItem: reference })}
+      />
     </>
   );
 }
@@ -56,6 +61,7 @@ function EnvironmentOverrides({ crg, choiceOptions }: EnvironmentsStepProps) {
         <div key={entry.key} className={styles.card}>
           <ChoiceSelect
             label={`${entry.label}: ServiceNow environment (automatic: ${readChoiceLabel(environmentChoices, automaticValues[entry.key])})`}
+            hint="The exact environment name in ServiceNow. Leave it alone: the Wizard picks it unless you change it."
             options={environmentChoices}
             value={crg.state[entry.stateKey].snowEnvironmentValue}
             onChange={(value) => crg.actions.updateEnvironment(entry.key, { snowEnvironmentValue: value })}
@@ -71,7 +77,7 @@ export default function EnvironmentsStep(props: EnvironmentsStepProps) {
   const { crg, session } = props;
   return (
     <div>
-      <p className={styles.stepIntro}>Tick each environment this change goes to, then set when the work starts and ends and its configuration item.</p>
+      <p className={styles.stepIntro}>Tick each environment this change goes to, then set when the work starts and ends. Each one can have its own system (configuration item); leave it empty to use the change's.</p>
       {session.mode === 'modify' ? <p className={styles.hint}>{MODIFY_ENVIRONMENT_NOTE}</p> : null}
       {DRAFT_ENVIRONMENTS.map((entry) => (
         <div key={entry.key} className={styles.card}>

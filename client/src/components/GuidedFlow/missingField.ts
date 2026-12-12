@@ -20,8 +20,12 @@ function readFieldName(field: HTMLElement): string {
   return `${labelText} ${ariaText} ${precedingText}`;
 }
 
-/** True when the field holds nothing yet. */
+/**
+ * True when the field holds nothing yet. A look-up box with text typed but nothing picked counts as empty too: the
+ * text is not a real choice (SnowLookupField marks such a box with data-unpicked).
+ */
 function isFieldEmpty(field: HTMLElement): boolean {
+  if (field.getAttribute('data-unpicked') === 'true') return true;
   return ((field as HTMLInputElement).value ?? '').trim() === '';
 }
 
