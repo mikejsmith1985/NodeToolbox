@@ -39,7 +39,15 @@ describe('EnvironmentsStep', () => {
   it('shows each ticked environment\'s configuration item in its own card, not folded away', () => {
     render(<Harness />);
     fireEvent.click(screen.getByLabelText('REL — the release (pre-production) environment'));
-    const configItemLabel = screen.getByText('REL configuration item');
+    const configItemLabel = screen.getByText('System for REL (leave empty to use the one from Tell us about the change)');
     expect(configItemLabel.closest('details')).toBeNull();
+  });
+
+  it('explains the start, end and system boxes, and the ServiceNow environment override', () => {
+    render(<Harness />);
+    fireEvent.click(screen.getByLabelText('REL — the release (pre-production) environment'));
+    expect(screen.getByText(/Ends is when it must be finished/)).toBeTruthy();
+    expect(screen.getByText('The system in that environment. REL and PRD often have different ones.')).toBeTruthy();
+    expect(screen.getByText(/The exact environment name in ServiceNow/)).toBeTruthy();
   });
 });

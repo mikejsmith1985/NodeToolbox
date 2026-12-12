@@ -4,6 +4,7 @@
 
 import { useId } from 'react';
 
+import type { ChgPlanningAssessment } from '../../../views/SnowHub/hooks/useCrgState.ts';
 import type { SnowChoiceOptionMap } from '../../../views/SnowHub/hooks/useSnowChoiceOptions.ts';
 import { MAIN_ASSESSMENT_QUESTIONS, MORE_ASSESSMENT_QUESTIONS, type AssessmentQuestion } from '../assessmentQuestions.ts';
 import ChoiceSelect from '../ChoiceSelect.tsx';
@@ -14,6 +15,17 @@ import styles from '../ChangeWizard.module.css';
 export interface PlanningStepProps extends ChangeStepProps {
   choiceOptions: SnowChoiceOptionMap;
 }
+
+/** What each planning question means, one plain line each, shown under its list. */
+const QUESTION_HINTS: Readonly<Record<keyof ChgPlanningAssessment, string>> = {
+  impact: 'How big the effect is.',
+  hasBeenTested: 'Whether someone already tried it and it worked.',
+  canBeBackedOut: 'Whether you can put things back the way they were.',
+  successProbability: 'How sure the team is.',
+  systemAvailabilityImplication: 'Whether anything stops working during the change.',
+  hasBeenPerformedPreviously: 'Whether the team has done this kind of change already.',
+  impactedPersonsAware: 'Whether the people who check it know it is coming.',
+};
 
 /** One plan's text area. */
 function PlanEntry({ label, hint, value, onChange }: { label: string; hint: string; value: string; onChange: (value: string) => void }) {
@@ -35,6 +47,7 @@ function AssessmentQuestions({ crg, choiceOptions, questions }: PlanningStepProp
         <ChoiceSelect
           key={assessmentQuestion.stateKey}
           label={assessmentQuestion.question}
+          hint={QUESTION_HINTS[assessmentQuestion.stateKey]}
           options={choiceOptions[assessmentQuestion.choiceListName] ?? []}
           value={crg.state.chgPlanningAssessment[assessmentQuestion.stateKey]}
           onChange={(value) => crg.actions.setChgPlanningAssessment({ [assessmentQuestion.stateKey]: value })}
@@ -51,7 +64,7 @@ export default function PlanningStep(props: PlanningStepProps) {
   const hasWrittenPlan = [plans.implementationPlan, plans.testPlan, plans.backoutPlan].some((planText) => planText.trim() !== '');
   return (
     <div>
-      <p className={styles.stepIntro}>Answer the questions below. The three plans can stay blank — Copilot writes them on “Let Copilot write it”, after you pick where and when.</p>
+      <p className={styles.stepIntro}>Answer the questions below. The three plans can stay blank — Copilot writes them on the “Copilot writes it” step, after you pick where and when.</p>
       <AssessmentQuestions {...props} questions={MAIN_ASSESSMENT_QUESTIONS} />
       <details className={styles.moreOptions}>
         <summary>More options</summary>
