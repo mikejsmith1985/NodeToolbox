@@ -16,6 +16,8 @@ interface CopyButtonProps {
   label: string;
   /** The field holding the same text, selected for the user when the browser blocks copying. */
   fallbackTargetId?: string;
+  /** Called on every press, so a step can count the copy as done even when the user finishes it by hand. */
+  onCopied?: () => void;
 }
 
 function selectFallbackText(fallbackTargetId: string | undefined): void {
@@ -28,7 +30,7 @@ function selectFallbackText(fallbackTargetId: string | undefined): void {
 }
 
 /** A button that copies `text` and shows the user whether it worked. */
-export default function CopyButton({ text, label, fallbackTargetId }: CopyButtonProps) {
+export default function CopyButton({ text, label, fallbackTargetId, onCopied }: CopyButtonProps) {
   const [feedbackText, setFeedbackText] = useState<string | null>(null);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -37,6 +39,7 @@ export default function CopyButton({ text, label, fallbackTargetId }: CopyButton
   }, []);
 
   async function handleCopy() {
+    onCopied?.();
     try {
       if (!navigator.clipboard) throw new Error('no clipboard');
       await navigator.clipboard.writeText(text);

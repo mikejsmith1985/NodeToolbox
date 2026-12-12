@@ -1,6 +1,6 @@
 // ProductionPaperworkStep.test.tsx — Proves the paperwork step is skipped with its reason, and otherwise offers the email and the PDF.
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { openChangePlanForPrinting } from '../../../views/SnowHub/rcp/changePlanDocument.ts';
@@ -31,18 +31,38 @@ describe('ProductionPaperworkStep', () => {
     expect(screen.getByText(/Nothing to do here\. No Production environment/)).toBeTruthy();
   });
 
-  it('offers the email prompt and the change plan, and counts either as done', () => {
+  it('shows the ready template email first, and counts copying it as done', async () => {
     const updateSession = vi.fn();
     render(<Harness paperworkNeed={NEEDED} updateSession={updateSession} isProduction />);
-    expect(screen.getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeTruthy();
+    const emailField = screen.getByLabelText('Your approval email') as HTMLTextAreaElement;
+    expect(emailField.value.trim()).not.toBe('');
 
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy the email' })); });
+    expect(updateSession).toHaveBeenCalledWith({ isPaperworkDone: true });
+  });
+
+  it('folds the Copilot round away as optional polish, and shows the polished email in place of the template', () => {
+    render(<Harness paperworkNeed={NEEDED} updateSession={vi.fn()} isProduction />);
+    const polishFold = screen.getByText('Polish this email with Copilot (optional)').closest('details') as HTMLDetailsElement;
+    expect(polishFold.open).toBe(false);
+    expect(within(polishFold).getByRole('button', { name: /^Copy part 1 of \d+$/ })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: '=== EMAIL ===\nHello Dana, please approve.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Read the email' }));
+    expect((screen.getByLabelText('Your approval email (polished by Copilot)') as HTMLTextAreaElement).value).toBe('Hello Dana, please approve.');
+  });
+
+  it('opens the change plan and counts it as done, or lets the user do it all later', () => {
+    const updateSession = vi.fn();
+    render(<Harness paperworkNeed={NEEDED} updateSession={updateSession} isProduction />);
     fireEvent.click(screen.getByRole('button', { name: 'Open the change plan to save as PDF' }));
     expect(openChangePlanForPrinting).toHaveBeenCalledWith(expect.stringContaining('New change'));
     expect(updateSession).toHaveBeenCalledWith({ isPaperworkDone: true });
 
-    fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: '=== EMAIL ===\nHello Dana, please approve.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Read the email' }));
-    expect(screen.getByDisplayValue('Hello Dana, please approve.')).toBeTruthy();
+    updateSession.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: "I'll do this later" }));
+    expect(updateSession).toHaveBeenCalledWith({ isPaperworkDone: true });
+    expect(screen.queryByText(/after the change is created/)).toBeNull();
   });
 
   it('reads an AI Mode email without its intro or closing offer, and never takes a question for the email (GH #499)', () => {
