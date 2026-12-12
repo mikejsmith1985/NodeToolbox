@@ -445,26 +445,37 @@ function ChangeLanding({ resumableJobs, openJob, onExit, entry }: ChangeLandingP
  */
 export type ChangeWizardProps = Partial<WizardJobProps> & { entry?: ChangeEntry };
 
+/** Starts (or reopens) a job of this kind and returns it with how long ago it was last used, when it was reopened. */
+function beginChangeJob(jobKind: WizardJobKind, nextStartingPoint: ChangeStartingPoint | null): { job: WizardJob; resumedAgeText: string | null } {
+  const mode = readJobMode(jobKind);
+  const { job, isResumed: isReopened } = useWizardJobStore.getState().startJob(jobKind, mode === 'modify' ? 'whichChange' : 'scope', Date.now());
+  useChangeWizardSessionStore.getState().ensureSession(job.jobId, mode);
+  // Opened from a template: the job works from it, so "Update template" saves into it rather than making another.
+  if (nextStartingPoint?.kind === 'template') {
+    useChangeWizardSessionStore.getState().updateSession(job.jobId, { linkedTemplate: { id: nextStartingPoint.template.id, name: nextStartingPoint.template.name } });
+  }
+  return { job, resumedAgeText: isReopened ? describeJobAge(job.updatedAt, Date.now()) : null };
+}
+
 /** The "Make or change a change" job. */
 export default function ChangeWizard({ onExit, entry }: ChangeWizardProps) {
   const jobs = useWizardJobStore((state) => state.jobs);
-  const [activeJob, setActiveJob] = useState<WizardJob | null>(null);
+  // Home's "Create" and "Fix" tiles skip the three-way menu: the job is already open on arrival.
+  const [initialOpening] = useState(() => (entry === 'create' || entry === 'modify' ? beginChangeJob(entry === 'modify' ? 'modifyChange' : 'newChange', null) : null));
+  // Home's "Start from a template" tile: the templates screen shows first, until a job is opened.
+  const [landingEntry, setLandingEntry] = useState<ChangeEntry | undefined>(entry === 'templates' ? entry : undefined);
+  const [activeJob, setActiveJob] = useState<WizardJob | null>(initialOpening?.job ?? null);
   const [startingPoint, setStartingPoint] = useState<ChangeStartingPoint | null>(null);
   // "2 hour(s) ago" when "Create" or "Modify" reopened a job already under way (there is only ever one of each).
-  const [resumedAgeText, setResumedAgeText] = useState<string | null>(null);
+  const [resumedAgeText, setResumedAgeText] = useState<string | null>(initialOpening?.resumedAgeText ?? null);
   const resumableJobs = CHANGE_JOB_KINDS.map((jobKind) => jobs[jobKind]).filter((job): job is WizardJob => job?.status === 'inProgress');
 
   function openJob(jobKind: WizardJobKind, nextStartingPoint: ChangeStartingPoint | null = null) {
-    const mode = readJobMode(jobKind);
-    const { job, isResumed: isReopened } = useWizardJobStore.getState().startJob(jobKind, mode === 'modify' ? 'whichChange' : 'scope', Date.now());
-    useChangeWizardSessionStore.getState().ensureSession(job.jobId, mode);
-    setResumedAgeText(isReopened ? describeJobAge(job.updatedAt, Date.now()) : null);
-    // Opened from a template: the job works from it, so "Update template" saves into it rather than making another.
-    if (nextStartingPoint?.kind === 'template') {
-      useChangeWizardSessionStore.getState().updateSession(job.jobId, { linkedTemplate: { id: nextStartingPoint.template.id, name: nextStartingPoint.template.name } });
-    }
+    const opening = beginChangeJob(jobKind, nextStartingPoint);
+    setResumedAgeText(opening.resumedAgeText);
+    setLandingEntry(undefined);
     setStartingPoint(nextStartingPoint);
-    setActiveJob(job);
+    setActiveJob(opening.job);
   }
 
   /** "Start over" inside a job: the job and everything it held are thrown away, and the first screen shows again. */
@@ -482,16 +493,6 @@ export default function ChangeWizard({ onExit, entry }: ChangeWizardProps) {
     onExit?.();
   }
 
-  // Home's "Create" and "Fix" tiles skip the three-way menu: open that job once, on arrival.
-  const hasUsedEntry = useRef(false);
-  useEffect(() => {
-    if (hasUsedEntry.current || (entry !== 'create' && entry !== 'modify')) return;
-    hasUsedEntry.current = true;
-    openJob(entry === 'modify' ? 'modifyChange' : 'newChange');
-  });
-
-  // The effect above opens the job a moment later; show nothing rather than flash the menu.
-  if (!activeJob && !hasUsedEntry.current && (entry === 'create' || entry === 'modify')) return null;
-  if (!activeJob) return <ChangeLanding resumableJobs={resumableJobs} openJob={openJob} onExit={onExit} entry={hasUsedEntry.current ? undefined : entry} />;
+  if (!activeJob) return <ChangeLanding resumableJobs={resumableJobs} openJob={openJob} onExit={onExit} entry={landingEntry} />;
   return <ChangeJob key={activeJob.jobId} job={activeJob} resumedAgeText={resumedAgeText} startingPoint={startingPoint} onExit={leaveJob} onStartOver={() => startOver(activeJob)} />;
 }

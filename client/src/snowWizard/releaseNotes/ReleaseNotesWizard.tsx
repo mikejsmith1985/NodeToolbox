@@ -179,13 +179,13 @@ function ReleaseChoiceCard({ job }: { job: ReleaseNotesJob }) {
       <p className={shellStyles.hint}>{`Release notes for one upcoming Jira release, the same as Toolbox's Team Dashboard makes. ${READ_ONLY_NOTICE}`}</p>
       <ProjectKeyPicker id="release-notes-project" projects={job.projects} value={job.choice.projectKey} isLoading={job.isLoadingProjects}
         onChoose={(projectKey) => job.updateChoice({ projectKey, versionId: '' })} />
-      <label className={shellStyles.fieldLabel} htmlFor={VERSION_FIELD_ID}>Release (unreleased fixVersions, soonest first)</label>
+      <label className={shellStyles.fieldLabel} htmlFor={VERSION_FIELD_ID}>Release (upcoming ones first)</label>
       <select id={VERSION_FIELD_ID} className={shellStyles.inputField} value={job.choice.versionId} disabled={job.isLoadingVersions || job.versions.length === 0}
         onChange={(event) => job.updateChoice({ versionId: event.target.value })}>
         <option value="">{job.isLoadingVersions ? 'Reading releases…' : 'Choose a release'}</option>
         {job.versions.map((version) => <option key={version.id} value={version.id}>{describeVersion(version)}</option>)}
       </select>
-      {hasNoVersions && <p className={shellStyles.hint} role="status">This project has no unreleased releases.</p>}
+      {hasNoVersions && <p className={shellStyles.hint} role="status">This project has no upcoming releases.</p>}
       <label className={shellStyles.fieldLabel} htmlFor={TEAM_FIELD_ID}>Team name for the heading (optional)</label>
       <input id={TEAM_FIELD_ID} className={shellStyles.inputField} value={job.choice.teamName} autoComplete="off"
         onChange={(event) => job.updateChoice({ teamName: event.target.value })} />

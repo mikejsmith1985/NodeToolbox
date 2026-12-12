@@ -312,19 +312,19 @@ export function usePrbWizardState() {
 
   const chooseProblem = useCallback((problem: PrbSearchResult) => {
     setState((previous) => ({ ...previous, chosenProblem: problem, roleSearches: createIdleRoleSearches(), createResult: null }));
-  }, []);
+  }, [setState]);
 
   const chooseProject = useCallback((projectKey: string) => {
     rememberPrbProject(projectKey);
     setState((previous) => ({ ...previous, projectKey }));
-  }, []);
+  }, [setState]);
 
   const updateDraft = useCallback((role: PrbJiraRole, edit: PrbDraftEdit) => {
     setState((previous) => ({
       ...previous,
       drafts: previous.drafts.map((draft) => (draft.role === role ? { ...draft, ...edit } : draft)),
     }));
-  }, []);
+  }, [setState]);
 
   const goNext = useCallback(() => {
     if (state.stepId === 'find' && state.chosenProblem) void checkExistingWork(state.chosenProblem.number);
@@ -334,15 +334,15 @@ export function usePrbWizardState() {
       return;
     }
     setState((previous) => withDraftsFor({ ...previous, stepId: readNeighbourStep(previous, 1) }));
-  }, [checkExistingWork, createAll, loadProjects, state]);
+  }, [checkExistingWork, createAll, loadProjects, setState, state]);
 
   const goBack = useCallback(() => {
     setState((previous) => ({ ...previous, stepId: readNeighbourStep(previous, -1) }));
-  }, []);
+  }, [setState]);
 
   const patchState = useCallback((patch: Partial<PrbWizardState>) => {
     setState((previous) => ({ ...previous, ...patch }));
-  }, []);
+  }, [setState]);
 
   const retryRest = useCallback(() => { void createAll(state); }, [createAll, state]);
 

@@ -263,7 +263,7 @@ function SearchCard({ job }: { job: ReleaseAccountJob }) {
       />
       <label className={shellStyles.fieldLabel} htmlFor={EXCLUDE_FIELD_ID}>Leave out changes that mention any of (optional)</label>
       <input id={EXCLUDE_FIELD_ID} className={shellStyles.inputField} value={searchForm.excludeText} autoComplete="off" onChange={(event) => updateForm({ excludeText: event.target.value })} />
-      <p className={shellStyles.hint}>Words are looked for in the title, description, justification, plans, close notes, CI and service. Capitals, spaces and dashes don&apos;t matter: &quot;ESI recon&quot; also finds &quot;ESI-Recon&quot;, &quot;ESIRecon&quot; and &quot;ESI reconciliation&quot;.</p>
+      <p className={shellStyles.hint}>Words are looked for in the title, description, justification, plans, close notes, and the item and service the change touches. Capitals, spaces and dashes don&apos;t matter: &quot;ESI recon&quot; also finds &quot;ESI-Recon&quot;, &quot;ESIRecon&quot; and &quot;ESI reconciliation&quot;.</p>
       <PeriodFields job={job} />
       <ScopeFields job={job} />
       {searchForm.scope === 'anyone' && <p className={shellStyles.hint}>For anyone&apos;s changes, ServiceNow first narrows by the words exactly as typed in the title, description or justification, so try each spelling you use.</p>}
