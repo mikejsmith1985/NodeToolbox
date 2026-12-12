@@ -28,6 +28,11 @@ describe('findFirstMissingField', () => {
     expect(findFirstMissingField(container)?.getAttribute('aria-label')).toBe('PRD start hour');
   });
 
+  it('counts a look-up box with typed but unpicked text as missing', () => {
+    const container = buildContainer('<input aria-label="Owner (needed)" value="Jane" data-unpicked="true" /><input aria-label="Title (needed)" value="" />');
+    expect(findFirstMissingField(container)?.getAttribute('aria-label')).toBe('Owner (needed)');
+  });
+
   it('finds nothing when every needed field is filled', () => {
     expect(findFirstMissingField(buildContainer('<label for="x">Title (needed)</label><input id="x" value="Done" />'))).toBeNull();
   });

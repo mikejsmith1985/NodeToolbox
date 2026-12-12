@@ -28,14 +28,17 @@ export const DRAFT_ENVIRONMENTS: ReadonlyArray<{ key: DraftEnvironmentKey; state
 // Production changes need an outage, evidence and (in the restricted period) approval.
 const PRODUCTION_ENVIRONMENT_KEYS: readonly DraftEnvironmentKey[] = ['prd', 'pfix'];
 
-/** The required values on "Tell us about the change", each in plain words and as a test of the draft. */
+/**
+ * The required values on "Tell us about the change", each named exactly as its box is labelled (so "Show me" and the
+ * blocked reason point at the same box), and as a test of the draft.
+ */
 const REQUIRED_DETAILS: ReadonlyArray<{ label: string; isMissing: (draft: CrgDraftState) => boolean }> = [
-  { label: 'a title', isMissing: (draft) => draft.generatedShortDescription.trim() === '' },
-  { label: 'a category', isMissing: (draft) => draft.chgBasicInfo.category.trim() === '' },
-  { label: 'a change type', isMissing: (draft) => draft.chgBasicInfo.changeType.trim() === '' },
-  { label: 'an assignment group', isMissing: (draft) => draft.chgBasicInfo.assignmentGroup.sysId === '' },
-  { label: 'an owner', isMissing: (draft) => draft.chgBasicInfo.assignedTo.sysId === '' },
-  { label: 'a configuration item', isMissing: (draft) => draft.chgBasicInfo.configItem.sysId === '' },
+  { label: 'Title', isMissing: (draft) => draft.generatedShortDescription.trim() === '' },
+  { label: 'Category', isMissing: (draft) => draft.chgBasicInfo.category.trim() === '' },
+  { label: 'Change type', isMissing: (draft) => draft.chgBasicInfo.changeType.trim() === '' },
+  { label: 'Assignment group', isMissing: (draft) => draft.chgBasicInfo.assignmentGroup.sysId === '' },
+  { label: 'Owner', isMissing: (draft) => draft.chgBasicInfo.assignedTo.sysId === '' },
+  { label: 'System (configuration item)', isMissing: (draft) => draft.chgBasicInfo.configItem.sysId === '' },
 ];
 
 const REQUIRED_PLANS: ReadonlyArray<{ label: string; fieldKey: 'implementationPlan' | 'backoutPlan' | 'testPlan' }> = [

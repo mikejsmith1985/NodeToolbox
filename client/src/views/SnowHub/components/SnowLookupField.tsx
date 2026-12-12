@@ -42,7 +42,23 @@ interface SnowLookupFieldProps {
   onChange: (reference: SnowReference) => void;
   /** Whether the field is currently disabled (e.g. during form submission). */
   isDisabled?: boolean;
+  /**
+   * Off by default, so Toolbox behaves as before. The Wizard turns it on: when the user leaves the box with text typed
+   * but nothing picked, it says so under the box (and picks the one match on its own when the search finds exactly one).
+   */
+  shouldWarnWhenUnpicked?: boolean;
+  /** One short line of plain help shown under the box. */
+  hint?: string;
+  /** Replaces the default "Search <label>…" placeholder (useful when the label is long). */
+  placeholder?: string;
 }
+
+/** The plain word for what each table holds, used in the "not chosen yet" message. */
+const TABLE_NOUNS: Readonly<Record<SnowLookupTable, string>> = {
+  sys_user: 'a person',
+  sys_user_group: 'a group',
+  cmdb_ci: 'a system',
+};
 
 /**
  * Extracts a plain string value from a SNow field that may be a raw string
@@ -70,11 +86,17 @@ export function SnowLookupField({
   value,
   onChange,
   isDisabled = false,
+  shouldWarnWhenUnpicked = false,
+  hint,
+  placeholder,
 }: SnowLookupFieldProps) {
   const [inputText, setInputText] = useState<string>(value.displayName);
   const [suggestions, setSuggestions] = useState<SnowReference[]>([]);
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [isOpen, setIsOpen] = useState<boolean>(false);
+  const [isUnpickedWarningShown, setIsUnpickedWarningShown] = useState<boolean>(false);
+  const [autoPickedName, setAutoPickedName] = useState<string>('');
+  const latestTextRef = useRef<string>(value.displayName);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const onChangeRef = useRef(onChange);
@@ -154,31 +176,21 @@ export function SnowLookupField({
     };
   }, []);
 
-  const searchSnow = useCallback(
-    async (searchText: string) => {
-      if (searchText.trim().length < MIN_LOOKUP_SEARCH_LENGTH) {
-        setSuggestions([]);
-        setIsOpen(false);
-        return;
-      }
-
+  /** Searches the table by name; a failed search is reported as "no matches" because the user can still type. */
+  const findMatches = useCallback(
+    async (searchText: string): Promise<SnowReference[]> => {
       setIsSearching(true);
       try {
         const encodedQuery = encodeURIComponent(`nameCONTAINS${searchText}`);
         const path = `/api/now/table/${tableName}?sysparm_query=${encodedQuery}&sysparm_fields=sys_id,name&sysparm_limit=${MAX_LOOKUP_RESULTS}`;
         const response = await snowFetch(path) as SnowTableResponse;
-
-        const mapped: SnowReference[] = (response.result ?? []).map((record) => ({
+        return (response.result ?? []).map((record) => ({
           sysId:       extractSysId(record.sys_id),
           displayName: extractDisplayName(record.name),
         }));
-
-        setSuggestions(mapped);
-        setIsOpen(mapped.length > 0);
       } catch {
         // A failed lookup is non-critical — the user can still type a manual value.
-        setSuggestions([]);
-        setIsOpen(false);
+        return [];
       } finally {
         setIsSearching(false);
       }
@@ -186,9 +198,26 @@ export function SnowLookupField({
     [tableName],
   );
 
+  const searchSnow = useCallback(
+    async (searchText: string) => {
+      if (searchText.trim().length < MIN_LOOKUP_SEARCH_LENGTH) {
+        setSuggestions([]);
+        setIsOpen(false);
+        return;
+      }
+      const mapped = await findMatches(searchText);
+      setSuggestions(mapped);
+      setIsOpen(mapped.length > 0);
+    },
+    [findMatches],
+  );
+
   function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
     const newText = event.target.value;
     setInputText(newText);
+    latestTextRef.current = newText;
+    setIsUnpickedWarningShown(false);
+    setAutoPickedName('');
 
     // Clear the resolved reference whenever the user edits the text so the
     // checkmark disappears until they pick a new result from the dropdown.
@@ -203,7 +232,33 @@ export function SnowLookupField({
     }, DEBOUNCE_DELAY_MS);
   }
 
+  /**
+   * Leaving the box with text but no pick: look the text up once. A single match is picked for the user (they clearly
+   * meant it); anything else gets a plain "not chosen yet" line, because typed-but-unpicked text looks finished and is not.
+   */
+  async function handleBlur(): Promise<void> {
+    const typedText = inputText.trim();
+    if (!shouldWarnWhenUnpicked || value.sysId || typedText === '') return;
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    const matches = await findMatches(typedText);
+    // The user kept typing while the search ran: that newer text gets its own check on its own blur.
+    if (latestTextRef.current.trim() !== typedText) return;
+    if (matches.length === 1) {
+      setInputText(matches[0].displayName);
+      latestTextRef.current = matches[0].displayName;
+      setSuggestions([]);
+      setIsOpen(false);
+      setAutoPickedName(matches[0].displayName);
+      onChange(matches[0]);
+      return;
+    }
+    setIsUnpickedWarningShown(true);
+  }
+
   function handleSuggestionClick(suggestion: SnowReference) {
+    latestTextRef.current = suggestion.displayName;
+    setIsUnpickedWarningShown(false);
+    setAutoPickedName('');
     setInputText(suggestion.displayName);
     setSuggestions([]);
     setIsOpen(false);
@@ -211,6 +266,7 @@ export function SnowLookupField({
   }
 
   const isResolved = Boolean(value.sysId);
+  const isUnpicked = shouldWarnWhenUnpicked && !isResolved && inputText.trim() !== '';
   const shouldShowScrollHint = suggestions.length >= SCROLL_HINT_MIN_RESULTS;
 
   return (
@@ -222,8 +278,11 @@ export function SnowLookupField({
           className={`${styles.lookupInput} ${isResolved ? styles.resolved : ''}`}
           value={inputText}
           onChange={handleInputChange}
+          onBlur={() => { void handleBlur(); }}
           disabled={isDisabled}
-          placeholder={`Search ${label}…`}
+          placeholder={placeholder ?? `Search ${label}…`}
+          aria-invalid={isUnpickedWarningShown || undefined}
+          data-unpicked={isUnpicked ? 'true' : undefined}
           aria-label={label}
           aria-expanded={isOpen}
           aria-autocomplete="list"
@@ -233,27 +292,32 @@ export function SnowLookupField({
         {isResolved && !isSearching && (
           <span className={styles.checkmark} title="Record resolved" aria-label="resolved"><CheckIcon /></span>
         )}
+        {isOpen && suggestions.length > 0 && (
+          <div className={styles.suggestionDropdown}>
+            <ul className={styles.suggestionList} role="listbox" aria-label={`${label} suggestions`}>
+              {suggestions.map((suggestion) => (
+                <li
+                  key={suggestion.sysId}
+                  className={styles.suggestionItem}
+                  role="option"
+                  aria-selected={suggestion.sysId === value.sysId}
+                  onMouseDown={() => { handleSuggestionClick(suggestion); }}
+                >
+                  {suggestion.displayName}
+                </li>
+              ))}
+            </ul>
+            {shouldShowScrollHint ? (
+              <p className={styles.scrollHint}>Scroll for more results</p>
+            ) : null}
+          </div>
+        )}
       </div>
-      {isOpen && suggestions.length > 0 && (
-        <div className={styles.suggestionDropdown}>
-          <ul className={styles.suggestionList} role="listbox" aria-label={`${label} suggestions`}>
-            {suggestions.map((suggestion) => (
-              <li
-                key={suggestion.sysId}
-                className={styles.suggestionItem}
-                role="option"
-                aria-selected={suggestion.sysId === value.sysId}
-                onMouseDown={() => { handleSuggestionClick(suggestion); }}
-              >
-                {suggestion.displayName}
-              </li>
-            ))}
-          </ul>
-          {shouldShowScrollHint ? (
-            <p className={styles.scrollHint}>Scroll for more results</p>
-          ) : null}
-        </div>
-      )}
+      {hint ? <p className={styles.lookupHint}>{hint}</p> : null}
+      {isUnpickedWarningShown ? (
+        <p className={styles.unpickedMessage} role="alert">Not chosen yet. Pick {TABLE_NOUNS[tableName]} from the list.</p>
+      ) : null}
+      {autoPickedName ? <p className={styles.autoPickedNote} role="status">Picked {autoPickedName}.</p> : null}
     </div>
   );
 }
