@@ -81,14 +81,19 @@ export function buildWizardPromptContext(draft: CrgDraftState): ChgPromptContext
   };
 }
 
+/** True when the draft raises more than one change (one per environment switched on), e.g. REL and PRD together. */
+export function hasSeveralChanges(draft: CrgDraftState): boolean {
+  return readEnabledChanges(draft).length > 1;
+}
+
 /**
  * The Wizard raises one change per environment from ONE set of texts (REL and PRD together). Without saying so, the AI
  * asks "is this the REL change or the Production change?" (GH #468). With several environments, this tells it to write
  * text true for every one of them, and to state each difference per environment. Empty for a single change.
  */
 export function buildMultiChangeNote(draft: CrgDraftState): string[] {
+  if (!hasSeveralChanges(draft)) return [];
   const environmentLabels = readEnabledChanges(draft).map((enabledChange) => enabledChange.label);
-  if (environmentLabels.length < 2) return [];
   return [
     '',
     `IMPORTANT: these texts go on ${environmentLabels.length} separate change records created together — one per environment `

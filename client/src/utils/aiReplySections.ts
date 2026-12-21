@@ -84,30 +84,50 @@ function isDraftDivider(replyLine: string): boolean {
   return trimmedLine.length <= MAXIMUM_DIVIDER_LENGTH && DRAFT_DIVIDER_PATTERN.test(trimmedLine);
 }
 
+/** How a reply may be read: whether it can hold a separate draft per environment at all. */
+export interface ReplyReadOptions {
+  /**
+   * False when the texts go on ONE change only. Then nothing in the reply is taken for the start of another
+   * environment's draft — a title naming PRD or a heading written again is just text — so a single-environment reply is
+   * never cut short and the user is never asked about separate environments they do not have. Defaults to true.
+   */
+  canHoldSeveralDrafts?: boolean;
+}
+
 /**
  * Each section's lines, read from the first draft only. An answer engine asked for one set of texts for several
  * changes sometimes writes a whole draft per environment (GH #499); the second draft starts at a title naming another
- * environment, or at a section heading written again on its own line. Reading stops there, so the second draft is never
- * read into the first draft's last section.
+ * environment, or at the reply's FIRST section heading written again on its own line. Reading stops there, so the
+ * second draft is never read into the first draft's last section.
+ *
+ * Any other heading written again on its own line is a sub-heading inside the section being read — Copilot writes
+ * "Risk" and "Impact" under "Risk and Impact", or "Testing" under "Test Plan" — and stays text of that section. Taking
+ * those for a second draft is what dropped Risk and Impact and the three plans from single-environment replies, and
+ * asked about separate environments the change did not have.
  */
 function collectSectionLines<TSectionKey extends string>(
   replyText: string,
   sections: readonly ReplySection<TSectionKey>[],
+  options: ReplyReadOptions = {},
 ): { sectionLines: Map<TSectionKey, string[]>; isSplitIntoDrafts: boolean } {
+  const canHoldSeveralDrafts = options.canHoldSeveralDrafts ?? true;
   const sectionLines = new Map<TSectionKey, string[]>();
   let currentLines: string[] | null = null;
+  let firstSectionKey: TSectionKey | null = null;
   for (const replyLine of replyText.split(/\r?\n/)) {
     if (CODE_FENCE_LINE_PATTERN.test(replyLine)) continue;
-    if (currentLines && isDraftDivider(replyLine)) return { sectionLines, isSplitIntoDrafts: true };
+    if (canHoldSeveralDrafts && currentLines && isDraftDivider(replyLine)) return { sectionLines, isSplitIntoDrafts: true };
     const sectionStart = readSectionStart(replyLine, sections);
     if (sectionStart && !sectionLines.has(sectionStart.section.key)) {
       currentLines = [sectionStart.firstText];
       sectionLines.set(sectionStart.section.key, currentLines);
+      firstSectionKey ??= sectionStart.section.key;
       continue;
     }
-    // A heading written again alone on its line starts a second draft; one quoted with its value ("Description: …" in a
-    // plan's step) stays text of the section it is in.
-    if (sectionStart && sectionStart.firstText === '') return { sectionLines, isSplitIntoDrafts: true };
+    // The reply's opening heading written again alone on its line starts a second draft. With one change there is no
+    // other environment to write for, so reading simply stops there without calling it a draft per environment.
+    const isDraftRestart = sectionStart !== null && sectionStart.firstText === '' && sectionStart.section.key === firstSectionKey;
+    if (isDraftRestart) return { sectionLines, isSplitIntoDrafts: canHoldSeveralDrafts };
     currentLines?.push(replyLine);
   }
   return { sectionLines, isSplitIntoDrafts: false };
@@ -116,13 +136,15 @@ function collectSectionLines<TSectionKey extends string>(
 /**
  * Each section's text, found by its marker or its heading. A section runs to the next section's start; text before the
  * first section (an intro, a block of header facts) is dropped, and so is a closing offer to help further. A section
- * named again with its value is read as text of the section it appears in; a second draft is not read at all.
+ * named again with its value, or as a sub-heading, is read as text of the section it appears in; a second draft is not
+ * read at all.
  */
 export function readReplySections<TSectionKey extends string>(
   replyText: string,
   sections: readonly ReplySection<TSectionKey>[],
+  options: ReplyReadOptions = {},
 ): Partial<Record<TSectionKey, string>> {
-  const { sectionLines } = collectSectionLines(replyText, sections);
+  const { sectionLines } = collectSectionLines(replyText, sections, options);
   const sectionTexts: Partial<Record<TSectionKey, string>> = {};
   for (const [sectionKey, linesOfSection] of sectionLines) {
     const sectionText = trimSectionText(linesOfSection);
@@ -135,8 +157,9 @@ export function readReplySections<TSectionKey extends string>(
 export function isReplySplitIntoDrafts<TSectionKey extends string>(
   replyText: string,
   sections: readonly ReplySection<TSectionKey>[],
+  options: ReplyReadOptions = {},
 ): boolean {
-  return collectSectionLines(replyText, sections).isSplitIntoDrafts;
+  return collectSectionLines(replyText, sections, options).isSplitIntoDrafts;
 }
 
 /** The sections a reply left out, in the round's own order. */

@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **SNow Wizard: Copilot's Risk and Impact and three plans are read again, and the "separate environments" follow-up
+  only shows for multi-environment changes.** Copilot often writes sub-headings inside a field ("Risk", "Impact" under
+  Risk and Impact; "Testing" under Test Plan). The reply reader took any heading written twice for the start of a second
+  environment's draft, stopped reading, dropped Risk and Impact plus the Implementation, Test and Backout plans, and
+  offered the "one set of texts for every environment" follow-up even on a single-environment change. Now only the
+  reply's opening heading written again (or a title naming another environment) starts a second draft, and only when
+  the change really has several environments (`ReplyReadOptions.canHoldSeveralDrafts`). Toolbox's Create CHG reader
+  gets the sub-heading fix too.
+
+### Changed
+- **SNow Wizard: the "Copilot writes it" prompt asks no questions and writes the plans from the standard GitHub
+  Actions method.** The prompt used to tell Copilot to ask for missing facts in the chat first; it now says to ask
+  nothing and write all seven fields in one reply. A new "Standard deployment method" block describes deploying by
+  running each repository's GitHub Actions deployment workflow for the release tag and environment, the checkout after
+  a green run, and backing out by re-running the same workflow with the previous release tag (Liquibase rollback named
+  as a Prod Support step). The prompt also names Risk and Impact and the three plans as required, written as list lines
+  rather than sub-headings.
+
 ### Changed
 - **SNow Wizard: easier for people who are not technical (UX review, every item).**
   - *Central time everywhere (Wizard and Toolbox).* Every planned date and time is entered and shown in US Central

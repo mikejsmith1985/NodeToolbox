@@ -74,6 +74,22 @@ describe('readReplySections', () => {
     expect(isReplySplitIntoDrafts('Summary\nShip it\nPlan\nSummary: see above', SECTIONS)).toBe(false);
   });
 
+  it('keeps a later section\'s heading written again alone as a sub-heading of the section being read (owner, Dec 21)', () => {
+    const replyText = 'Summary\nShip it\nPlan\n1. Deploy\nPlan\n2. Verify\nBackout Plan\nRevert';
+    expect(readReplySections(replyText, SECTIONS)).toEqual({ summary: 'Ship it', plan: '1. Deploy\nPlan\n2. Verify', backout: 'Revert' });
+    expect(isReplySplitIntoDrafts(replyText, SECTIONS)).toBe(false);
+  });
+
+  it('never calls a reply for one change a draft per environment (canHoldSeveralDrafts: false)', () => {
+    const replyText = 'Summary\nShip it\nPlan\n1. Deploy\nProduction Change Request\nBackout Plan\nRevert\nSummary\nShip it again';
+    const singleChange = { canHoldSeveralDrafts: false };
+    expect(readReplySections(replyText, SECTIONS, singleChange)).toEqual({
+      summary: 'Ship it', plan: '1. Deploy\nProduction Change Request', backout: 'Revert',
+    });
+    expect(isReplySplitIntoDrafts(replyText, SECTIONS, singleChange)).toBe(false);
+    expect(isReplySplitIntoDrafts(replyText, SECTIONS)).toBe(true);
+  });
+
   it('drops an "If your organization\'s…" closing offer', () => {
     const replyText = 'Backout Plan\nRevert\nIf your organization\'s card needs other fields, I can update it.';
     expect(readReplySections(replyText, SECTIONS).backout).toBe('Revert');
