@@ -13,6 +13,7 @@ import {
   isReplySplitIntoDrafts,
   listMissingSections,
   readReplySections,
+  type ReplyReadOptions,
 } from '../../../utils/aiReplySections.ts';
 import {
   CHG_FIELD_REPLY_MARKERS,
@@ -191,26 +192,30 @@ export function buildAiAssistPromptText(
  * closing offer to help further are dropped. Missing fields are omitted.
  *
  * @param responseText - The raw text AI Assist returned.
+ * @param options - Pass canHoldSeveralDrafts: false when the texts go on one change only.
  * @returns Only the fields that were found, trimmed.
  */
-export function parseAiAssistChgResponse(responseText: string): Partial<AiAssistGeneratedFields> {
+export function parseAiAssistChgResponse(responseText: string, options: ReplyReadOptions = {}): Partial<AiAssistGeneratedFields> {
   if (typeof responseText !== 'string') {
     return {};
   }
   // A flattened paste gets its markers back on their own lines before the sections are read.
   const restoredResponse = restoreMarkerLineBreaks(stripCodeFences(responseText), CHG_FIELD_REPLY_MARKERS);
-  return readReplySections(restoredResponse, CHG_FIELD_REPLY_SECTIONS);
+  return readReplySections(restoredResponse, CHG_FIELD_REPLY_SECTIONS, options);
 }
 
 /**
  * The follow-up for the same Copilot chat when a reply left out some of the asked-for CHG fields, or '' when none is
- * needed. Only the missing fields are asked for, so the text already applied is kept (GH #499).
+ * needed. Only the missing fields are asked for, so the text already applied is kept (GH #499). The "one set for every
+ * environment" follow-up is only ever offered when the texts go on several changes (canHoldSeveralDrafts).
  */
-export function buildChgFieldsFollowUp(responseText: string, askedFieldKeys: readonly ChgTextFieldKey[]): string {
-  const parsedFields = parseAiAssistChgResponse(responseText);
+export function buildChgFieldsFollowUp(
+  responseText: string, askedFieldKeys: readonly ChgTextFieldKey[], options: ReplyReadOptions = {},
+): string {
+  const parsedFields = parseAiAssistChgResponse(responseText, options);
   const askedSections = CHG_FIELD_REPLY_SECTIONS.filter((section) => askedFieldKeys.includes(section.key));
   // A draft per environment (REL, then PRD): only the first was read, and its text is not true for the other change.
-  if (isChgReplySplitIntoDrafts(responseText)) {
+  if (isChgReplySplitIntoDrafts(responseText, options)) {
     return buildSingleDraftFollowUpPrompt(askedSections);
   }
   const missingSections = listMissingSections(parsedFields, askedSections);
@@ -225,15 +230,18 @@ export function buildChgFieldsFollowUp(responseText: string, askedFieldKeys: rea
  * earlier replies wrote a separate draft per environment, the follow-up asked for the whole set again, so its reply
  * replaces them — otherwise the first draft would still be read ahead of it, and the follow-up offered forever.
  */
-export function appendChgDraftReply(roundReplies: string, replyText: string): string {
-  if (roundReplies === '' || isChgReplySplitIntoDrafts(roundReplies)) return replyText;
+export function appendChgDraftReply(roundReplies: string, replyText: string, options: ReplyReadOptions = {}): string {
+  if (roundReplies === '' || isChgReplySplitIntoDrafts(roundReplies, options)) return replyText;
   return `${roundReplies}\n${replyText}`;
 }
 
-/** True when a CHG-draft reply wrote a separate draft per environment (REL, then PRD), so only its first was read. */
-export function isChgReplySplitIntoDrafts(responseText: string): boolean {
+/**
+ * True when a CHG-draft reply wrote a separate draft per environment (REL, then PRD), so only its first was read.
+ * Always false for a reply whose texts go on one change only (canHoldSeveralDrafts: false).
+ */
+export function isChgReplySplitIntoDrafts(responseText: string, options: ReplyReadOptions = {}): boolean {
   const restoredResponse = restoreMarkerLineBreaks(stripCodeFences(responseText), CHG_FIELD_REPLY_MARKERS);
-  return isReplySplitIntoDrafts(restoredResponse, CHG_FIELD_REPLY_SECTIONS);
+  return isReplySplitIntoDrafts(restoredResponse, CHG_FIELD_REPLY_SECTIONS, options);
 }
 
 /**

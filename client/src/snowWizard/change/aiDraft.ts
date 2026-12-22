@@ -12,7 +12,7 @@ import { CHG_TEXT_FIELD_LABELS, type ChgTextFieldKey } from '../../views/SnowHub
 import {
   appendChgDraftReply, buildAiAssistPromptText, buildChgFieldsFollowUp, isChgReplySplitIntoDrafts, parseAiAssistChgResponse,
 } from '../../views/SnowHub/hooks/useAiAssist.ts';
-import { buildMultiChangeNote, buildWizardPromptContext } from './aiRounds.ts';
+import { buildMultiChangeNote, buildWizardPromptContext, hasSeveralChanges } from './aiRounds.ts';
 import { applyChangeTextField, readChangeTextFields, readSelectedIssues, type CrgDraftState, type CrgHook } from './changeDraft.ts';
 import type { JiraEvidenceAttachment } from './jiraEvidence.ts';
 import {
@@ -50,9 +50,43 @@ const DRAFT_PER_ENVIRONMENT_NOTE = ' The reply wrote a separate draft for each e
 // Every text the drafting prompt asks for.
 const ASKED_FIELD_KEYS = Object.keys(CHG_TEXT_FIELD_LABELS) as ChgTextFieldKey[];
 // Overrides the shared [CONFIRM: ...] rule for the Wizard: a marker left in the text fails the Formula Card checks and
-// sends the user hunting through steps to delete it (GH #468), so missing facts are asked for in the AI's own chat.
-const BEST_GUESS_INSTRUCTION = 'Make your best guess for every field from the facts above. Do not write [CONFIRM: ...] '
-  + 'placeholders in this round: if a fact you need is missing, ask me for it here in this chat first, then write the fields.';
+// sends the user hunting through steps to delete it (GH #468). Asking questions in the chat instead made every change a
+// long back-and-forth for non-technical users (owner, Dec 21: "minimize how many questions we ask"), so the AI now writes
+// every field from the facts given and the standard deployment method below, and asks nothing.
+export const BEST_GUESS_INSTRUCTION = 'Do not ask me any questions and do not write [CONFIRM: ...] placeholders. Write every '
+  + 'field now, in this one reply, making your best judgement from the facts above. Where a detail is not given, describe '
+  + 'the standard method below rather than leaving it out.';
+
+/**
+ * How the team deploys and backs out every release: by running its GitHub Actions deployment workflows (owner, Dec 21).
+ * The Implementation, Test and Backout plans are written from this, so the AI never needs to ask how the work goes out.
+ * The columns named here are the ones the team's own release page records per deployment (Release Doc "Deployment
+ * Steps": repository, workflow run, branch, tag, job type, application, environment).
+ */
+export const STANDARD_DEPLOYMENT_LINES: readonly string[] = [
+  'Standard deployment method (use it for the Implementation, Test and Backout plans):',
+  '- Every deployment is done by running the application\'s GitHub Actions deployment workflow (workflow_dispatch) from '
+    + 'its GitHub repository, for the release tag or branch being delivered, with the target environment chosen as the '
+    + 'workflow input. Name each repository and application from the Jira work and change tasks above.',
+  '- Implementation Plan: for each repository, the implementer confirms the pull request is merged and the release tag '
+    + 'exists, runs the deployment workflow for this change\'s environment with that tag, watches the workflow run until '
+    + 'every job succeeds (build, deploy, smoke test), records the workflow run link on the Implementation task, and stops '
+    + 'and starts the backout if any job fails.',
+  '- Test Plan: after the workflow run succeeds, the technical checkout confirms the deployed version/tag, health checks '
+    + 'and smoke tests, and the logs and monitoring for errors; then the testing done in this environment against the Jira '
+    + 'acceptance criteria, with the evidence named per Jira issue.',
+  '- Backout Plan: the trigger is a failed workflow job, a failed checkout or a production error caused by the change; the '
+    + 'change owner decides. The implementer re-runs the same deployment workflow with the previous release tag (the '
+    + 'version that was live before this change) for the same environment, watches the run until every job succeeds, '
+    + 'and the checkout is repeated to confirm the previous version is back and healthy. If the change includes a Liquibase '
+    + '(database) change, which Prod Support deploys, name its rollback as a step run by Prod Support.',
+];
+
+// The four texts Copilot most often left unread: each is asked for by name, and sub-points must be list lines, because a
+// sub-heading on its own line ("Risk", "Impact") is how a reply's later fields used to get lost.
+const ALL_FIELDS_INSTRUCTION = 'Write all seven fields — RISK_AND_IMPACT, IMPLEMENTATION_PLAN, TEST_PLAN and BACKOUT_PLAN '
+  + 'included, never skipped or summarised. Inside a field, write sub-points as numbered or bulleted lines, never as a '
+  + 'heading on a line of its own.';
 
 // The plans must carry the timeline and the durations the CAB asks for, worked out from the task estimates above.
 const TIMELINE_INSTRUCTION = 'The Implementation Plan must follow the task timeline above: the tasks in the order they run, each '
@@ -90,9 +124,18 @@ export function buildAiDraftPrompt(draft: CrgDraftState, jiraEvidence: readonly 
   return [
     buildAiAssistPromptText(selectedIssues, readChangeTextFields(draft), promptContext),
     ...buildMultiChangeNote(draft), ...describeEvidenceByIssue(draft, jiraEvidence), '',
-    timingSection.length > 0 ? TIMELINE_FROM_TABLE_INSTRUCTION : TIMELINE_INSTRUCTION, '', BEST_GUESS_INSTRUCTION,
+    timingSection.length > 0 ? TIMELINE_FROM_TABLE_INSTRUCTION : TIMELINE_INSTRUCTION, '',
+    ...STANDARD_DEPLOYMENT_LINES, '', ALL_FIELDS_INSTRUCTION, '', BEST_GUESS_INSTRUCTION,
     ...timingSection,
   ].join('\n');
+}
+
+/**
+ * How this change's replies are read: only a change raised for several environments can get a draft per environment
+ * back, so only then is the "one set for every environment" follow-up ever offered (owner, Dec 21).
+ */
+function readReplyOptions(draft: CrgDraftState) {
+  return { canHoldSeveralDrafts: hasSeveralChanges(draft) };
 }
 
 /**
@@ -101,9 +144,10 @@ export function buildAiDraftPrompt(draft: CrgDraftState, jiraEvidence: readonly 
  * carries a follow-up for the same chat asking for just those — a missing text is never guessed (GH #499).
  */
 export function readAiDraftReply(replyText: string, draft: CrgDraftState): AiDraftReply {
-  const parsedFields = parseAiAssistChgResponse(replyText);
+  const readOptions = readReplyOptions(draft);
+  const parsedFields = parseAiAssistChgResponse(replyText, readOptions);
   const parsedFieldKeys = ASKED_FIELD_KEYS.filter((fieldKey) => Boolean(parsedFields[fieldKey]));
-  const followUpPrompt = buildChgFieldsFollowUp(replyText, ASKED_FIELD_KEYS);
+  const followUpPrompt = buildChgFieldsFollowUp(replyText, ASKED_FIELD_KEYS, readOptions);
   if (parsedFieldKeys.length === 0) return { isUsable: false, message: NOT_A_DRAFT_MESSAGE, suggestions: [], followUpPrompt };
   const currentFields = readChangeTextFields(draft);
   const suggestions = parsedFieldKeys
@@ -117,7 +161,7 @@ export function readAiDraftReply(replyText: string, draft: CrgDraftState): AiDra
     });
   const foundMessage = suggestions.length === 0 ? NOTHING_NEW_MESSAGE
     : `Found ${suggestions.length} ${suggestions.length === 1 ? 'field' : 'fields'} to fill in. Untick any you don't want, then fill them in.`;
-  const followUpNote = isChgReplySplitIntoDrafts(replyText) ? DRAFT_PER_ENVIRONMENT_NOTE : TEXTS_LEFT_OUT_NOTE;
+  const followUpNote = isChgReplySplitIntoDrafts(replyText, readOptions) ? DRAFT_PER_ENVIRONMENT_NOTE : TEXTS_LEFT_OUT_NOTE;
   return { isUsable: true, message: followUpPrompt ? `${foundMessage}${followUpNote}` : foundMessage, suggestions, followUpPrompt };
 }
 
@@ -160,8 +204,8 @@ export function combineRoundFollowUps(writingFollowUp: string, timingFollowUp: s
 }
 
 /** True when the text holds at least one of the seven writing fields. */
-function hasWritingFields(replyText: string): boolean {
-  const parsedFields = parseAiAssistChgResponse(replyText);
+function hasWritingFields(replyText: string, draft: CrgDraftState): boolean {
+  const parsedFields = parseAiAssistChgResponse(replyText, readReplyOptions(draft));
   return ASKED_FIELD_KEYS.some((fieldKey) => Boolean(parsedFields[fieldKey]));
 }
 
@@ -179,8 +223,8 @@ function readRoundTimings(timelineText: string, draft: CrgDraftState): TaskTimel
 
 /** The writing in this paste read with the replies before it, or null when it has none and the writing is done. */
 function readRoundWriting(remainingText: string, draft: CrgDraftState, memory: AiDraftRoundMemory, hasTimings: boolean) {
-  if (memory.isWritingComplete && !hasWritingFields(remainingText)) return { writing: null, memory };
-  const writingSource = appendChgDraftReply(memory.pendingWritingReplies, remainingText);
+  if (memory.isWritingComplete && !hasWritingFields(remainingText, draft)) return { writing: null, memory };
+  const writingSource = appendChgDraftReply(memory.pendingWritingReplies, remainingText, readReplyOptions(draft));
   const writing = readAiDraftReply(writingSource, draft);
   const isWaitingOnFollowUp = writing.isUsable && writing.followUpPrompt !== '';
   const nextMemory = {

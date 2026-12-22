@@ -3,7 +3,9 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { EMPTY_AI_DRAFT_ROUND_MEMORY, buildAiDraftPrompt, combineRoundFollowUps, readAiDraftReply, readAiDraftRound } from './aiDraft.ts';
+import {
+  BEST_GUESS_INSTRUCTION, EMPTY_AI_DRAFT_ROUND_MEMORY, STANDARD_DEPLOYMENT_LINES, buildAiDraftPrompt, combineRoundFollowUps, readAiDraftReply, readAiDraftRound,
+} from './aiDraft.ts';
 import type { CrgDraftState } from './changeDraft.ts';
 import type { JiraEvidenceAttachment } from './jiraEvidence.ts';
 
@@ -150,12 +152,62 @@ describe('readAiDraftReply with Google AI Mode (GH #499)', () => {
     expect(readAiDraftReply(allTexts, buildDraft()).followUpPrompt).toBe('');
   });
 
+  const relAndPrd = {
+    relEnvironment: { isEnabled: true, plannedStartDate: '2026-10-20T22:00', plannedEndDate: '2026-10-20T23:00', configItem: { displayName: '' } },
+    prdEnvironment: { isEnabled: true, plannedStartDate: '2026-10-24T22:00', plannedEndDate: '2026-10-25T01:00', configItem: { displayName: '' } },
+  } as unknown as Partial<CrgDraftState>;
+  const splitReply = 'Short Description\n[REL] Release\nTest Plan\nTest in REL\n\n2. PRD (Production) Change Request\nShort Description\n[PRD] Release';
+
   it('reads only the first of a draft per environment, and says why it offers the follow-up', () => {
-    const splitReply = 'Short Description\n[REL] Release\nTest Plan\nTest in REL\n\n2. PRD (Production) Change Request\nShort Description\n[PRD] Release';
-    const draftReply = readAiDraftReply(splitReply, buildDraft());
+    const draftReply = readAiDraftReply(splitReply, buildDraft(relAndPrd));
     expect(draftReply.suggestions.find((suggestion) => suggestion.fieldLabel === 'Test Plan')?.suggestedText).toBe('Test in REL');
     expect(draftReply.message).toMatch(/separate draft for each environment/);
     expect(draftReply.followUpPrompt).toMatch(/ONE set of texts/);
+  });
+
+  it('never asks about separate environments when the change has only one (owner, Dec 21)', () => {
+    const draftReply = readAiDraftReply(splitReply, buildDraft());
+    expect(draftReply.message).not.toMatch(/environment/);
+    expect(draftReply.followUpPrompt).not.toMatch(/ONE set of texts|each environment/);
+  });
+});
+
+describe('Copilot sub-headings inside a field (owner, Dec 21)', () => {
+  // The shape that dropped Risk and Impact and the three plans: "Risk" and "Impact" written as sub-headings, as the
+  // Formula Card's own sub-items read, inside RISK_AND_IMPACT.
+  const SUB_HEADED_REPLY = [
+    'SHORT_DESCRIPTION: Portal | deploy | login fix | v1.2 | PRD', 'DESCRIPTION: Fixes login.', 'JUSTIFICATION: Customers cannot log in.',
+    'RISK_AND_IMPACT:', 'Risk', 'Low — one service.', 'Impact', 'Login only.',
+    'IMPLEMENTATION_PLAN:', 'Implementation Steps', '1. Run the deploy workflow with tag v1.2.',
+    'TEST_PLAN:', 'Testing', '1. Smoke test.',
+    'BACKOUT_PLAN:', '1. Re-run the deploy workflow with tag v1.1.',
+  ].join('\n');
+
+  it('reads every field, and keeps the sub-headings as text of their field', () => {
+    const draftReply = readAiDraftReply(SUB_HEADED_REPLY, buildDraft());
+    const suggested = Object.fromEntries(draftReply.suggestions.map((suggestion) => [suggestion.fieldLabel, suggestion.suggestedText]));
+    expect(draftReply.suggestions).toHaveLength(7);
+    expect(suggested['Risk & Impact']).toBe('Risk\nLow — one service.\nImpact\nLogin only.');
+    expect(suggested['Implementation Plan']).toContain('tag v1.2');
+    expect(suggested['Test Plan']).toContain('Smoke test');
+    expect(suggested['Backout Plan']).toContain('tag v1.1');
+    expect(draftReply.followUpPrompt).toBe('');
+  });
+});
+
+describe('the writing prompt asks no questions and uses the standard deployment method (owner, Dec 21)', () => {
+  it('tells Copilot to ask nothing and write every field now', () => {
+    const promptText = buildAiDraftPrompt(buildDraft());
+    expect(promptText).toContain(BEST_GUESS_INSTRUCTION);
+    expect(promptText).not.toMatch(/ask me for it/);
+    expect(promptText).toMatch(/RISK_AND_IMPACT, IMPLEMENTATION_PLAN, TEST_PLAN and BACKOUT_PLAN/);
+  });
+
+  it('describes deploying and backing out with the GitHub Actions deployment workflows', () => {
+    const promptText = buildAiDraftPrompt(buildDraft());
+    STANDARD_DEPLOYMENT_LINES.forEach((deploymentLine) => expect(promptText).toContain(deploymentLine));
+    expect(promptText).toMatch(/GitHub Actions deployment workflow/);
+    expect(promptText).toMatch(/previous release tag/);
   });
 });
 
