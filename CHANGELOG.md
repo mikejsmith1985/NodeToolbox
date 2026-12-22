@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   rather than sub-headings.
 
 ### Changed
+- **SNow Wizard user guide: the tasks every change needs.** Step 5 of `docs/SNow-Wizard-User-Guide.docx` now lists
+  the required CTASKs: Implementation (DevOps; Liquibase is deployed by Prod Support), Technical checkout (developers),
+  a Prod Support stand-by (cancel it if not needed), and a Business checkout on every Production change.
 - **SNow Wizard: easier for people who are not technical (UX review, every item).**
   - *Central time everywhere (Wizard and Toolbox).* Every planned date and time is entered and shown in US Central
     time, whatever the PC's time zone; before, a typed time was read in the PC's own zone, so anyone off Central got
