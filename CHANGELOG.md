@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **SNow Wizard: paste the release details onto the Implementation task.** When a change has an Implementation CTASK, the
+  Wizard asks for the deployment steps from the release's Confluence page: on "Build the tasks", and on "Check your picks"
+  for a change started from a template. One paste goes into every Implementation task's description, in its own marked
+  section, and Copilot sees it when it writes the plans. It never blocks Next, and the details are never kept in a
+  template or saved task. The user guide (`docs/SNow-Wizard-User-Guide.docx`) covers it.
+
 ### Fixed
 - **SNow Wizard: Copilot's Risk and Impact and three plans are read again, and the "separate environments" follow-up
   only shows for multi-environment changes.** Copilot often writes sub-headings inside a field ("Risk", "Impact" under

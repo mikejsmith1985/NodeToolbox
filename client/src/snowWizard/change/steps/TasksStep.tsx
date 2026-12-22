@@ -16,6 +16,8 @@ import { buildBlankChangeTask, buildTaskFromTemplate, listTaskProblems } from '.
 import TemplateSaveCard from '../TemplateSaveCard.tsx';
 import { buildTaskTemplateData } from '../templateSave.ts';
 import type { TemplateLibrary } from '../useTemplateLibrary.ts';
+import { removeReleaseDetails } from '../releaseDetails.ts';
+import ReleaseDetailsCard from './ReleaseDetailsCard.tsx';
 import TaskCard from './TaskCard.tsx';
 
 /** The step also needs the job's template library, for "Add from a saved task" and "Save as task template". */
@@ -70,10 +72,11 @@ export default function TasksStep({ crg, session, updateSession, library }: Task
             typeUnavailableText={isLoading || !loadErrorMessage ? TYPES_LOADING_TEXT : TYPES_FAILED_TEXT}
             enabledEnvironments={enabledEnvironments} isEnvironmentChoiceShown={session.mode === 'create'} isExistingTask={existingTaskIds.has(task.id)}
             onChange={updateTask} onMove={(offset) => actions.moveChangeTask(task.id, offset)} onRemove={() => actions.removeChangeTask(task.id)}
-            onSaveAsTemplate={(templateName) => library.saveCtaskTemplate(templateName, buildTaskTemplateData(task))} />
+            onSaveAsTemplate={(templateName) => library.saveCtaskTemplate(templateName, { ...buildTaskTemplateData(task), description: removeReleaseDetails(task.description) })} />
         ))}
       </ol>
       <AddTaskControls crg={crg} library={library} />
+      <ReleaseDetailsCard crg={crg} />
       {taskProblems.map((taskProblem) => <p key={taskProblem} className={styles.errorText}>{taskProblem}</p>)}
       {/* The last picking step: every pick is made, nothing is written yet — the natural moment to keep them. */}
       {session.mode === 'create' ? <TemplateSaveCard crg={crg} session={session} updateSession={updateSession} library={library} /> : null}

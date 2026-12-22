@@ -7,6 +7,7 @@ import type { SnowChoiceOptionMap } from '../../../views/SnowHub/hooks/useSnowCh
 import { buildPickSections, type PickSection } from '../checkPicksSummary.ts';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';
+import ReleaseDetailsCard from './ReleaseDetailsCard.tsx';
 
 /** The screen also shows list picks by their ServiceNow labels. */
 export interface CheckPicksStepProps extends ChangeStepProps {
@@ -42,6 +43,8 @@ export default function CheckPicksStep({ crg, goToStep, choiceOptions }: CheckPi
   return (
     <div>
       <p className={styles.stepIntro}>These were filled in for you. Check them, then press Next. Use Edit to change any of them.</p>
+      {/* First, because it is the one thing here to do; everything below is only to check. */}
+      <ReleaseDetailsCard crg={crg} />
       {buildPickSections(crg.state, choiceOptions).map((section) => (
         <PickGroup key={section.stepId} section={section} onEdit={() => goToStep(section.stepId, { shouldReturnHere: true })} />
       ))}
