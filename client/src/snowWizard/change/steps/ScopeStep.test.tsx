@@ -104,4 +104,38 @@ describe('ScopeStep', () => {
     await waitFor(() => expect(screen.getByRole('option', { name: 'Release 12' })).toBeTruthy());
     expect((screen.getByLabelText('Release') as HTMLSelectElement).value).toBe('');
   });
+
+  it('searches a pasted list of keys as a key search', async () => {
+    mockJira([buildIssue('ABC-1', 'Login'), buildIssue('ABC-2', 'Logout')]);
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'By search' }));
+    fireEvent.change(screen.getByLabelText('Jira search'), { target: { value: 'abc-1, abc-2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find the issues' }));
+    await waitFor(() => expect(screen.getByText('2 of 2 issues chosen')).toBeTruthy());
+    expect((screen.getByLabelText('Jira search') as HTMLTextAreaElement).value).toBe('key in (ABC-1, ABC-2)');
+    expect(vi.mocked(jiraGet).mock.calls.some(([path]) => String(path).includes(encodeURIComponent('key in (ABC-1, ABC-2)')))).toBe(true);
+  });
+
+  it('says what to fix and does not search when a bracket is never closed', async () => {
+    mockJira([]);
+    vi.mocked(jiraGet).mockClear();
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'By search' }));
+    fireEvent.change(screen.getByLabelText('Jira search'), { target: { value: 'project = ABC AND (labels = a' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find the issues' }));
+    expect(screen.getByRole('alert').textContent).toMatch(/never closes/);
+    expect(vi.mocked(jiraGet).mock.calls.some(([path]) => String(path).includes('/search'))).toBe(false);
+  });
+
+  it('shows Jira\'s own reason, not the request, when Jira cannot read the search', async () => {
+    vi.mocked(jiraGet).mockImplementation(async (path: string) => {
+      if (path === '/rest/api/2/project') return [] as never;
+      throw new Error(`Jira GET ${path} failed: 400 — Error in the JQL Query: Field 'lables' does not exist.`);
+    });
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'By search' }));
+    fireEvent.change(screen.getByLabelText('Jira search'), { target: { value: 'lables = a' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find the issues' }));
+    await waitFor(() => expect(screen.getByText("Jira could not read that search. Field 'lables' does not exist.")).toBeTruthy());
+  });
 });

@@ -10,6 +10,7 @@ import { normaliseIssueKey } from '../../../views/SnowHub/chgFormula/changeIssue
 import ProjectKeyPicker from '../../shell/ProjectKeyPicker.tsx';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';
+import { describeSearchFailure, prepareJiraSearch } from '../jiraSearchText.ts';
 import { loadLastScopeChoice, saveLastScopeChoice } from '../lastScopeChoice.ts';
 import StartFromCard from './StartFromCard.tsx';
 
@@ -108,11 +109,41 @@ function useSearchOnReleasePick(crg: ChangeStepProps['crg'], onSearched: () => v
   return (releaseName: string) => { pickedReleaseRef.current = releaseName; };
 }
 
+/**
+ * Runs the "By search" box's search once it has been readied (a key list or link rewritten, curly quotes straightened):
+ * the readied text is put in the box first, so the person sees what was searched, and the search runs once the draft
+ * holds it. A search with a bracket or quote mistake is not sent; its plain reason is handed back instead.
+ */
+function useTypedSearch(crg: ChangeStepProps['crg'], onSearched: () => void) {
+  const pendingJqlRef = useRef<string | null>(null);
+  const [searchProblem, setSearchProblem] = useState('');
+  const { customJql, fetchMode } = crg.state;
+  const { fetchIssues, setCustomJql } = crg.actions;
+  useEffect(() => {
+    if (pendingJqlRef.current === null || pendingJqlRef.current !== customJql || fetchMode !== 'jql') return;
+    pendingJqlRef.current = null;
+    void fetchIssues();
+  }, [customJql, fetchMode, fetchIssues]);
+
+  const runTypedSearch = () => {
+    const preparedSearch = prepareJiraSearch(customJql);
+    setSearchProblem(preparedSearch.problem ?? '');
+    if (preparedSearch.problem) return;
+    onSearched();
+    if (preparedSearch.jql === customJql) { void fetchIssues(); return; }
+    pendingJqlRef.current = preparedSearch.jql;
+    setCustomJql(preparedSearch.jql);
+  };
+  const clearSearchProblem = () => setSearchProblem('');
+  return { runTypedSearch, searchProblem, clearSearchProblem };
+}
+
 /** By release (project + release) or by search. */
 function FindIssuesPanel({ crg, onSearched }: Pick<ChangeStepProps, 'crg'> & { onSearched: () => void }) {
   const projectOptions = useJiraProjectOptions();
   useRememberedScope(crg, projectOptions);
   const markReleasePicked = useSearchOnReleasePick(crg, onSearched);
+  const { runTypedSearch, searchProblem, clearSearchProblem } = useTypedSearch(crg, onSearched);
   const projectId = useId();
   const versionId = useId();
   const searchId = useId();
@@ -126,6 +157,11 @@ function FindIssuesPanel({ crg, onSearched }: Pick<ChangeStepProps, 'crg'> & { o
     saveLastScopeChoice({ projectKey: state.projectKey, fixVersion: releaseName });
     markReleasePicked(releaseName);
     actions.setFixVersion(releaseName);
+  }
+  function findIssues() {
+    if (state.fetchMode === 'jql') { runTypedSearch(); return; }
+    onSearched();
+    void actions.fetchIssues();
   }
   return (
     <div className={styles.card}>
@@ -149,11 +185,13 @@ function FindIssuesPanel({ crg, onSearched }: Pick<ChangeStepProps, 'crg'> & { o
       ) : (
         <div className={styles.fieldGroup}>
           <label className={styles.fieldLabel} htmlFor={searchId}>Jira search</label>
-          <textarea id={searchId} className={styles.textArea} value={state.customJql} placeholder="project = ABC AND labels = release-12" onChange={(changeEvent) => actions.setCustomJql(changeEvent.target.value)} />
+          <p className={styles.hint}>Type a Jira search, or paste issue keys (ABC-1, ABC-2) or a Jira search link.</p>
+          <textarea id={searchId} className={styles.textArea} value={state.customJql} placeholder="project = ABC AND labels = release-12" onChange={(changeEvent) => { clearSearchProblem(); actions.setCustomJql(changeEvent.target.value); }} />
+          {searchProblem ? <p className={styles.errorText} role="alert">{searchProblem}</p> : null}
         </div>
       )}
       <div className={styles.buttonRow}>
-        <button type="button" className={styles.actionButton} disabled={!canSearch || state.isFetchingIssues} onClick={() => { onSearched(); void actions.fetchIssues(); }}>Find the issues</button>
+        <button type="button" className={styles.actionButton} disabled={!canSearch || state.isFetchingIssues} onClick={findIssues}>Find the issues</button>
       </div>
     </div>
   );
@@ -230,7 +268,7 @@ export default function ScopeStep({ crg, session, updateSession }: ChangeStepPro
       {isModify ? null : <StartFromCard crg={crg} updateSession={updateSession} isOpenByDefault={Boolean(session.linkedTemplate)} />}
       {isModify ? null : <FindIssuesPanel crg={crg} onSearched={() => setHasSearched(true)} />}
       {crg.state.isFetchingIssues ? <p className={styles.hint} role="status">Looking in Jira…</p> : null}
-      {crg.state.fetchError ? <p className={styles.errorText}>{crg.state.fetchError}</p> : null}
+      {crg.state.fetchError ? <p className={styles.errorText}>{describeSearchFailure(crg.state.fetchError)}</p> : null}
       {crg.state.fetchNotice ? <p className={styles.hint}>{crg.state.fetchNotice}</p> : null}
       <IssueChecklist crg={crg} hasSearched={hasSearched} />
       <AddIssueByKey onAdd={addIssueByKey} isBusy={crg.state.isFetchingIssues} />

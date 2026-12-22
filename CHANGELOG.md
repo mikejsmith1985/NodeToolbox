@@ -15,6 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   template or saved task. The user guide (`docs/SNow-Wizard-User-Guide.docx`) covers it.
 
 ### Fixed
+- **SNow Wizard: a typed Jira search no longer fails with an unreadable error.** On "What's in this change?" → By
+  search, a search with a bracket or quote left open is now caught before it reaches Jira, with one sentence saying
+  what to fix. Curly quotes pasted from Outlook or Teams are straightened, a pasted list of issue keys
+  ("ABC-1, ABC-2") becomes a key search, and a pasted Jira search link gives up its search. When Jira still refuses a
+  search, the Wizard shows Jira's own reason instead of the long encoded request path (`jiraSearchText.ts`).
 - **SNow Wizard: Copilot's Risk and Impact and three plans are read again, and the "separate environments" follow-up
   only shows for multi-environment changes.** Copilot often writes sub-headings inside a field ("Risk", "Impact" under
   Risk and Impact; "Testing" under Test Plan). The reply reader took any heading written twice for the start of a second
