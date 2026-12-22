@@ -67,6 +67,19 @@ describe('TasksStep', () => {
     expect(screen.queryByText(/has no timing yet/)).toBeNull();
   });
 
+  it('puts pasted release details on the Implementation task but never in a saved task', () => {
+    render(<Harness session={createChangeWizardSession('create')} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add a task' }));
+    fireEvent.change(screen.getByLabelText('Short description (needed)'), { target: { value: 'Deploy' } });
+    fireEvent.change(screen.getByLabelText('Task type'), { target: { value: 'implementation' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Paste the release details from Confluence' }), { target: { value: 'tag v1.5.0' } });
+    expect(observed.tasks[0].description).toContain('tag v1.5.0');
+    fireEvent.click(screen.getByRole('button', { name: 'Save as task template' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save task template' }));
+    expect(localStorage.getItem('ntbx-ctask-templates')).toContain('Deploy');
+    expect(localStorage.getItem('ntbx-ctask-templates')).not.toContain('tag v1.5.0');
+  });
+
   it('says what a card still needs', () => {
     render(<Harness session={createChangeWizardSession('create')} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add a task' }));

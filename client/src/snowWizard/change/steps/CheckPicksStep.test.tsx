@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildEmptyCrgDraft } from '../../../views/SnowHub/hooks/useCrgState.ts';
 import type { CrgHook } from '../changeDraft.ts';
 import { createChangeWizardSession } from '../changeWizardSession.ts';
+import { buildBlankChangeTask } from '../taskCards.ts';
 import CheckPicksStep from './CheckPicksStep.tsx';
 
 /** A draft hook holding a change with one environment and its owner picked. */
@@ -26,6 +27,13 @@ describe('CheckPicksStep', () => {
     expect(within(aboutGroup).getByRole('rowheader', { name: 'Owner' }).nextSibling?.textContent).toBe('Jane Doe');
     expect(within(screen.getByRole('region', { name: 'Where and when' })).getByText('2026-10-24 22:00 to 2026-10-25 01:00 (Central time)')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Tasks' })).getByText('Nothing picked yet.')).toBeTruthy();
+  });
+
+  it('asks for the release details from Confluence when the change has an Implementation task', () => {
+    const crg = buildCrg();
+    const implementationTask = { ...buildBlankChangeTask(crg.state), id: 'task-1', shortDescription: 'Deploy', changeTaskType: 'implementation' };
+    render(<CheckPicksStep crg={{ ...crg, state: { ...crg.state, changeTasks: [implementationTask] } }} session={createChangeWizardSession('create')} updateSession={vi.fn()} goToStep={vi.fn()} choiceOptions={{}} />);
+    expect(screen.getByRole('textbox', { name: 'Paste the release details from Confluence' })).toBeTruthy();
   });
 
   it('opens a group\'s own screen with a way straight back here', () => {

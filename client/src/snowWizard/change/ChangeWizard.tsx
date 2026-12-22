@@ -53,6 +53,7 @@ import { listTaskTimingGaps } from './taskTimeline.ts';
 import TemplatesScreen from './TemplatesScreen.tsx';
 import { useDraftReadiness } from './useDraftReadiness.ts';
 import { useImplementationBackout } from './useImplementationBackout.ts';
+import { useReleaseDetails } from './useReleaseDetails.ts';
 import { useCreatedChangeSaver, type CreatedChangeSaver } from './useCreatedChangeSaver.ts';
 import { useFinishRunner, type FinishRunner } from './useFinishRunner.ts';
 import FixSaveStatus from './steps/FixSaveStatus.tsx';
@@ -284,6 +285,7 @@ function ChangeJob({ job, resumedAgeText, startingPoint, onExit, onStartOver }: 
   const navigationProgress = buildProgress(restoredCrg, session, null, paperworkNeed);
   const { currentStepId, goToStep } = useStepNavigation(job, crg, session, updateSession, navigationProgress);
   useImplementationBackout(crg);
+  useReleaseDetails(crg, session);
   const stepIds = listJobStepIds(navigationProgress);
   const isChecking = stepIds.indexOf(currentStepId) >= stepIds.indexOf('aiDraft');
   const issueKeys = useMemo(() => [...crg.state.selectedIssueKeys].sort(), [crg.state.selectedIssueKeys]);

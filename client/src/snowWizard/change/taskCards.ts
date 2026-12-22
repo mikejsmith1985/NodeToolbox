@@ -7,6 +7,7 @@ import type { CtaskTemplate } from '../../views/SnowHub/hooks/useCrgState.ts';
 import type { CrgDraftState } from './changeDraft.ts';
 import type { ChangeWizardMode } from './changeWizardSteps.ts';
 import { PLAN_ENVIRONMENT_KEYS, readTaskEnvironmentTicks, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
+import { removeReleaseDetails } from './releaseDetails.ts';
 
 const UNTITLED_TASK_PREFIX = 'Task';
 // Between the parts of a folded card's one-line summary.
@@ -37,9 +38,12 @@ export function buildBlankChangeTask(draft: Pick<CrgDraftState, 'chgBasicInfo'>)
   };
 }
 
-/** A card filled from a saved task, remembering where it came from so saving the change as a template reuses it. */
+/**
+ * A card filled from a saved task, remembering where it came from so saving the change as a template reuses it. A saved
+ * task made from an old ServiceNow task may hold that release's details; those never come onto a new change.
+ */
 export function buildTaskFromTemplate(ctaskTemplate: CtaskTemplate): CtaskTemplate {
-  return { ...ctaskTemplate, sourceTemplateId: ctaskTemplate.id, createdAt: new Date().toISOString() };
+  return { ...ctaskTemplate, description: removeReleaseDetails(ctaskTemplate.description), sourceTemplateId: ctaskTemplate.id, createdAt: new Date().toISOString() };
 }
 
 /** True when the card goes on at least one of the environments in use. */
