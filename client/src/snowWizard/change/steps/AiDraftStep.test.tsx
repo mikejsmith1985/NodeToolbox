@@ -69,6 +69,20 @@ describe('AiDraftStep', () => {
     expect(screen.getByText(/Filled in 2 fields/)).toBeTruthy();
   });
 
+  it('puts the Fill in button above the folded wording, and says the answer is not in the change yet (GH #544)', () => {
+    const onWaitingToFillChange = vi.fn();
+    render(<AiDraftStep crg={buildCrg()} session={{} as ChangeWizardSession} updateSession={vi.fn()} goToStep={vi.fn()} onWaitingToFillChange={onWaitingToFillChange} />);
+    pasteReply('SHORT_DESCRIPTION: Portal login fix\nDESCRIPTION: Fixes login.');
+    const fillButton = screen.getByRole('button', { name: 'Fill in 2 fields' });
+    const suggestionList = screen.getByRole('list', { name: 'What Copilot will fill in' });
+    expect(fillButton.compareDocumentPosition(suggestionList) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('Fixes login.').closest('details')?.open).toBe(false);
+    expect(screen.getByText(/not in your change yet/)).toBeTruthy();
+    expect(onWaitingToFillChange).toHaveBeenLastCalledWith(2);
+    fireEvent.click(fillButton);
+    expect(onWaitingToFillChange).toHaveBeenLastCalledWith(0);
+  });
+
   it('offers a follow-up for the texts an AI Mode reply left out, and reads its answer with the first reply (GH #499)', () => {
     const crg = buildCrg();
     renderStep(crg);

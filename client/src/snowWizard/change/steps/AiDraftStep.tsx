@@ -6,8 +6,9 @@
 // The same reply also times the tasks (owner, Dec 12): the timings go straight on the cards, like the old timing round
 // did, and "When does each task run?" below shows the schedule to adjust. This step, not the tasks step, now waits on them.
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { NEXT_NEEDS_ATTRIBUTE } from '../../../components/GuidedFlow/missingField.ts';
 import { EMPTY_AI_DRAFT_ROUND_MEMORY, readAiDraftRound, type AiDraftReply, type AiDraftRoundMemory } from '../aiDraft.ts';
 import { buildAiDraftPrompt } from '../aiDraftPrompt.ts';
 import type { PromptRoundOutcome } from '../PromptRound.tsx';
@@ -32,6 +33,8 @@ export interface AiDraftStepProps extends ChangeStepProps {
   buildPrompt?: (draft: ChangeStepProps['crg']['state'], jiraEvidence: readonly JiraEvidenceAttachment[]) => string;
   /** The files on the chosen Jira issues — the test evidence the Test Plan must name. */
   jiraEvidence?: readonly JiraEvidenceAttachment[];
+  /** Told how many of Copilot's texts were read but are not in the change yet, so the frame can say so beside Next. */
+  onWaitingToFillChange?: (waitingFieldCount: number) => void;
 }
 
 const NO_JIRA_EVIDENCE: readonly JiraEvidenceAttachment[] = [];
@@ -68,9 +71,21 @@ function SuggestionComparison({ suggestion }: { suggestion: AiDraftReply['sugges
   );
 }
 
-/** The suggestions with a tick each, and one button that fills in the ticked ones. */
+/** Brings the "Fill in" card into view the moment a reply is read. */
+function useScrollIntoViewOnce() {
+  const cardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { cardRef.current?.scrollIntoView?.({ block: 'center' }); }, []);
+  return cardRef;
+}
+
+/**
+ * The one button that fills in the ticked suggestions, with a tick for each under it. The button comes first and the
+ * wording is folded: under seven full texts it sat two screens below the paste box, so the owner's reply was read but
+ * never went into the boxes (GH #544).
+ */
 function SuggestionPicker({ draftReply, applyVerb, onFill }: { draftReply: AiDraftReply; applyVerb: string; onFill: (suggestionIds: string[]) => void }) {
   const [untickedIds, setUntickedIds] = useState<ReadonlySet<string>>(new Set());
+  const cardRef = useScrollIntoViewOnce();
   const tickedIds = draftReply.suggestions.map((suggestion) => suggestion.suggestionId).filter((suggestionId) => !untickedIds.has(suggestionId));
 
   function toggle(suggestionId: string) {
@@ -82,7 +97,13 @@ function SuggestionPicker({ draftReply, applyVerb, onFill }: { draftReply: AiDra
   }
 
   return (
-    <div className={styles.card}>
+    <div className={styles.card} ref={cardRef}>
+      <p className={styles.noticeText}>Copilot’s answer is read, but it is not in your change yet. Press the button to put it in the boxes below.</p>
+      <div className={styles.buttonRow}>
+        <button type="button" className={styles.actionButton} disabled={tickedIds.length === 0} onClick={() => onFill(tickedIds)} {...{ [NEXT_NEEDS_ATTRIBUTE]: true }}>
+          {`${applyVerb} ${countFields(tickedIds.length)}`}
+        </button>
+      </div>
       <ul className={styles.itemList} aria-label="What Copilot will fill in">
         {draftReply.suggestions.map((suggestion) => (
           <li key={suggestion.suggestionId}>
@@ -90,27 +111,31 @@ function SuggestionPicker({ draftReply, applyVerb, onFill }: { draftReply: AiDra
               <input type="checkbox" checked={!untickedIds.has(suggestion.suggestionId)} onChange={() => toggle(suggestion.suggestionId)} />
               <span><strong>{suggestion.fieldLabel}</strong></span>
             </label>
-            <SuggestionComparison suggestion={suggestion} />
+            <details>
+              <summary className={styles.hint}>{`See the wording for ${suggestion.fieldLabel}`}</summary>
+              <SuggestionComparison suggestion={suggestion} />
+            </details>
           </li>
         ))}
       </ul>
-      <div className={styles.buttonRow}>
-        <button type="button" className={styles.actionButton} disabled={tickedIds.length === 0} onClick={() => onFill(tickedIds)}>
-          {`${applyVerb} ${countFields(tickedIds.length)}`}
-        </button>
-      </div>
     </div>
   );
 }
 
 /** Step: let the AI write the change from the chosen Jira work. */
-export default function AiDraftStep({ crg, purpose = 'write', buildPrompt = buildAiDraftPrompt, jiraEvidence = NO_JIRA_EVIDENCE }: AiDraftStepProps) {
+export default function AiDraftStep({ crg, purpose = 'write', buildPrompt = buildAiDraftPrompt, jiraEvidence = NO_JIRA_EVIDENCE, onWaitingToFillChange }: AiDraftStepProps) {
   const words = PURPOSE_WORDS[purpose];
   const [draftReply, setDraftReply] = useState<AiDraftReply | null>(null);
   const [filledCount, setFilledCount] = useState<number | null>(null);
   const promptText = useMemo(() => buildPrompt(crg.state, jiraEvidence), [buildPrompt, crg.state, jiraEvidence]);
   // While a follow-up is out, the replies so far: its answer completes them rather than starting over (GH #499).
   const roundMemoryRef = useRef<AiDraftRoundMemory>(EMPTY_AI_DRAFT_ROUND_MEMORY);
+
+  const waitingFieldCount = draftReply?.suggestions.length ?? 0;
+  useEffect(() => {
+    onWaitingToFillChange?.(waitingFieldCount);
+    return () => onWaitingToFillChange?.(0);
+  }, [waitingFieldCount, onWaitingToFillChange]);
 
   function handleReadReply(replyText: string): PromptRoundOutcome {
     const roundRead = readAiDraftRound(replyText, crg.state, roundMemoryRef.current);
