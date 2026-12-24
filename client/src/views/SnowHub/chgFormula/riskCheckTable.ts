@@ -86,6 +86,11 @@ export function listUnansweredItems(findings: readonly RiskCheckFinding[], asked
   });
 }
 
+/** True when a reply answers at least one of the asked items — how a check answer is told apart from rewritten text. */
+export function hasAnswerForItems(replyText: string, askedItems: readonly string[]): boolean {
+  return listUnansweredItems(parseRiskCheckReview(replyText).findings, askedItems).length < askedItems.length;
+}
+
 /**
  * The follow-up for the same Copilot chat when a review reply could not be read or left rows blank, or '' when every asked
  * item was answered. It asks for the table again with only the rows still open, so the answers already given are kept.

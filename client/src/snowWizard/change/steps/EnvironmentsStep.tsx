@@ -7,9 +7,10 @@ import { SnowLookupField } from '../../../views/SnowHub/components/SnowLookupFie
 import type { SnowChoiceOptionMap } from '../../../views/SnowHub/hooks/useSnowChoiceOptions.ts';
 import ChoiceSelect from '../ChoiceSelect.tsx';
 import DateTimeField from '../DateTimeField.tsx';
-import { DRAFT_ENVIRONMENTS, buildEnvironmentValueByKey } from '../changeDraft.ts';
+import { DRAFT_ENVIRONMENTS, buildEnvironmentValueByKey, readProductionEnvironmentKey } from '../changeDraft.ts';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';
+import ProductionWindowNotice from './ProductionWindowNotice.tsx';
 
 /** Environments also needs ServiceNow's environment list, read once for the whole job. */
 export interface EnvironmentsStepProps extends ChangeStepProps {
@@ -35,6 +36,9 @@ function EnvironmentFields({ crg, entry }: Pick<ChangeStepProps, 'crg'> & { entr
         <DateTimeField label={`${entry.label} ends`} value={environment.plannedEndDate} onChange={(value) => crg.actions.updateEnvironment(entry.key, { plannedEndDate: value })} />
       </div>
       <p className={styles.hint}>Starts is when the work begins. Ends is when it must be finished: leave room to check it and undo it.</p>
+      {entry.key === readProductionEnvironmentKey(crg.state) ? (
+        <ProductionWindowNotice draft={crg.state} onUseWindow={(allowedWindow) => crg.actions.updateEnvironment(entry.key, allowedWindow)} />
+      ) : null}
       {/* Empty is safe: creating the change uses the change's own system when an environment has none (useCrgState). */}
       <SnowLookupField
         label={`System for ${entry.label} (leave empty to use the one from Tell us about the change)`} placeholder="Search for a system…"

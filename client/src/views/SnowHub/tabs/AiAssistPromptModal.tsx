@@ -20,6 +20,8 @@ export interface AiAssistPromptSession {
   instructions: string;
   /** The prompt text the user copies into their assistant. */
   promptText: string;
+  /** Which round this is ("Fix the gaps"), for a host that draws rounds on the page and names its saved prompt files. */
+  roundTitle?: string;
   /** Label for the button that consumes the pasted reply. */
   applyButtonLabel: string;
   /**

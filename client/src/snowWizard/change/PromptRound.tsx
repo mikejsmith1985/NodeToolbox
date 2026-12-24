@@ -20,6 +20,8 @@ export interface PromptRoundOutcome {
 interface PromptRoundProps {
   promptText: string;
   readButtonLabel: string;
+  /** What this prompt is for, put in the saved file's name so one round's file is never taken for another's. */
+  fileLabel?: string;
   /** Reads the pasted reply and returns what to tell the user, with a follow-up when the reply strayed. */
   onReadReply: (replyText: string) => string | PromptRoundOutcome;
 }
@@ -47,18 +49,23 @@ async function readClipboardText(waitMs = CLIPBOARD_WAIT_MS): Promise<string | n
 }
 
 /** Copy the prompt, paste Copilot's reply, read it. */
-export default function PromptRound({ promptText, readButtonLabel, onReadReply }: PromptRoundProps) {
+export default function PromptRound({ promptText, readButtonLabel, fileLabel, onReadReply }: PromptRoundProps) {
   const replyFieldId = useId();
   const followUpFieldId = useId();
   const [replyText, setReplyText] = useState('');
+  // The reply last handed to the reader; while the box still holds it, there is nothing left to press.
+  const [lastReadText, setLastReadText] = useState('');
   const [statusText, setStatusText] = useState('');
   const [followUpPrompt, setFollowUpPrompt] = useState('');
+
+  const hasUnreadText = replyText.trim() !== '' && replyText !== lastReadText;
 
   /**
    * Hands a reply to the reader and shows its verdict. A reply that strayed brings a follow-up (GH #499); the reply box
    * is then emptied, so the follow-up's answer is read the moment it is pasted.
    */
   function readReply(pastedReply: string) {
+    setLastReadText(pastedReply);
     const outcome = onReadReply(pastedReply);
     const { message, followUpPrompt: nextFollowUp } = typeof outcome === 'string' ? { message: outcome, followUpPrompt: '' } : outcome;
     setStatusText(message);
@@ -80,9 +87,12 @@ export default function PromptRound({ promptText, readButtonLabel, onReadReply }
     readReply(clipboardText);
   }
 
-  /** A paste into the empty reply box is the whole reply, so it is read straight away — no second button. */
+  /**
+   * A paste is the whole reply, so it is read straight away — no second button. It replaces a reply that was already read:
+   * added to the end of a refused one, the new reply was never read by itself. Only text typed by hand is left alone.
+   */
   function handleReplyPaste(pasteEvent: ClipboardEvent<HTMLTextAreaElement>) {
-    if (replyText.trim() !== '') return;
+    if (hasUnreadText) return;
     const pastedText = pasteEvent.clipboardData.getData('text');
     if (pastedText.trim() === '') return;
     pasteEvent.preventDefault();
@@ -93,15 +103,14 @@ export default function PromptRound({ promptText, readButtonLabel, onReadReply }
   return (
     <div className={styles.card}>
       <p className={styles.fieldLabel}>1. Send the prompt to Copilot</p>
-      <PromptPartsSender promptText={promptText} answerDestinationText="Paste that answer in step 2." />
+      <PromptPartsSender promptText={promptText} fileLabel={fileLabel} answerDestinationText="Paste that answer in step 2." />
       <label className={styles.fieldLabel} htmlFor={replyFieldId}>2. Paste Copilot’s answer here</label>
+      <p className={styles.hint}>It is used as soon as you paste it.</p>
       <textarea id={replyFieldId} className={styles.textArea} value={replyText} onPaste={handleReplyPaste}
         onChange={(changeEvent) => setReplyText(changeEvent.target.value)} />
       <div className={styles.buttonRow}>
         <button type="button" className={styles.actionButton} onClick={() => { void pasteAndRead(); }}>Paste from clipboard</button>
-        <button type="button" className={styles.secondaryButton} disabled={replyText.trim() === ''} onClick={() => readReply(replyText)}>
-          {readButtonLabel}
-        </button>
+        {hasUnreadText ? <button type="button" className={styles.secondaryButton} onClick={() => readReply(replyText)}>{readButtonLabel}</button> : null}
       </div>
       {statusText ? <p className={styles.hint} role="status">{statusText}</p> : null}
       {followUpPrompt ? (

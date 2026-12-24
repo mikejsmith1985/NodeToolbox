@@ -80,4 +80,9 @@ describe('buildAssistantPromptFile', () => {
     const promptFile = buildAssistantPromptFile('x', new Date('2026-01-09T08:07:00'));
     expect(promptFile.fileName).toBe('copilot-prompt-2026-01-09_0807.txt');
   });
+
+  it('puts what the prompt is for into the file name, so two rounds are never mixed up (GH #544)', () => {
+    const savedFile = buildAssistantPromptFile('prompt', new Date(2026, 11, 24, 17, 3), 'CHG0053677 Fix the gaps');
+    expect(savedFile.fileName).toBe('copilot-prompt-CHG0053677-Fix-the-gaps-2026-12-24_1703.txt');
+  });
 });

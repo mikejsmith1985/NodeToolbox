@@ -17,7 +17,9 @@ import type { ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';
 import type { PlanEnvironmentKey } from '../ctaskEnvironmentPlan.ts';
 import { fetchChangeForModify } from '../modifyLoad.ts';
+import { readBrokenWindowRule } from '../productionWindow.ts';
 import PromptRound from '../PromptRound.tsx';
+import ProductionWindowNotice from './ProductionWindowNotice.tsx';
 
 /** One change the check can run on. */
 interface RiskCheckTarget {
@@ -67,12 +69,16 @@ function useTargetSysId(target: RiskCheckTarget | undefined) {
 }
 
 interface InlineRoundProps {
+  /** The change being checked, put in the saved prompt file's name. */
+  changeNumber: string;
   promptSession: AiAssistPromptSession;
   onClose: () => void;
   /** A used reply closes the round; its result is kept on the page by the caller. */
   onApplied: (statusMessage: string) => void;
   /** Every reply the Risk Check used, even one that still has a follow-up — the sign the check has been run. */
   onReplyUsed?: () => void;
+  /** The round has opened, so what the last one did is no longer the news. */
+  onOpened?: () => void;
 }
 
 /**
@@ -81,7 +87,9 @@ interface InlineRoundProps {
  * the reason, and "Close this round" is there for a change of mind. A reply that left rows out or strayed from the form
  * keeps the round open with a follow-up for the same Copilot chat (GH #499), whose reply is read here too.
  */
-function InlineRound({ promptSession, onClose, onApplied, onReplyUsed }: InlineRoundProps) {
+function InlineRound({ changeNumber, promptSession, onClose, onApplied, onReplyUsed, onOpened }: InlineRoundProps) {
+  // Once per round: each round is drawn with its own key, so opening another one mounts this again.
+  useEffect(() => { onOpened?.(); /* eslint-disable-line react-hooks/exhaustive-deps */ }, []);
   const readReply = (replyText: string) => {
     const { statusMessage, wasApplied, followUpPrompt = '' } = promptSession.applyReply(replyText);
     if (wasApplied) onReplyUsed?.();
@@ -90,13 +98,17 @@ function InlineRound({ promptSession, onClose, onApplied, onReplyUsed }: InlineR
   };
   return (
     <div>
+      {promptSession.roundTitle ? <h4 className={styles.cardTitle}>{promptSession.roundTitle}</h4> : null}
       <p className={styles.hint}>{promptSession.instructions}</p>
-      <PromptRound promptText={promptSession.promptText} readButtonLabel={promptSession.applyButtonLabel} onReadReply={readReply} />
+      <PromptRound promptText={promptSession.promptText} readButtonLabel={promptSession.applyButtonLabel}
+        fileLabel={`${changeNumber} ${promptSession.roundTitle ?? 'risk check'}`} onReadReply={readReply} />
       <div className={styles.buttonRow}><button type="button" className={styles.secondaryButton} onClick={onClose}>Close this round</button></div>
     </div>
   );
 }
 
+/** Said beside Copilot's verdict while the planned window is not allowed: no answer of Copilot's can clear that. */
+const OPEN_WINDOW_TEXT = 'Copilot checks the writing only. The planned dates still break the restricted change period rule — see the note above.';
 const DEFAULT_HEADING = '🛡️ Copilot Risk Check — on the real ticket';
 
 /** The Risk Check's inputs: the draft and session, plus what the checks step listens for. */
@@ -115,13 +127,15 @@ export interface RiskCheckSectionProps extends Pick<ChangeStepProps, 'crg' | 'se
   onChangeFieldsApplied?: () => void;
   /** Shown at the foot of the card: whether those fixes reached ServiceNow. */
   saveStatus?: ReactNode;
+  /** Opens the step that holds the planned dates, for a window the restricted period does not allow. */
+  onChangeDates?: () => void;
 }
 
 const SAVED_LATER_HINT = 'The same Risk Check as Toolbox: it reads the change and every CTASK from ServiceNow. Fixes to the change\'s writing land here and are saved on the last step; backout plans for tasks are written straight to ServiceNow when you press their button.';
 const SAVED_AT_ONCE_HINT = 'The same Risk Check as Toolbox: it reads the change and every CTASK from ServiceNow. Fixes to the change\'s writing are saved to ServiceNow as soon as you apply them; backout plans for tasks are written when you press their button.';
 
 /** The Risk Check, on the change the user picks. */
-export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADING, onReviewUsed, onChangeFieldsApplied, saveStatus = null }: RiskCheckSectionProps) {
+export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADING, onReviewUsed, onChangeFieldsApplied, saveStatus = null, onChangeDates }: RiskCheckSectionProps) {
   const pickerId = useId();
   const targets = listRiskCheckTargets(session, crg.state);
   const [chosenNumber, setChosenNumber] = useState('');
@@ -140,6 +154,7 @@ export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADI
       </section>
     );
   }
+  const isProduction = PRODUCTION_LABELS.includes(target.environmentLabel);
   const applyChangeFields = (fields: Partial<Record<ChgTextFieldKey, string>>) => {
     const fieldEntries = Object.entries(fields) as Array<[ChgTextFieldKey, string]>;
     fieldEntries.forEach(([fieldKey, fieldText]) => applyChangeTextField(crg.actions, fieldKey, fieldText));
@@ -159,6 +174,7 @@ export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADI
           <p className={styles.hint}>Production is first: it is held to the most rules. The writing is shared, so a fix covers both changes.</p>
         </div>
       ) : null}
+      {isProduction ? <ProductionWindowNotice draft={draft} onChangeDates={onChangeDates} /> : null}
       {failureText ? <p className={styles.errorText}>{`Could not open ${target.changeNumber} for the check: ${failureText}`}</p> : null}
       {changeSysId ? (
         <ExistingChgRiskCheck
@@ -167,10 +183,11 @@ export default function RiskCheckSection({ crg, session, heading = DEFAULT_HEADI
           changeConfigItem={readTargetConfigItem(draft, target.environmentLabel)}
           promptContext={promptContext}
           fieldValues={fieldValues}
-          isProduction={PRODUCTION_LABELS.includes(target.environmentLabel)}
+          isProduction={isProduction}
+          openRuleText={isProduction && readBrokenWindowRule(draft) !== null ? OPEN_WINDOW_TEXT : ''}
           onApplyChangeFields={applyChangeFields}
           renderPromptSession={(promptSession, onClose) => (
-            <InlineRound key={promptSession.promptText} promptSession={promptSession} onClose={onClose}
+            <InlineRound key={promptSession.promptText} changeNumber={target.changeNumber} onOpened={() => setRoundResultText('')} promptSession={promptSession} onClose={onClose}
               onReplyUsed={() => onReviewUsed?.(target.changeNumber)}
               onApplied={(statusMessage) => { setRoundResultText(statusMessage); onClose(); }} />
           )}

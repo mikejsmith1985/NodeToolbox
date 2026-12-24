@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { JiraIssue } from '../../../types/jira.ts';
-import { isAssistantQuestion, PASTED_QUESTION_MESSAGE } from '../chgFormula/assistantReplyText.ts';
+import { dropTextAroundCodeBlock, isAssistantQuestion, PASTED_QUESTION_MESSAGE } from '../chgFormula/assistantReplyText.ts';
 import { fetchChangeJiraStories, findJiraKeysInChangeText } from '../chgFormula/changeJiraStories.ts';
 import { describeTaskPeople, type ChgPromptContext } from '../chgFormula/chgPromptContext.ts';
 import { buildChgGapFixPrompt, buildGapFixFollowUp, resolveFixableFields } from '../chgFormula/chgGapFixPrompt.ts';
@@ -32,7 +32,7 @@ import {
   mergeRecheckIntoReview,
 } from '../chgFormula/gapFocus.ts';
 import { parseRiskCheckReview, type RiskCheckFinding } from '../chgFormula/riskCheckReview.ts';
-import { appendRoundReply, buildRiskCheckFollowUp, listFullCheckItems } from '../chgFormula/riskCheckTable.ts';
+import { appendRoundReply, buildRiskCheckFollowUp, hasAnswerForItems, listFullCheckItems } from '../chgFormula/riskCheckTable.ts';
 import { applyTeamStandards } from '../chgFormula/teamStandards.ts';
 import { checkOutageRule, fetchChangeOutages, type ChangeOutage } from '../outage/changeOutageRecord.ts';
 import { describeEstimatesForPrompt, readEstimatesFromText, rollUpEstimates, type DurationEstimates } from '../ctaskDurations.ts';
@@ -58,6 +58,8 @@ interface ExistingChgRiskCheckProps {
    * the pop-up is used — Toolbox is unchanged.
    */
   renderPromptSession?: (session: AiAssistPromptSession, onClose: () => void) => ReactNode;
+  /** A rule outside the review that is still broken, said beside its verdict. */
+  openRuleText?: string;
 }
 
 /** The review's open gaps, sorted by where each is fixed. */
@@ -69,6 +71,9 @@ interface OpenGaps {
 // Shown when a pasted review or re-check holds no answer Toolbox can read; the follow-up beside it asks for the table.
 const UNREADABLE_REVIEW_MESSAGE = 'No answers could be read from the pasted reply — paste the follow-up below into the same Copilot chat.';
 const PARTIAL_REVIEW_MESSAGE = 'Review captured, but some rows were left unanswered — paste the follow-up below into the same Copilot chat.';
+
+// Shown when rewritten fields are pasted into a full check, which has no gaps to say which fields may be replaced.
+const FIXES_IN_CHECK_MESSAGE = 'That reply rewrites the change instead of checking it, so nothing was used. Paste the reply to this check, or send the follow-up below.';
 
 /** "1 task", "2 tasks". */
 function pluralise(count: number, singular: string, plural: string): string {
@@ -128,6 +133,20 @@ function pickChangeFields(replyText: string, allowedFieldKeys: readonly ChgTextF
     .map((fieldKey) => [fieldKey, parsedFields[fieldKey] as string]));
 }
 
+/** What a fix did and the one next step, naming only what was really fixed. */
+function describeAppliedFixes(changeFieldCount: number, backoutPlanCount: number): string {
+  const fixedParts = [
+    ...(changeFieldCount > 0 ? [pluralise(changeFieldCount, 'change field', 'change fields')] : []),
+    ...(backoutPlanCount > 0 ? [pluralise(backoutPlanCount, 'CTASK backout plan', 'CTASK backout plans')] : []),
+  ];
+  return `Fixed ${fixedParts.join(' and ')}. Next: press Check again.`;
+}
+
+/** How many of a review's findings still need a fix. */
+function countOpenFindings(reviewText: string): number {
+  return parseRiskCheckReview(reviewText).findings.filter((finding) => isOpenFinding(finding)).length;
+}
+
 /** The task rules as a short list: what fails first, then a count of what passes. */
 function CtaskRuleSummary({ ruleFindings }: { ruleFindings: RiskCheckFinding[] }) {
   const failingFindings = ruleFindings.filter((finding) => isOpenFinding(finding));
@@ -182,6 +201,7 @@ export function ExistingChgRiskCheck({
   onApplyChangeFields,
   isProduction = false,
   renderPromptSession,
+  openRuleText,
 }: ExistingChgRiskCheckProps) {
   const { isUnlocked } = useAiAssist();
   const [ctasks, setCtasks] = useState<ReviewedCtask[]>([]);
@@ -309,6 +329,32 @@ export function ExistingChgRiskCheck({
     setIsWriting(false);
   }, [misalignedTasks, changeConfigItem, writeTaskFixes, reloadCtasks, readRuleFindings]);
 
+  // Puts a reply's rewritten fields and backout plans in; null when it holds none that were asked for.
+  const applyFixReply = useCallback((replyText: string, changeGaps: RiskCheckFinding[], askedNumbers: string[]): string | null => {
+    const { backoutPlansByNumber, changeReplyText } = parseCtaskBackoutReply(replyText, askedNumbers);
+    const changeFields = changeGaps.length > 0 ? pickChangeFields(changeReplyText, resolveFixableFields(changeGaps)) : {};
+    const changeFieldCount = Object.keys(changeFields).length > 0 ? onApplyChangeFields(changeFields) : 0;
+    if (changeFieldCount === 0 && backoutPlansByNumber.size === 0) {
+      return null;
+    }
+    setPendingPlans((currentPlans) => new Map([...currentPlans, ...backoutPlansByNumber]));
+    setIsReviewOutOfDate(true);
+    return describeAppliedFixes(changeFieldCount, backoutPlansByNumber.size);
+  }, [onApplyChangeFields]);
+
+  // Folds a check answer into the review it re-judges and shows the result as the current review.
+  const showRecheckedReview = useCallback((baseReview: string, recheckReply: string, tasks: readonly ReviewedCtask[]): string => {
+    const recheckedReview = applyTeamStandards(
+      composeReviewWithRules(mergeRecheckIntoReview(baseReview, recheckReply), readRuleFindings(tasks)),
+      readTaskDurationEstimates(tasks),
+      undefined,
+      promptContext.changeOwnerLabel,
+    );
+    setReviewText(recheckedReview);
+    setIsReviewOutOfDate(false);
+    return recheckedReview;
+  }, [readRuleFindings, promptContext.changeOwnerLabel]);
+
   const handleOpenRiskCheck = useCallback(async () => {
     // The tasks are read again as the prompt is built: a check opened before the first read finished, or just after a
     // task was added, said "Change tasks: (none)" and the reviewer then rejected plans that name real tasks (GH #499).
@@ -326,17 +372,23 @@ export function ExistingChgRiskCheck({
     // Every reply in this round is kept, so a follow-up's answers for the rows left blank add to the first (GH #499).
     let roundReplies = '';
     setPromptSession({
+      roundTitle: 'Check the change',
       instructions: 'Copy this prompt into Copilot to check the change AND every CTASK against the Release Manager\'s '
         + 'rules, then paste the reply below — one review covers them all.',
       promptText: buildChgRiskCheckPrompt(withTaskLines(promptContext, checkedTasks, jiraStories, attachmentFileNames), fieldValues, checkPart),
       applyButtonLabel: 'Use this review',
       applyReply: (replyText) => {
-        const { reviewText: pastedReview, revisedFieldsText } = splitRiskCheckReply(replyText);
+        const { reviewText: pastedReview, revisedFieldsText } = splitRiskCheckReply(dropTextAroundCodeBlock(replyText));
         if (!pastedReview && !revisedFieldsText) {
           return { statusMessage: 'The pasted review is empty.', wasApplied: false };
         }
         if (parseRiskCheckReview(pastedReview).findings.length === 0 && !revisedFieldsText) {
-          return { statusMessage: UNREADABLE_REVIEW_MESSAGE, wasApplied: false, followUpPrompt: buildRiskCheckFollowUp(replyText, askedItems) };
+          const hasRewrittenFields = Object.keys(pickChangeFields(replyText, resolveFixableFields([]))).length > 0;
+          return {
+            statusMessage: hasRewrittenFields ? FIXES_IN_CHECK_MESSAGE : UNREADABLE_REVIEW_MESSAGE,
+            wasApplied: false,
+            followUpPrompt: buildRiskCheckFollowUp(replyText, askedItems),
+          };
         }
         roundReplies = appendRoundReply(roundReplies, pastedReview);
         setReviewText(applyTeamStandards(composeReviewWithRules(roundReplies, checkedRuleFindings), readTaskDurationEstimates(checkedTasks), undefined, promptContext.changeOwnerLabel));
@@ -360,17 +412,27 @@ export function ExistingChgRiskCheck({
       return;
     }
     const askedNumbers = backoutGaps.map((gap) => readCtaskFindingTarget(gap.field)?.ctaskNumber ?? '');
+    // A check answer pasted here is used as one: the rounds look alike, and it used to be refused without saying why.
+    const reviewedItems = parseRiskCheckReview(reviewText ?? '').findings.map((finding) => finding.field);
     setPromptSession({
+      roundTitle: 'Fix the gaps',
       instructions: 'Copy this prompt into Copilot. Answer any questions it asks in its chat, then paste only its final '
         + 'reply (the fields) below — change fields go into this form, CTASK backout plans are written on Check again.',
       promptText: buildChgGapFixPrompt(withTaskLines(promptContext, ctasks, jiraStories, attachmentFileNames), fieldValues, changeGaps,
         backoutGaps.length > 0 ? buildCtaskFixPart(ctasks, backoutGaps) : undefined),
       applyButtonLabel: 'Apply the fixes',
       applyReply: (replyText) => {
-        const { backoutPlansByNumber, changeReplyText } = parseCtaskBackoutReply(replyText, askedNumbers);
-        const changeFields = changeGaps.length > 0 ? pickChangeFields(changeReplyText, resolveFixableFields(changeGaps)) : {};
-        const changeFieldCount = Object.keys(changeFields).length > 0 ? onApplyChangeFields(changeFields) : 0;
-        if (changeFieldCount === 0 && backoutPlansByNumber.size === 0) {
+        const answerText = dropTextAroundCodeBlock(replyText);
+        const appliedMessage = applyFixReply(answerText, changeGaps, askedNumbers);
+        if (appliedMessage === null) {
+          if (hasAnswerForItems(answerText, reviewedItems)) {
+            const openCountBefore = countOpenFindings(reviewText ?? '');
+            const openCountAfter = countOpenFindings(showRecheckedReview(reviewText ?? '', answerText, ctasks));
+            return {
+              statusMessage: `That was a check answer, so it was used as one: ${Math.max(openCountBefore - openCountAfter, 0)} closed, ${openCountAfter} still open.`,
+              wasApplied: true,
+            };
+          }
           // The assistant's question is answered in its chat; a reply in some other shape gets the labelled form again.
           return isAssistantQuestion(replyText)
             ? { statusMessage: PASTED_QUESTION_MESSAGE, wasApplied: false }
@@ -380,16 +442,10 @@ export function ExistingChgRiskCheck({
               followUpPrompt: buildGapFixFollowUp(changeGaps.length > 0 ? resolveFixableFields(changeGaps) : [], askedNumbers),
             };
         }
-        setPendingPlans((currentPlans) => new Map([...currentPlans, ...backoutPlansByNumber]));
-        setIsReviewOutOfDate(true);
-        return {
-          statusMessage: `Fixed ${pluralise(changeFieldCount, 'change field', 'change fields')} and staged `
-            + `${pluralise(backoutPlansByNumber.size, 'CTASK backout plan', 'CTASK backout plans')} — write them, save the change, then Check again.`,
-          wasApplied: true,
-        };
+        return { statusMessage: appliedMessage, wasApplied: true };
       },
     });
-  }, [reviewText, promptContext, ctasks, jiraStories, attachmentFileNames, fieldValues, onApplyChangeFields]);
+  }, [reviewText, promptContext, ctasks, jiraStories, attachmentFileNames, fieldValues, applyFixReply, showRecheckedReview]);
 
   // Writes every staged backout plan, then reads the tasks back to prove each one stuck. A plan ServiceNow accepted
   // but did not keep (a read-only field) is named, rather than left to fail the next check without a reason.
@@ -429,7 +485,10 @@ export function ExistingChgRiskCheck({
     const freshRules = readRuleFindings(freshTasks);
     const baseReview = composeReviewWithRules(reviewText ?? '', freshRules);
     // Questions for the owner (INFO) and form fields (RECORD) are re-judged too, so an answered one can close.
-    const { changeGaps, backoutGaps } = readOpenGaps(baseReview, isUnsettledFinding);
+    // A rule Toolbox settles itself (the outage record) is never asked: Copilot cannot answer it, so the round never closed.
+    const settledFieldNames = new Set(freshRules.map((ruleFinding) => ruleFinding.field));
+    const { changeGaps, backoutGaps } = readOpenGaps(baseReview, (finding) => isUnsettledFinding(finding)
+      && (readCtaskFindingTarget(finding.field) !== null || !settledFieldNames.has(finding.field)));
     if (changeGaps.length === 0 && backoutGaps.length === 0) {
       setReviewText(baseReview);
       setIsReviewOutOfDate(false);
@@ -437,25 +496,27 @@ export function ExistingChgRiskCheck({
       return;
     }
     const askedItems = [...changeGaps, ...backoutGaps].map((finding) => finding.field);
+    const askedNumbers = backoutGaps.map((gap) => readCtaskFindingTarget(gap.field)?.ctaskNumber ?? '');
     let roundReplies = '';
     setPromptSession({
+      roundTitle: 'Check again',
       instructions: 'Copy this prompt into Copilot to re-check just the open gaps, then paste the reply below.',
       promptText: buildGapRecheckPrompt(withTaskLines(promptContext, freshTasks, jiraStories, attachmentFileNames), fieldValues, changeGaps,
         backoutGaps.length > 0 ? buildCtaskRecheckPart(freshTasks, backoutGaps) : undefined),
       applyButtonLabel: 'Use this re-check',
       applyReply: (replyText) => {
-        if (parseRiskCheckReview(replyText).findings.length === 0) {
+        const answerText = dropTextAroundCodeBlock(replyText);
+        // Rewritten fields pasted here are put in, and the review then waits for its re-check — never refused.
+        const appliedMessage = hasAnswerForItems(answerText, askedItems) ? null : applyFixReply(answerText, changeGaps, askedNumbers);
+        if (appliedMessage !== null) {
+          return { statusMessage: `Those were fixes, so they were put in. ${appliedMessage}`, wasApplied: true };
+        }
+        if (parseRiskCheckReview(answerText).findings.length === 0) {
           return { statusMessage: UNREADABLE_REVIEW_MESSAGE, wasApplied: false, followUpPrompt: buildRiskCheckFollowUp(replyText, askedItems) };
         }
-        roundReplies = appendRoundReply(roundReplies, replyText);
+        roundReplies = appendRoundReply(roundReplies, answerText);
         const { closedCount, stillOpenCount } = countRecheckOutcome(roundReplies);
-        setReviewText(applyTeamStandards(
-          composeReviewWithRules(mergeRecheckIntoReview(baseReview, roundReplies), freshRules),
-          readTaskDurationEstimates(freshTasks),
-          undefined,
-          promptContext.changeOwnerLabel,
-        ));
-        setIsReviewOutOfDate(false);
+        showRecheckedReview(baseReview, roundReplies, freshTasks);
         return {
           statusMessage: `Re-checked: ${closedCount} closed, ${stillOpenCount} still open.`,
           wasApplied: true,
@@ -463,7 +524,10 @@ export function ExistingChgRiskCheck({
         };
       },
     });
-  }, [pendingPlans, writePendingPlans, reloadCtasks, readRuleFindings, reviewText, promptContext, jiraStories, attachmentFileNames, fieldValues]);
+  }, [pendingPlans, writePendingPlans, reloadCtasks, readRuleFindings, reviewText, promptContext, jiraStories, attachmentFileNames, fieldValues, applyFixReply, showRecheckedReview]);
+
+  // A round drawn on the page is the one thing to do; its card closes it, so no other step is offered beside it.
+  const isRoundOnPage = promptSession !== null && renderPromptSession !== undefined;
 
   return (
     <section className={styles.section}>
@@ -486,9 +550,9 @@ export function ExistingChgRiskCheck({
               {`Set CI to ${changeConfigItem.displayName} on ${pluralise(misalignedTasks.length, 'task', 'tasks')}`}
             </button>
           ) : null}
-          {isUnlocked ? (
-            <button className={styles.aiAssistButton} disabled={isWriting} onClick={() => { void handleOpenRiskCheck(); }} type="button">
-              Risk check CHG + CTASKs with Copilot
+          {isUnlocked && !isRoundOnPage ? (
+            <button className={reviewText === null ? styles.primaryButton : styles.secondaryButton} disabled={isWriting} onClick={() => { void handleOpenRiskCheck(); }} type="button">
+              {reviewText === null ? 'Risk check CHG + CTASKs with Copilot' : 'Start over: check everything again'}
             </button>
           ) : null}
           <button className={styles.secondaryButton} disabled={isWriting} onClick={() => void reloadCtasks()} type="button">
@@ -500,8 +564,9 @@ export function ExistingChgRiskCheck({
           <RiskCheckReviewPanel
             fieldValues={fieldValues}
             isOutOfDate={isReviewOutOfDate}
-            onCheckAgain={isUnlocked ? () => void handleCheckAgain() : undefined}
-            onFixGaps={isUnlocked ? handleOpenFixRound : undefined}
+            onCheckAgain={isUnlocked && !isRoundOnPage ? () => void handleCheckAgain() : undefined}
+            onFixGaps={isUnlocked && !isRoundOnPage ? handleOpenFixRound : undefined}
+            openRuleText={openRuleText}
             reviewText={reviewText}
           />
         ) : null}

@@ -140,13 +140,20 @@ function padToTwoDigits(value: number): string {
   return String(value).padStart(2, '0');
 }
 
+/** A label as part of a file name: letters, digits and single dashes only, ending in a dash; '' stays ''. */
+function buildFileLabelPart(fileLabel: string): string {
+  const safeLabel = fileLabel.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return safeLabel === '' ? '' : `${safeLabel}-`;
+}
+
 /**
  * The whole prompt as a plain-text file for the browser to download, named with the date and time so repeated saves
  * never overwrite one another. Copilot reads an attached file, so a prompt saved this way can be attached whole
- * instead of being pasted part by part.
+ * instead of being pasted part by part. A label ("CHG0012345 fix the gaps") says which prompt the file holds: named by
+ * time alone, the files of two Risk Check rounds could not be told apart (GH #544).
  */
-export function buildAssistantPromptFile(promptText: string, now: Date = new Date()): { fileName: string; blob: Blob } {
+export function buildAssistantPromptFile(promptText: string, now: Date = new Date(), fileLabel = ''): { fileName: string; blob: Blob } {
   const datePart = `${now.getFullYear()}-${padToTwoDigits(now.getMonth() + 1)}-${padToTwoDigits(now.getDate())}`;
   const timePart = `${padToTwoDigits(now.getHours())}${padToTwoDigits(now.getMinutes())}`;
-  return { fileName: `copilot-prompt-${datePart}_${timePart}.txt`, blob: new Blob([promptText], { type: 'text/plain' }) };
+  return { fileName: `copilot-prompt-${buildFileLabelPart(fileLabel)}${datePart}_${timePart}.txt`, blob: new Blob([promptText], { type: 'text/plain' }) };
 }

@@ -196,6 +196,7 @@ export default function ChecksStep({ items, saver, ...stepProps }: ChecksStepPro
   const isSavedAtOnce = Boolean(saver?.isActive);
   const riskCheckSection = (
     <RiskCheckSection crg={stepProps.crg} session={session} heading="1. 🛡️ Copilot Risk Check (needed)"
+      onChangeDates={() => goToStep('environments', { shouldReturnHere: true })}
       onReviewUsed={(changeNumber) => updateSession(recordRiskCheckRun(session, changeNumber))}
       onChangeFieldsApplied={isSavedAtOnce && saver ? () => saver.requestSave('riskCheck') : undefined}
       saveStatus={isSavedAtOnce && saver ? <FixSaveStatus fixId="riskCheck" saver={saver} /> : null} />

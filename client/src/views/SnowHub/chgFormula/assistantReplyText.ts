@@ -94,6 +94,27 @@ export function stripCodeFences(replyText: string): string {
     .trim();
 }
 
+/** True when text holds something a reader would use: a field label, a field heading, or a table or review row. */
+function holdsReplyContent(text: string): boolean {
+  return FIELD_MARKER_LINE_PATTERN.test(text) || text.includes('|')
+    || Object.keys(readReplySections(text, CHG_FIELD_REPLY_SECTIONS)).length > 0;
+}
+
+/**
+ * The reply without the chat around its code block. The prompts ask for the answer in one code block; when the whole
+ * message is copied, the words after the block used to be added to the last field (GH #544). Only plain chat is dropped:
+ * a reply with an answer outside its block, or with no closed block, is returned as it came.
+ */
+export function dropTextAroundCodeBlock(replyText: string): string {
+  const replyLines = replyText.split(/\r?\n/);
+  const fenceIndexes = replyLines.flatMap((replyLine, lineIndex) => (CODE_FENCE_LINE_PATTERN.test(replyLine) ? [lineIndex] : []));
+  if (fenceIndexes.length < 2) return replyText;
+  const firstFenceIndex = fenceIndexes[0];
+  const lastFenceIndex = fenceIndexes[fenceIndexes.length - 1];
+  const surroundingText = [...replyLines.slice(0, firstFenceIndex), ...replyLines.slice(lastFenceIndex + 1)].join('\n');
+  return holdsReplyContent(surroundingText) ? replyText : replyLines.slice(firstFenceIndex, lastFenceIndex + 1).join('\n');
+}
+
 /** Escapes a marker for use inside a regular expression ("N/A" has a slash, others may one day have more). */
 function escapeForPattern(marker: string): string {
   return marker.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');

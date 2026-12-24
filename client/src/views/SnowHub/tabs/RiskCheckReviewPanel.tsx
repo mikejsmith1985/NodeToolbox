@@ -18,6 +18,8 @@ interface RiskCheckReviewPanelProps {
   onCheckAgain?: () => void;
   /** True once fields changed after this review was taken, so its findings may no longer hold. */
   isOutOfDate?: boolean;
+  /** A rule outside this review that is still broken; said beside the verdict, which only covers the writing. */
+  openRuleText?: string;
 }
 
 /** "1 gap", "2 gaps": the summary line reads as a sentence, not a template. */
@@ -57,6 +59,27 @@ function FoldedFindings({ title, findings }: { title: string; findings: RiskChec
 }
 
 /**
+ * A review taken before the change was updated: one next step, with its findings folded away. Shown in full, the old gaps
+ * and their fix button invited a second fix round for text that was already fixed (GH #544).
+ */
+function OutOfDateReview({ openFindings, onCheckAgain }: { openFindings: RiskCheckFinding[]; onCheckAgain?: () => void }) {
+  return (
+    <div className={styles.riskCheckResult}>
+      <p className={styles.riskCheckHeading}>Copilot risk review</p>
+      <p className={styles.riskConfirmSummary}>
+        This review is out of date — the change was updated after it was taken. Next: check again to see what is left.
+      </p>
+      {onCheckAgain !== undefined ? (
+        <div className={styles.riskLoopActions}>
+          <button className={styles.primaryButton} onClick={onCheckAgain} type="button">↻ Check again</button>
+        </div>
+      ) : null}
+      <FoldedFindings findings={openFindings} title="What the last check found" />
+    </div>
+  );
+}
+
+/**
  * Leads with the verdict and the gaps, each with its fix, then the facts still waiting on a person, with
  * passes and not-applicable items folded away. A reply that is not in the checklist format is shown as
  * wrapped text rather than lost.
@@ -67,6 +90,7 @@ export function RiskCheckReviewPanel({
   onFixGaps,
   onCheckAgain,
   isOutOfDate = false,
+  openRuleText = '',
 }: RiskCheckReviewPanelProps) {
   const review = parseRiskCheckReview(reviewText);
   const gapFindings = review.findings.filter((finding) => finding.status === 'GAP');
@@ -77,19 +101,18 @@ export function RiskCheckReviewPanel({
   const infoFindings = review.findings.filter((finding) => finding.status === 'INFO');
   const recordFindings = review.findings.filter((finding) => finding.status === 'RECORD');
   const confirmCounts = countConfirmPlaceholders(fieldValues);
+  if (isOutOfDate) {
+    return <OutOfDateReview onCheckAgain={onCheckAgain} openFindings={[...gapFindings, ...failedGateFindings, ...infoFindings, ...recordFindings]} />;
+  }
   const canFix = !review.isReady && (gapFindings.length > 0 || failedGateFindings.length > 0 || infoFindings.length > 0);
 
   return (
     <div className={styles.riskCheckResult}>
       <p className={styles.riskCheckHeading}>Copilot risk review</p>
-      {isOutOfDate ? (
-        <p className={styles.riskConfirmSummary}>
-          This review is out of date — the fields changed after it was taken. Check again to see what is left.
-        </p>
-      ) : null}
       {review.verdict ? (
         <p className={review.isReady ? styles.riskVerdictReady : styles.riskVerdictNotReady}>{review.verdict}</p>
       ) : null}
+      {openRuleText ? <p className={styles.riskConfirmSummary}>{openRuleText}</p> : null}
       {review.findings.length > 0 ? (
         <p className={styles.fieldLabel}>
           {[
@@ -136,7 +159,7 @@ export function RiskCheckReviewPanel({
       {onFixGaps !== undefined || onCheckAgain !== undefined ? (
         <div className={styles.riskLoopActions}>
           {onFixGaps !== undefined && canFix ? (
-            <button className={styles.aiAssistButton} onClick={onFixGaps} type="button">
+            <button className={styles.primaryButton} onClick={onFixGaps} type="button">
               {infoFindings.length > 0
                 ? `✦ Fix with Copilot — it will ask you ${pluralise(infoFindings.length, 'question', 'questions')}`
                 : '✦ Fix these gaps with Copilot'}
