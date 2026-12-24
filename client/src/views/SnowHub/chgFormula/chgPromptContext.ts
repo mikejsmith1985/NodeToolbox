@@ -185,10 +185,10 @@ function renderJiraSource(jiraSourceText: string | undefined): string[] {
 }
 
 /**
- * The record facts, the delivery path and the no-invention rule, as one block for either prompt. The
- * facts come first so the model reads the record before it reads anything it is asked to write.
+ * The record facts, the team's standing answers and the delivery path, with no rule about missing facts — for a prompt
+ * that states its own (the Wizard's writing prompt forbids placeholders, which the shared rule asks for — GH #544).
  */
-export function buildChgContextText(context: ChgPromptContext): string {
+export function buildChgFactsText(context: ChgPromptContext): string {
   return [
     'Change record facts (the drafted text must agree with these; do not contradict them):',
     renderFactLine('Category', context.categoryLabel),
@@ -214,9 +214,13 @@ export function buildChgContextText(context: ChgPromptContext): string {
     'This change covers the environment(s) marked Enabled above. Its Test Plan must name the Dev and INT testing '
       + 'already done (and the REL results, when this change is for PROD), then the testing performed in this '
       + "change's own environment.",
-    '',
-    CONFIRM_PLACEHOLDER_RULE,
-    '',
-    ...EVIDENCE_RULE_LINES,
   ].join('\n');
+}
+
+/**
+ * The record facts, the delivery path and the no-invention rule, as one block for either prompt. The
+ * facts come first so the model reads the record before it reads anything it is asked to write.
+ */
+export function buildChgContextText(context: ChgPromptContext): string {
+  return [buildChgFactsText(context), '', CONFIRM_PLACEHOLDER_RULE, '', ...EVIDENCE_RULE_LINES].join('\n');
 }

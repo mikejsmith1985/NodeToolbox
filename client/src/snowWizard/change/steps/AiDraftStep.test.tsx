@@ -1,5 +1,5 @@
-// AiDraftStep.test.tsx — Proves the "Let AI write it" screen offers the prompt, reads a pasted reply, and fills in only
-// the ticked fields through the draft's own setters.
+// AiDraftStep.test.tsx — Proves the "Let AI write it" screen offers the prompt, fills in every text of a pasted reply
+// through the draft's own setters, and can put each one back.
 
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -55,18 +55,50 @@ describe('AiDraftStep', () => {
     expect(promptText).toContain('IMPLEMENTATION_PLAN:');
   });
 
-  it('fills in only the ticked fields', () => {
+  it('fills in every text as soon as the answer is pasted, with no second button (owner, Dec 24)', () => {
     const crg = buildCrg();
     renderStep(crg);
-    pasteReply('SHORT_DESCRIPTION: Portal login fix\nDESCRIPTION: Fixes login.\nJUSTIFICATION: Customers cannot log in.');
-    fireEvent.click(screen.getByRole('checkbox', { name: /^Description/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Fill in 2 fields' }));
+    fireEvent.paste(screen.getAllByLabelText(/Paste Copilot/)[0], { clipboardData: { getData: () => 'SHORT_DESCRIPTION: Portal login fix\nJUSTIFICATION: Customers cannot log in.\nBACKOUT_PLAN: 1. Redeploy' } });
 
-    expect(crg.actions.updateGeneratedField).toHaveBeenCalledWith('justification', 'Customers cannot log in.');
-    expect(crg.actions.setChgBasicInfo).not.toHaveBeenCalled();
     expect(crg.actions.updateGeneratedField).toHaveBeenCalledWith('shortDescription', 'Portal login fix');
-    expect(crg.actions.updateGeneratedField).not.toHaveBeenCalledWith('description', 'Fixes login.');
-    expect(screen.getByText(/Filled in 2 fields/)).toBeTruthy();
+    expect(crg.actions.updateGeneratedField).toHaveBeenCalledWith('justification', 'Customers cannot log in.');
+    expect(crg.actions.setChgPlanningContent).toHaveBeenCalledWith({ backoutPlan: '1. Redeploy' });
+    expect(crg.actions.setChgBasicInfo).not.toHaveBeenCalled();
+    expect(screen.getByText(/✓ Filled in 3 fields/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Fill in/ })).toBeNull();
+  });
+
+  it('puts one text back to what the box held before the paste', () => {
+    const crg = buildCrg();
+    crg.state.generatedJustification = 'My own words';
+    renderStep(crg);
+    pasteReply('SHORT_DESCRIPTION: Portal login fix\nJUSTIFICATION: Customers cannot log in.');
+    fireEvent.click(screen.getByRole('button', { name: 'Put back Justification' }));
+    expect(crg.actions.updateGeneratedField).toHaveBeenLastCalledWith('justification', 'My own words');
+    expect(screen.getByText(/✓ Filled in 1 field\./)).toBeTruthy();
+  });
+
+  it('puts everything back except a text the user has edited since', () => {
+    const crg = buildCrg();
+    renderStep(crg);
+    pasteReply('SHORT_DESCRIPTION: Portal login fix\nDESCRIPTION: Fixes login.');
+    crg.state.generatedShortDescription = 'Portal login fix';
+    crg.state.generatedDescription = 'Fixes login, edited by hand.';
+    crg.actions.updateGeneratedField.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Put everything back' }));
+    expect(crg.actions.updateGeneratedField.mock.calls).toEqual([['shortDescription', '']]);
+    expect(screen.queryByText(/Filled in/)).toBeNull();
+  });
+
+  it('keeps an edit made between the first answer and the follow-up\u2019s', () => {
+    const crg = buildCrg();
+    renderStep(crg);
+    pasteReply('SHORT_DESCRIPTION: Portal login fix');
+    crg.state.generatedShortDescription = 'My better title';
+    crg.actions.updateGeneratedField.mockClear();
+    pasteReply('DESCRIPTION: a\nJUSTIFICATION: b\nRISK_AND_IMPACT: c\nIMPLEMENTATION_PLAN: d\nTEST_PLAN: e\nBACKOUT_PLAN: f');
+    expect(crg.actions.updateGeneratedField.mock.calls.map(([fieldKey]) => fieldKey)).toEqual(['description', 'justification', 'riskImpact']);
+    expect(screen.getByText(/✓ Filled in 7 fields/)).toBeTruthy();
   });
 
   it('offers a follow-up for the texts an AI Mode reply left out, and reads its answer with the first reply (GH #499)', () => {
@@ -79,7 +111,6 @@ describe('AiDraftStep', () => {
 
     pasteReply('DESCRIPTION: a\nJUSTIFICATION: b\nRISK_AND_IMPACT: c\nIMPLEMENTATION_PLAN: d\nTEST_PLAN: e\nBACKOUT_PLAN: f');
     expect(screen.queryByLabelText('Follow-up for the same Copilot chat')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Fill in 7 fields' }));
     expect(crg.actions.updateGeneratedField).toHaveBeenCalledWith('shortDescription', 'Portal login fix');
   });
 
@@ -88,7 +119,7 @@ describe('AiDraftStep', () => {
     renderStep(crg);
     pasteReply('hello');
     expect(screen.getByText(/does not look like the Copilot draft/)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Fill in/ })).toBeNull();
+    expect(crg.actions.updateGeneratedField).not.toHaveBeenCalled();
   });
 
   it('times the tasks from the same reply and puts the timings on the cards', async () => {
@@ -100,7 +131,6 @@ describe('AiDraftStep', () => {
     pasteReply('SHORT_DESCRIPTION: Portal login fix\nBACKOUT_PLAN: 1. Redeploy\n\nTIMELINE:\nT1 — Deploy | 30 | 15 | 20 | in order | deploy');
     expect(crg.actions.updateChangeTask).toHaveBeenCalledWith('c1', expect.objectContaining({ durationEstimates: TIMED }));
     expect(screen.getByText(/Every task is timed \(1\)/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /^Fill in \d+ fields$/ }));
     expect(crg.actions.setChgPlanningContent).toHaveBeenCalledWith(expect.objectContaining({ backoutPlan: '1. Redeploy' }));
   });
 

@@ -19,6 +19,7 @@ import {
   CHG_FIELD_REPLY_MARKERS,
   CHG_FIELD_REPLY_SECTIONS,
   CODE_BLOCK_REPLY_INSTRUCTION,
+  normalizeChgFieldLabels,
   restoreMarkerLineBreaks,
   stripCodeFences,
 } from '../chgFormula/assistantReplyText.ts';
@@ -185,6 +186,11 @@ export function buildAiAssistPromptText(
   ].join('\n');
 }
 
+/** The reply without its code fence, every field label back in the asked-for form and at the start of its own line. */
+function restoreChgReplyLayout(responseText: string): string {
+  return restoreMarkerLineBreaks(normalizeChgFieldLabels(stripCodeFences(responseText)), CHG_FIELD_REPLY_MARKERS);
+}
+
 /**
  * Reads the CHG fields out of AI Assist's reply. Each field is found by its asked-for marker ("BACKOUT_PLAN:") or by the
  * heading an answer engine writes instead ("Backout Plan") — Google's AI Mode answers as a document (GH #499). Each value
@@ -200,7 +206,7 @@ export function parseAiAssistChgResponse(responseText: string, options: ReplyRea
     return {};
   }
   // A flattened paste gets its markers back on their own lines before the sections are read.
-  const restoredResponse = restoreMarkerLineBreaks(stripCodeFences(responseText), CHG_FIELD_REPLY_MARKERS);
+  const restoredResponse = restoreChgReplyLayout(responseText);
   return readReplySections(restoredResponse, CHG_FIELD_REPLY_SECTIONS, options);
 }
 
@@ -240,7 +246,7 @@ export function appendChgDraftReply(roundReplies: string, replyText: string, opt
  * Always false for a reply whose texts go on one change only (canHoldSeveralDrafts: false).
  */
 export function isChgReplySplitIntoDrafts(responseText: string, options: ReplyReadOptions = {}): boolean {
-  const restoredResponse = restoreMarkerLineBreaks(stripCodeFences(responseText), CHG_FIELD_REPLY_MARKERS);
+  const restoredResponse = restoreChgReplyLayout(responseText);
   return isReplySplitIntoDrafts(restoredResponse, CHG_FIELD_REPLY_SECTIONS, options);
 }
 

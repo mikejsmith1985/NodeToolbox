@@ -113,3 +113,26 @@ export function restoreMarkerLineBreaks(replyText: string, markers: readonly str
   const markerPattern = new RegExp(`[ \\t]+(?=(?:${markerAlternatives})\\s*[:|])`, 'g');
   return replyText.replace(markerPattern, '\n');
 }
+
+// What may sit before a field label the assistant dressed up: "## ", "- ", "3. ", "**".
+const LABEL_PREFIX_PATTERN = '[ \\t]*(?:#{1,6}[ \\t]*)?(?:(?:[-*•]|\\d+[.)])[ \\t]+)?(?:\\*\\*|__)?';
+// What may close it: a colon or pipe inside or outside the bold marks, or nothing at all when it is alone on its line.
+const LABEL_ENDING_PATTERN = '(?:[ \\t]*[:|][ \\t]*(?:\\*\\*|__)?|(?:\\*\\*|__)?[ \\t]*(?:[:|]|$))[ \\t]*';
+
+/** A CHG marker as an assistant may spell it: "RISK_AND_IMPACT", "RISK AND IMPACT" or "RISK & IMPACT". */
+function buildMarkerSpelling(marker: string): string {
+  return marker.split('_').map((word) => (word === 'AND' ? '(?:AND|&)' : word)).join('[_ ]');
+}
+
+/**
+ * Puts every CHG field label back into the asked-for "MARKER: text" form (GH #544). An assistant often keeps the label
+ * but dresses it up — "**RISK_AND_IMPACT**", "3. JUSTIFICATION:", "SHORT DESCRIPTION:", or "RISK\_AND\_IMPACT:" with
+ * the underscores escaped — and each of those used to leave its field unread. Only capitals at a line start count, so
+ * a plan's own words are never taken for a label.
+ */
+export function normalizeChgFieldLabels(replyText: string): string {
+  const unescapedReply = replyText.replace(/\\_/g, '_');
+  return CHG_FIELD_REPLY_MARKERS.reduce((labelledReply, marker) => labelledReply.replace(
+    new RegExp(`^${LABEL_PREFIX_PATTERN}${buildMarkerSpelling(marker)}${LABEL_ENDING_PATTERN}`, 'gm'), `${marker}: `,
+  ), unescapedReply);
+}

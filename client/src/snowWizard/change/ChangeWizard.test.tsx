@@ -104,6 +104,16 @@ describe('ChangeWizard — new change', () => {
     expect(screen.getByRole('heading', { name: 'Step 7 of 10 — Create in ServiceNow' })).toBeTruthy();
   });
 
+  it('fills the boxes and opens Next as soon as the answer is pasted (GH #544)', () => {
+    openJobAt('aiDraft', '');
+    expect(readNextButton().disabled).toBe(true);
+    fireEvent.change(screen.getAllByLabelText(/Paste Copilot/)[0], { target: { value: 'IMPLEMENTATION_PLAN: 1. Deploy it\nBACKOUT_PLAN: 1. Put it back' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Read the reply' }));
+    expect((screen.getByLabelText('Implementation Plan') as HTMLTextAreaElement).value).toBe('1. Deploy it');
+    expect((screen.getByLabelText('Backout Plan') as HTMLTextAreaElement).value).toBe('1. Put it back');
+    expect(readNextButton().disabled).toBe(false);
+  });
+
   it('puts Toolbox\u2019s Risk Check on the real ticket first on the final checks, and gives writing gaps to it', async () => {
     openJobAt('checks', '[CONFIRM: who decides] Roll back');
     expect(screen.getByRole('heading', { name: 'Step 8 of 10 — Risk check & final checks' })).toBeTruthy();

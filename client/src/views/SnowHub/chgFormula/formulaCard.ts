@@ -662,6 +662,20 @@ export function renderFormulaGuidanceForField(fieldKey: ChgTextFieldKey): string
     .join('\n');
 }
 
+// Marks a card field that does not apply to every change; the full wording of when it does is left to the review.
+const CONDITIONAL_FIELD_MARK = ' (only if it applies)';
+
+/**
+ * The same rules in one line per card field — its name, whether it always applies, and its formula. The full wording for all
+ * seven fields is about 14,000 characters, which pushed the drafting prompt past one Copilot message (GH #544).
+ */
+export function renderCompactGuidanceForField(fieldKey: ChgTextFieldKey): string {
+  return CHG_TEXT_FIELD_FORMULA_FIELDS[fieldKey]
+    .map((fieldName) => findFormulaCardField(fieldName))
+    .map((entry) => `- ${entry.field}${entry.whenRequired.startsWith('Always') ? '' : CONDITIONAL_FIELD_MARK}: ${entry.formula}`)
+    .join('\n');
+}
+
 /** One card field as the review checklist states it, including the evidence a reviewer expects to see. */
 function renderChecklistLine(entry: FormulaCardField): string {
   return [
