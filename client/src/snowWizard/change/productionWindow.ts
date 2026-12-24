@@ -6,6 +6,7 @@
 
 import { formatUtcAsLocalDateTime, readLocalDateTimeAsUtc } from '../../views/SnowHub/rcp/rcpNewChange.ts';
 import { readRcpRulesEnabled } from '../../views/SnowHub/rcp/rcpApprovalEmail.ts';
+import { readRcpPolicy } from '../../views/SnowHub/rcp/rcpPolicy.ts';
 import { checkImplementationWindow, describeCentralWindow, findNextApprovedWindow, isRcpPeriodActive, readCentralTodayIso } from '../../views/SnowHub/rcp/rcpRules.ts';
 import { readPlannedWindowMinutes } from '../../views/SnowHub/ctaskDurations.ts';
 import { readProductionEnvironmentKey, type CrgDraftState } from './changeDraft.ts';
@@ -44,9 +45,11 @@ function findNextWindow(windowMinutes: number, now: Date): BrokenWindowRule['nex
 /** The broken window rule, or null when the dates are allowed, not both typed yet, or the restricted period is over. */
 export function readBrokenWindowRule(draft: CrgDraftState, now: Date = new Date()): BrokenWindowRule | null {
   const plannedWindow = readProductionWindow(draft);
-  if (plannedWindow === null || !isRcpPeriodActive(readRcpRulesEnabled(), readCentralTodayIso(now))) return null;
+  if (plannedWindow === null || !readRcpPolicy().window.isOn) return null;
+  const plannedStartUtc = readLocalDateTimeAsUtc(plannedWindow.plannedStartDate);
+  if (!isRcpPeriodActive(readRcpRulesEnabled(), readCentralTodayIso(now), plannedStartUtc)) return null;
   const windowCheck = checkImplementationWindow({
-    plannedStartUtc: readLocalDateTimeAsUtc(plannedWindow.plannedStartDate),
+    plannedStartUtc,
     plannedEndUtc: readLocalDateTimeAsUtc(plannedWindow.plannedEndDate),
     totalEstimateMinutes: null,
   });

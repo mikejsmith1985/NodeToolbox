@@ -11,7 +11,9 @@ import { CODE_BLOCK_REPLY_INSTRUCTION } from '../chgFormula/assistantReplyText.t
 import type { ChgTextFieldKey } from '../chgFormula/formulaCard.ts';
 import { buildChgFieldsFollowUp, parseAiAssistChgResponse } from '../hooks/useAiAssist.ts';
 import type { RcpChangeFacts } from './rcpChangeFacts.ts';
-import { findNextApprovedWindow } from './rcpRules.ts';
+import { describeLastDay, readRcpPolicy } from './rcpPolicy.ts';
+import type { RcpPolicy } from './rcpPolicyTypes.ts';
+import { findNextApprovedWindow, readJustificationPoints } from './rcpRules.ts';
 
 /** The fields one RCP fix writes; only those present are sent. */
 export interface RcpChangeFix {
@@ -22,7 +24,6 @@ export interface RcpChangeFix {
 }
 
 const MILLISECONDS_PER_MINUTE = 60_000;
-const RCP_LAST_DAY_LABEL = 'Jan 19, 2027';
 // The one change field the RCP rewrite round asks for.
 const RCP_ASKED_FIELD_KEYS: readonly ChgTextFieldKey[] = ['justification'];
 
@@ -61,13 +62,11 @@ export function planRcpWindowFix(facts: RcpChangeFacts, nowUtc: string): { plann
 }
 
 /** The AI Assist prompt that rewrites the justification to meet the RCP rule. */
-export function buildRcpJustificationPrompt(facts: RcpChangeFacts): string {
+export function buildRcpJustificationPrompt(facts: RcpChangeFacts, policy: RcpPolicy = readRcpPolicy()): string {
   return [
     `Rewrite the Justification of ServiceNow change ${facts.changeNumber} so it meets Change Management's Restricted Change `
-      + `Period (RCP, through ${RCP_LAST_DAY_LABEL}) rule. It must explain:`,
-    '1. Why it must happen during the RCP.',
-    `2. The impact of delaying it until after ${RCP_LAST_DAY_LABEL}.`,
-    '3. Any time-sensitive business or operational need.',
+      + `Period (RCP, through ${describeLastDay(policy).medium}) rule. It must explain:`,
+    ...readJustificationPoints(policy).map((point, pointIndex) => `${pointIndex + 1}. ${point.label}`),
     '',
     'The change:',
     `What changes: ${facts.shortDescription || '(not set)'}`,

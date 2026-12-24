@@ -54,6 +54,15 @@ describe('SettingsStep', () => {
     expect(clickEvent.defaultPrevented).toBe(true);
   });
 
+  it('says when the restricted period rules apply, and opens them for changing', () => {
+    renderSettings();
+    expect(screen.getByText(/On, until Jan 19, 2027/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Change the dates, rules or approval email' }));
+    expect(screen.getByLabelText('Last day')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByLabelText('Jira address')).toBeTruthy();
+  });
+
   it('shows the version and goes back', () => {
     const handlers = renderSettings();
     expect(screen.getByText('SNow Wizard v9.9.9')).toBeTruthy();

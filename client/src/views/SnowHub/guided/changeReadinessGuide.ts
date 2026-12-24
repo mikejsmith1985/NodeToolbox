@@ -5,7 +5,7 @@
 // id — TypeScript refuses to build if a check is added without an explanation, so the guide cannot fall behind.
 
 import { CHG_TEXT_FIELD_LABELS, FORMULA_CARD_QUALITY_GATE } from '../chgFormula/formulaCard.ts';
-import { describeRcpRules, RCP_LAST_DAY_ISO, type RcpRuleDescription } from '../rcp/rcpRules.ts';
+import { describeRcpPeriod, describeRcpRules, type RcpRuleDescription } from '../rcp/rcpRules.ts';
 import {
   FORMULA_TEXT_SECTIONS,
   READINESS_ITEM_IDS,
@@ -74,7 +74,7 @@ const RULE_GUIDE: Record<ReadinessItemId, () => GuideText> = {
   }),
   rcp: () => ({
     label: RECORD_ITEM_LABELS.rcp,
-    appliesTo: `Production changes while the restricted change period is switched on (through ${RCP_LAST_DAY_ISO}).`,
+    appliesTo: `Production changes during the restricted change period (${describeRcpPeriod()}), while its rules are switched on.`,
     passesWhen: 'Every rule below passes. A rule the Wizard cannot judge from the record shows "Could not check" for a person to confirm.',
     whyItMatters: 'Change Management adds these requirements to Production changes during the restricted period.',
     subRules: describeRcpRules(),

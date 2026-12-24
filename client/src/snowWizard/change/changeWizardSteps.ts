@@ -248,12 +248,15 @@ export function resolveResumeStep(recordedStepId: string, progress: ChangeWizard
  * Whether Production paperwork is needed: a Production environment while the restricted change period rules apply
  * (research R-010 — the same rule switch Toolbox's RCP checklist reads). Otherwise the step says why it is skipped.
  */
-export function readPaperworkNeed(input: { hasProduction: boolean; isRcpActive: boolean }): PaperworkNeed {
+export function readPaperworkNeed(input: { hasProduction: boolean; isRcpActive: boolean; isApprovalNeeded?: boolean }): PaperworkNeed {
   if (!input.hasProduction) {
     return { isNeeded: false, reason: 'No Production environment is in this change, so no approval email or change plan PDF is needed.' };
   }
   if (!input.isRcpActive) {
     return { isNeeded: false, reason: 'The restricted change period rules are not in force, so no extra approval is needed.' };
+  }
+  if (input.isApprovalNeeded === false) {
+    return { isNeeded: false, reason: 'The Director approval rule is switched off in Settings, so no approval email is needed.' };
   }
   return { isNeeded: true, reason: 'This Production change falls in the restricted change period, so a Director must approve it.' };
 }

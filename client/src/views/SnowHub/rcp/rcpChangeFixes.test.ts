@@ -64,7 +64,7 @@ describe('the justification fix', () => {
     const prompt = buildRcpJustificationPrompt(FACTS);
 
     expect(prompt).toContain('Fixes the LIS mismatch.');
-    expect(prompt).toMatch(/why it must happen during the RCP/i);
+    expect(prompt).toMatch(/why it must happen during RCP/i);
     expect(prompt).toMatch(/Jan 19, 2027/);
     expect(prompt).toContain('JUSTIFICATION:');
     expect(prompt).toMatch(/\[CONFIRM:/);

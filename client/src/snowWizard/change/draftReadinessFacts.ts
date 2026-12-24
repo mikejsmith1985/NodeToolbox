@@ -50,7 +50,7 @@ function readJudgedEnvironment(draft: CrgDraftState): DraftEnvironment | null {
 }
 
 /** The planned window of the judged environment, as instants. */
-function readDraftWindow(draft: CrgDraftState): ChangeReadinessFacts['plannedWindow'] {
+export function readDraftWindow(draft: CrgDraftState): ChangeReadinessFacts['plannedWindow'] {
   const judgedEnvironment = readJudgedEnvironment(draft);
   return {
     plannedStartUtc: judgedEnvironment ? readLocalDateTimeAsUtc(judgedEnvironment.plannedStartDate) : null,
@@ -176,7 +176,7 @@ function buildExistingChangeFacts(input: DraftReadinessInput, existingFacts: Cha
 
 /** The facts the shared readiness engine judges, for the draft in hand. */
 export function buildDraftReadinessFacts(input: DraftReadinessInput): ChangeReadinessFacts {
-  const isRcpActive = isRcpPeriodActive(input.isRcpRulesEnabled, input.todayIso);
+  const isRcpActive = isRcpPeriodActive(input.isRcpRulesEnabled, input.todayIso, readDraftWindow(input.draft)?.plannedStartUtc);
   if (input.mode === 'modify' && input.existingFacts) return buildExistingChangeFacts(input, input.existingFacts);
   return buildNewChangeFacts(input, isRcpActive);
 }

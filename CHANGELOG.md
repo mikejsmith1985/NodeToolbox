@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **SNow Wizard: the restricted change period's dates, rules and approval email can be changed in Settings.** They used to be
+  fixed in code. "Change the dates, rules or approval email" now lets anyone set the first and last day, switch each rule
+  on or off, change what it asks for, add rules, and edit the email's wording.
+  - Copilot can do it: paste Change Management's announcement, send the prompt, and paste the answer. It fills in the
+    boxes, lists what changed and any line it could not use, and nothing counts until it is saved.
+  - Settings are kept per browser. They are shared as text or a file, and a later version whose built-in rules are newer
+    replaces them. The email must always name the CI owner's director or manager.
+  - With a first day set, a change planned inside a coming period is checked before the period starts.
+  - Toolbox's Admin Hub has the same editor. The built-in rules and email are the same as before.
+  - The user guide (`docs/SNow-Wizard-User-Guide.docx`, section 11) covers it.
 - **SNow Wizard: paste the release details onto the Implementation task.** When a change has an Implementation CTASK, the
   Wizard asks for the deployment steps from the release's Confluence page: on "Build the tasks", and on "Check your picks"
   for a change started from a template. One paste goes into every Implementation task's description, in its own marked

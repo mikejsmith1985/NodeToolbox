@@ -2110,8 +2110,9 @@ function NewChangeRcpSection({ state, onUpdateEnvironment }: {
   state: CrgStateData;
   onUpdateEnvironment: (environmentKey: 'prd' | 'pfix', update: { plannedStartDate: string; plannedEndDate: string }) => void;
 }) {
-  const newChangeRcp = isRcpPeriodActive(readRcpRulesEnabled(), readCentralTodayIso())
-    ? evaluateNewChangeRcp(buildNewChangeRcpInput(state))
+  const rcpInput = buildNewChangeRcpInput(state);
+  const newChangeRcp = isRcpPeriodActive(readRcpRulesEnabled(), rcpInput.todayIso, rcpInput.productionEnvironment?.plannedStartUtc)
+    ? evaluateNewChangeRcp(rcpInput)
     : null;
   if (newChangeRcp === null) {
     return null;

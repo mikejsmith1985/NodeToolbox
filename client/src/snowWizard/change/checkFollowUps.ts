@@ -15,7 +15,7 @@ export interface CheckFollowUp {
 const OUTSIDE_RCP_RULES: ReadonlyArray<{ title: string; note: (changeName: string) => string }> = [
   {
     title: RCP_RULE_TITLES.approval,
-    note: (changeName) => `✉️ Waiting on the Director's reply? Save anyway. When it comes back, attach the email (.msg / .eml) or a PDF of it to ${changeName} — this check passes then.`,
+    note: (changeName) => `✉️ Waiting on the Director's reply? Save anyway. When it comes back, attach it to ${changeName} — this check passes then.`,
   },
   {
     title: RCP_RULE_TITLES.leadTime,

@@ -14,7 +14,7 @@ describe('RcpRulesPanel', () => {
     const toggle = screen.getByRole('checkbox', { name: /Check Production changes against the RCP rules/ });
 
     expect(toggle).toBeChecked();
-    expect(screen.getByText(/2027-01-19/)).toBeInTheDocument();
+    expect(screen.getByText(/until Jan 19, 2027/)).toBeInTheDocument();
     fireEvent.click(toggle);
 
     expect(toggle).not.toBeChecked();

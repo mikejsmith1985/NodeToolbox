@@ -16,12 +16,13 @@ import {
   checkJustification,
   checkLeadTime,
   checkRequestedByIsDirector,
+  completeRcpChecklist,
   describeCentralWindow,
   type RcpCheckResult,
 } from './rcpRules.ts';
 import type { RcpApprovalEmailContext } from './rcpApprovalEmail.ts';
 
-/** Everything the five RCP rules judge about one change. */
+/** Everything the RCP rules judge about one change. */
 export interface RcpChangeFacts {
   changeSysId: string;
   changeNumber: string;
@@ -44,6 +45,11 @@ export interface RcpChangeFacts {
   attachmentFileNames: string[] | null;
   justification: string;
   backoutPlan: string;
+  /** The rest of the change's text, for extra rules that read it. */
+  description?: string;
+  implementationPlan?: string;
+  riskImpactAnalysis?: string;
+  testPlan?: string;
   /** When approval was requested; null when ServiceNow has not recorded it. */
   submittedAtUtc?: string | null;
   /** When the change was raised — kept only once it has left New, as a lower bound on when it went in. */
@@ -53,6 +59,7 @@ export interface RcpChangeFacts {
 const CHANGE_FACT_FIELDS = [
   'sys_id', 'number', 'state', 'risk', 'start_date', 'end_date', 'requested_by', 'cmdb_ci',
   'justification', 'short_description', 'backout_plan', 'u_environment', 'approval_set', 'sys_created_on',
+  'description', 'implementation_plan', 'risk_impact_analysis', 'test_plan',
 ].join(',');
 // A change in New is still being written: its lead time runs from today, not from when it was raised.
 const NEW_STATE_PATTERN = /^new$/i;
@@ -152,6 +159,10 @@ export async function fetchRcpChangeFacts(changeSysId: string): Promise<RcpChang
     attachmentFileNames,
     justification: extractStringValue(changeRecord.justification),
     backoutPlan: extractStringValue(changeRecord.backout_plan),
+    description: extractStringValue(changeRecord.description),
+    implementationPlan: extractStringValue(changeRecord.implementation_plan),
+    riskImpactAnalysis: extractStringValue(changeRecord.risk_impact_analysis),
+    testPlan: extractStringValue(changeRecord.test_plan),
     submittedAtUtc: readUtcInstant(changeRecord.approval_set),
     raisedAtUtc: NEW_STATE_PATTERN.test(extractStringValue(changeRecord.state).trim()) ? null : readUtcInstant(changeRecord.sys_created_on),
   };
@@ -214,9 +225,9 @@ export function buildRcpApprovalEmailContext(facts: RcpChangeFacts): RcpApproval
   };
 }
 
-/** All five RCP rules judged for one change, in the order Change Management listed them. */
+/** Every RCP rule that is on, judged for one change, in the order Change Management listed them. */
 export function evaluateRcpChecklist(facts: RcpChangeFacts, todayIso: string): RcpCheckResult[] {
-  return [
+  return completeRcpChecklist([
     checkImplementationWindow(facts),
     checkRequestedByIsDirector(facts.requestedBy, facts.ciOwner),
     checkApprovalAttached(facts.attachmentFileNames),
@@ -224,5 +235,5 @@ export function evaluateRcpChecklist(facts: RcpChangeFacts, todayIso: string): R
     checkLeadTime({
       riskLabel: facts.riskLabel, todayIso, plannedStartUtc: facts.plannedStartUtc, submittedAtUtc: facts.submittedAtUtc, raisedAtUtc: facts.raisedAtUtc,
     }),
-  ];
+  ], facts);
 }
