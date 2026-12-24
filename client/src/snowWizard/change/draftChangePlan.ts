@@ -24,6 +24,12 @@ function readProductionConfigItem(draft: CrgDraftState, environment: CrgDraftSta
   return environment.configItem.sysId ? environment.configItem : draft.chgBasicInfo.configItem;
 }
 
+/** The sys_id of the Production configuration item, whose owner's manager approves the change; empty when there is none. */
+export function readProductionConfigItemSysId(draft: CrgDraftState): string {
+  const production = readProductionEnvironment(draft);
+  return production === null ? '' : readProductionConfigItem(draft, production.environment).sysId;
+}
+
 /** The restricted-change-period checklist and approval-email facts for the draft; null when it is not for Production. */
 export function evaluateDraftRcp(draft: CrgDraftState, todayIso: string): NewChangeRcpEvaluation | null {
   const production = readProductionEnvironment(draft);

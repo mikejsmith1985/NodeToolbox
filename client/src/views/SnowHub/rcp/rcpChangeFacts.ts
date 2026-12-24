@@ -38,6 +38,8 @@ export interface RcpChangeFacts {
   configItem: SnowReference;
   /** The CI's owner; null when it could not be read. */
   ciOwner: SnowReference | null;
+  /** The CI owner's own manager, who the approval email goes to; null when it could not be read. */
+  ciOwnerManager?: SnowReference | null;
   /** Names of the files attached to the change; null when they could not be read. */
   attachmentFileNames: string[] | null;
   justification: string;
@@ -65,18 +67,36 @@ export function readUtcInstant(field: unknown): string | null {
   return dateTimeMatch ? `${dateTimeMatch[1]}T${dateTimeMatch[2]}Z` : null;
 }
 
-/** The CI's owner (owned_by, else managed_by), or null when the CI could not be read. */
-async function fetchCiOwner(ciSysId: string): Promise<SnowReference | null> {
-  if (!ciSysId) return null;
+/** Who owns a CI, and that person's manager. Either is null when it could not be read. */
+export interface CiOwnership {
+  owner: SnowReference | null;
+  ownerManager: SnowReference | null;
+}
+
+const UNKNOWN_CI_OWNERSHIP: CiOwnership = { owner: null, ownerManager: null };
+
+/** True when a ServiceNow reference names somebody. */
+function hasPerson(person: SnowReference): boolean {
+  return Boolean(person.sysId || person.displayName);
+}
+
+/** The CI's owner (owned_by, else managed_by) and that owner's manager, for the approval email; unknown when the CI could not be read. */
+export async function fetchCiOwnership(ciSysId: string): Promise<CiOwnership> {
+  if (!ciSysId) return UNKNOWN_CI_OWNERSHIP;
   try {
     const reply = await snowFetch<{ result?: Record<string, unknown> }>(
-      `/api/now/table/cmdb_ci/${ciSysId}?sysparm_display_value=all&sysparm_fields=owned_by,managed_by`,
+      `/api/now/table/cmdb_ci/${ciSysId}?sysparm_display_value=all&sysparm_fields=owned_by,managed_by,owned_by.manager,managed_by.manager`,
       { method: 'GET' },
     );
     const ownedBy = extractSnowReference(reply?.result?.owned_by);
-    return ownedBy.sysId || ownedBy.displayName ? ownedBy : extractSnowReference(reply?.result?.managed_by);
+    const isOwnedByNamed = hasPerson(ownedBy);
+    const ownerManager = extractSnowReference(reply?.result?.[isOwnedByNamed ? 'owned_by.manager' : 'managed_by.manager']);
+    return {
+      owner: isOwnedByNamed ? ownedBy : extractSnowReference(reply?.result?.managed_by),
+      ownerManager: hasPerson(ownerManager) ? ownerManager : null,
+    };
   } catch {
-    return null;
+    return UNKNOWN_CI_OWNERSHIP;
   }
 }
 
@@ -109,8 +129,8 @@ export async function fetchRcpChangeFacts(changeSysId: string): Promise<RcpChang
   );
   const changeRecord = reply?.result ?? {};
   const configItem = extractSnowReference(changeRecord.cmdb_ci);
-  const [ciOwner, attachmentFileNames, totalEstimateMinutes] = await Promise.all([
-    fetchCiOwner(configItem.sysId), fetchAttachmentFileNames(changeSysId), fetchTotalEstimateMinutes(changeSysId),
+  const [ciOwnership, attachmentFileNames, totalEstimateMinutes] = await Promise.all([
+    fetchCiOwnership(configItem.sysId), fetchAttachmentFileNames(changeSysId), fetchTotalEstimateMinutes(changeSysId),
   ]);
   const environmentLabel = extractStringValue(changeRecord.u_environment);
   const environmentKey = inferEnvironmentKeyFromValue(extractChoiceValue(changeRecord.u_environment) || environmentLabel);
@@ -127,7 +147,8 @@ export async function fetchRcpChangeFacts(changeSysId: string): Promise<RcpChang
     totalEstimateMinutes,
     requestedBy: extractSnowReference(changeRecord.requested_by),
     configItem,
-    ciOwner,
+    ciOwner: ciOwnership.owner,
+    ciOwnerManager: ciOwnership.ownerManager,
     attachmentFileNames,
     justification: extractStringValue(changeRecord.justification),
     backoutPlan: extractStringValue(changeRecord.backout_plan),
@@ -173,8 +194,8 @@ export async function fetchMyInFlightProductionChanges(): Promise<InFlightChange
 }
 
 /**
- * The facts the Director approval email is written from. The Director is the CI's owner when that could be
- * read — the person the approval must come from — otherwise whoever is listed in Requested By.
+ * The facts the Director approval email is written from. It goes to the CI owner's director or manager, never to the
+ * CI owner; when that person could not be read the name stays blank, so the email asks for it instead of guessing.
  */
 export function buildRcpApprovalEmailContext(facts: RcpChangeFacts): RcpApprovalEmailContext {
   return {
@@ -186,7 +207,7 @@ export function buildRcpApprovalEmailContext(facts: RcpChangeFacts): RcpApproval
     plannedEndUtc: facts.plannedEndUtc,
     configItemName: facts.configItem.displayName,
     ciOwnerName: facts.ciOwner?.displayName ?? '',
-    directorName: facts.ciOwner?.displayName || facts.requestedBy.displayName,
+    directorName: facts.ciOwnerManager?.displayName ?? '',
     riskLabel: facts.riskLabel,
     justification: facts.justification,
     backoutPlan: facts.backoutPlan,

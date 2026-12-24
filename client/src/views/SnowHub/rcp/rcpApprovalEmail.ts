@@ -28,6 +28,7 @@ export interface RcpApprovalEmailContext {
   configItemName: string;
   /** The configuration item's owner; empty when it could not be read. */
   ciOwnerName: string;
+  /** The CI owner's director or manager — the person the email goes to, never the CI owner; empty when it could not be read. */
   directorName: string;
   riskLabel: string;
   justification: string;
@@ -189,7 +190,7 @@ export function buildRcpApprovalEmailTemplate(context: RcpApprovalEmailContext, 
   return [
     `Subject: RCP approval request — ${changeNumber}`,
     '',
-    `Hello ${fillOrConfirm(context.directorName, 'Director name')}${processOwnerName.trim() ? ` and ${processOwnerName.trim()}` : ''},`,
+    `Hello ${fillOrConfirm(context.directorName, 'name of the CI owner\'s director or manager')}${processOwnerName.trim() ? ` and ${processOwnerName.trim()}` : ''},`,
     '',
     `Please review the attached PDF of change ${changeNumber} and reply with your approval before I submit it for Change Management review.`,
     '',
@@ -238,7 +239,8 @@ function renderChangeFacts(context: RcpApprovalEmailContext): string[] {
     renderFact('Environment', context.environmentLabel),
     renderFact('Configuration item', context.configItemName),
     renderFact('CI owner', context.ciOwnerName),
-    renderFact('Requested By (the RCP rules require this to be the Director)', context.requestedByName),
+    renderFact('CI owner\'s director or manager (the email is addressed to them)', context.directorName),
+    renderFact('Requested By', context.requestedByName),
     renderFact('Assignment group', context.assignmentGroupName),
     renderFact('Planned window (Central Time)', context.windowText),
     renderFact('Risk', context.riskLabel),
@@ -258,10 +260,11 @@ function renderChangeFacts(context: RcpApprovalEmailContext): string[] {
 const EMAIL_RULES = [
   'Rules:',
   '- Keep every line of the template word for word, in the same order. Change only the [WRITE: …] and [CONFIRM: …] markers.',
-  '- Work out every marker yourself from the facts above before asking anything. For example: the Director is normally '
-    + 'the Requested By person, or the CI owner\'s director; the expected impact and any outage come from the risk and '
+  '- Work out every marker yourself from the facts above before asking anything. For example: the expected impact and any outage come from the risk and '
     + 'impact analysis, the implementation plan and the task windows; why it must happen during RCP and the impact of '
     + 'deferring come from the justification and description; the weekday answers come from the justification and the window.',
+  '- Address the email to the CI owner\'s director or manager, never to the CI owner. When their name is not in the facts, '
+    + 'ask me for it — do not put the CI owner or the Requested By person in their place.',
   '- Use the window I confirm (see below) everywhere the email names the window.',
   '- Write each [WRITE: …] section as one to three plain, professional sentences. Never invent names, dates, counts, '
     + 'impacts or evidence the facts do not support.',
@@ -353,8 +356,8 @@ export function doesRcpWindowMatchChange(confirmedWindow: RcpConfirmedWindow, pl
 export function buildRcpApprovalEmailPrompt(context: RcpApprovalEmailContext, processOwnerName: string): string {
   return [
     `Complete this RCP approval request email for a ${context.environmentLabel || 'Production'} change during the `
-      + 'Restricted Change Period (RCP, through January 19, 2027). It goes to the Director and/or the Change Process '
-      + 'Owner, so it must be complete and correct — no gaps.',
+      + 'Restricted Change Period (RCP, through January 19, 2027). It goes to the CI owner\'s director or manager '
+      + 'and/or the Change Process Owner, so it must be complete and correct — no gaps.',
     '',
     ...renderChangeFacts(context),
     '',

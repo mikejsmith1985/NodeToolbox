@@ -31,7 +31,7 @@ describe('evaluateNewChangeRcp', () => {
       ['leadTime', 'check'],
     ]);
     expect(evaluation?.results.find((result) => result.ruleId === 'approval')?.detail).toMatch(/once the change is created/i);
-    expect(evaluation?.emailContext).toEqual(expect.objectContaining({ directorName: 'Lee, Jordan', configItemName: 'Recon Service', environmentLabel: 'PRD', ciOwnerName: '' }));
+    expect(evaluation?.emailContext).toEqual(expect.objectContaining({ directorName: '', configItemName: 'Recon Service', environmentLabel: 'PRD', ciOwnerName: '' }));
     expect(evaluation?.emailContext.plannedStartUtc).toBe('2026-10-10T00:30:00Z');
     expect(evaluation?.emailContext.plannedEndUtc).toBe('2026-10-10T08:00:00Z');
   });
