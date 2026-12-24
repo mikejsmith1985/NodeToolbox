@@ -28,7 +28,7 @@ describe('evaluateDraftRcp', () => {
   it('judges a Production draft and gives the email its facts', () => {
     const evaluation = evaluateDraftRcp(buildDraft(true), '2026-10-20');
     expect(evaluation?.results.length).toBeGreaterThan(0);
-    expect(evaluation?.emailContext).toMatchObject({ shortDescription: 'Payments 1.2', configItemName: 'Payments API', directorName: 'Dana Director', environmentLabel: 'PRD' });
+    expect(evaluation?.emailContext).toMatchObject({ shortDescription: 'Payments 1.2', configItemName: 'Payments API', directorName: '', environmentLabel: 'PRD' });
   });
 
   it('has nothing to judge for a non-Production draft', () => {

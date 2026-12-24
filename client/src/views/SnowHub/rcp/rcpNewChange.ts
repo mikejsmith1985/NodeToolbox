@@ -85,9 +85,9 @@ export function evaluateNewChangeRcp(input: NewChangeRcpInput): NewChangeRcpEval
       plannedStartUtc: environment.plannedStartUtc,
       plannedEndUtc: environment.plannedEndUtc,
       configItemName: environment.configItem.displayName,
-      // The CI's owner is only read once the change exists; the template marks it [CONFIRM].
+      // Neither is typed into the builder, so the template marks both [CONFIRM] until they are read from the CI.
       ciOwnerName: '',
-      directorName: input.requestedBy.displayName,
+      directorName: '',
       riskLabel: '',
       justification: input.justification,
       backoutPlan: input.backoutPlan,
