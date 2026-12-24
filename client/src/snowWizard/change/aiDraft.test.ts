@@ -4,8 +4,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
-  BEST_GUESS_INSTRUCTION, EMPTY_AI_DRAFT_ROUND_MEMORY, STANDARD_DEPLOYMENT_LINES, buildAiDraftPrompt, combineRoundFollowUps, readAiDraftReply, readAiDraftRound,
+  EMPTY_AI_DRAFT_ROUND_MEMORY, combineRoundFollowUps, readAiDraftReply, readAiDraftRound,
 } from './aiDraft.ts';
+import { BEST_GUESS_INSTRUCTION, STANDARD_DEPLOYMENT_LINES, buildAiDraftPrompt } from './aiDraftPrompt.ts';
+import { ASSISTANT_MESSAGE_CHARACTER_LIMIT, measureAssistantMessage } from '../../utils/aiPromptParts.ts';
 import type { CrgDraftState } from './changeDraft.ts';
 import type { JiraEvidenceAttachment } from './jiraEvidence.ts';
 
@@ -38,8 +40,7 @@ describe('buildAiDraftPrompt', () => {
       key: `BIG-${issueIndex + 1}`, fields: { summary: `Big ${issueIndex + 1}`, description: 'd'.repeat(30_000), status: { name: 'Done' }, issuetype: { name: 'Story' } },
     }));
     const promptText = buildAiDraftPrompt(buildDraft({ fetchedIssues: longIssues, selectedIssueKeys: new Set(longIssues.map((issue) => issue.key)) } as Partial<CrgDraftState>));
-    expect(promptText.split('[BIG-1] Big 1').length - 1).toBe(2);
-    expect(promptText).not.toContain('Jira work this change delivers');
+    expect(promptText.split('[BIG-1] Big 1').length - 1).toBe(1);
     expect(promptText.split('d'.repeat(30_000)).length - 1).toBe(6);
     expect(promptText).toContain('BACKOUT_PLAN:');
   });
@@ -290,5 +291,76 @@ describe('one round writes the change and times its tasks (owner, Dec 12)', () =
     expect(combineRoundFollowUps('A', '')).toBe('A');
     expect(combineRoundFollowUps('', 'B')).toBe('B');
     expect(combineRoundFollowUps('A', 'B')).toMatch(/^Two things are still missing[\s\S]*A[\s\S]*B$/);
+  });
+});
+
+describe('the writing prompt fits one Copilot message and never contradicts itself (GH #544)', () => {
+  // The size of the change in GH #544: four tasks with people, two carrying the same pasted release details.
+  const RELEASE_DETAILS = `Release details from Confluence\n${'PR, branch prd, database name facets_X, execution type update. '.repeat(6)}`;
+  const buildTask = (taskId: string, shortDescription: string, description: string, isTimed: boolean) => ({
+    id: taskId, name: '', createdAt: '', shortDescription, description, assignmentGroup: { sysId: '', displayName: 'Enrollment Integration Delivery' },
+    assignedTo: { sysId: '', displayName: 'Pat Example' }, plannedStartDate: '', plannedEndDate: '', closeNotes: '', changeTaskType: '',
+    ...(isTimed ? { durationEstimates: { implementationMinutes: '45', validationMinutes: '20', backoutMinutes: '30' } } : {}),
+  });
+  const buildUsualDraft = (isTimed: boolean) => buildDraft({
+    prdEnvironment: { isEnabled: true, plannedStartDate: '2026-12-29T16:00', plannedEndDate: '2026-12-29T20:00', configItem: { displayName: '' } },
+    changeTasks: [
+      buildTask('c1', 'Deploy to PRD', RELEASE_DETAILS, isTimed), buildTask('c2', 'Prod Support stand-by', RELEASE_DETAILS, isTimed),
+      buildTask('c3', 'Technical checkout', '', isTimed), buildTask('c4', 'Business checkout', '', isTimed),
+    ],
+  } as unknown as Partial<CrgDraftState>);
+
+  it.each([true, false])('goes to Copilot as one message for a usual change (tasks timed: %s)', (isTimed) => {
+    expect(measureAssistantMessage(buildAiDraftPrompt(buildUsualDraft(isTimed)))).toBeLessThan(ASSISTANT_MESSAGE_CHARACTER_LIMIT);
+  });
+
+  it('states release details shared by several tasks once, naming every task they belong to', () => {
+    const promptText = buildAiDraftPrompt(buildUsualDraft(true));
+    expect(promptText.split('Release details from Confluence').length - 1).toBe(1);
+    expect(promptText).toContain('Deploy to PRD and Prod Support stand-by: Release details from Confluence');
+  });
+
+  it('never asks for a placeholder, and never forbids the checks its own method asks for', () => {
+    const promptText = buildAiDraftPrompt(buildUsualDraft(true));
+    expect(promptText).not.toContain('[CONFIRM: <');
+    expect(promptText).not.toMatch(/never add health checks/i);
+    expect(promptText).toMatch(/Never invent a name, date, time, count, record number, link or test result/);
+  });
+
+  it('asks for every Formula Card item, and gives the reply form last', () => {
+    const promptText = buildAiDraftPrompt(buildUsualDraft(true));
+    ['Blast Radius', 'Go or No-Go Criteria', 'Success Criteria', 'Backout Trigger', 'Recovery Point'].forEach((cardItem) => expect(promptText).toContain(`- ${cardItem}`));
+    expect(promptText.indexOf('BACKOUT_PLAN: [')).toBeGreaterThan(promptText.indexOf('Writing rules:'));
+  });
+});
+
+describe('field labels Copilot dressed up are still read (GH #544)', () => {
+  const FIELD_TEXTS: ReadonlyArray<readonly [string, string]> = [
+    ['SHORT_DESCRIPTION', 'Portal | deploy'], ['DESCRIPTION', 'Fixes login.'], ['JUSTIFICATION', 'Customers cannot log in.'], ['RISK_AND_IMPACT', 'Low.'],
+    ['IMPLEMENTATION_PLAN', '1. Deploy'], ['TEST_PLAN', '1. Smoke test'], ['BACKOUT_PLAN', '1. Redeploy previous'],
+  ];
+  const LABEL_STYLES: ReadonlyArray<readonly [string, (marker: string, labelIndex: number) => string]> = [
+    ['bold', (marker) => `**${marker}:** `],
+    ['bold, colon outside', (marker) => `**${marker}**: `],
+    ['a heading alone on its line', (marker) => `## ${marker}\n`],
+    ['bold alone on its line', (marker) => `**${marker}**\n`],
+    ['a bold bullet', (marker) => `- **${marker}:** `],
+    ['a numbered line', (marker, labelIndex) => `${labelIndex + 1}. ${marker}: `],
+    ['spaces for underscores', (marker) => `${marker.replace(/_/g, ' ')}: `],
+    ['a numbered heading with spaces', (marker, labelIndex) => `${labelIndex + 1}. ${marker.replace(/_/g, ' ')}\n`],
+    ['escaped underscores', (marker) => `${marker.replace(/_/g, '\\_')}: `],
+    ['an ampersand', (marker) => `${marker.replace('_AND_', ' & ')}: `],
+  ];
+
+  it.each(LABEL_STYLES)('reads all seven fields when each label is %s', (_styleName, writeLabel) => {
+    const replyText = FIELD_TEXTS.map(([marker, fieldText], labelIndex) => `${writeLabel(marker, labelIndex)}${fieldText}`).join('\n\n');
+    const draftReply = readAiDraftReply(replyText, buildDraft());
+    expect(draftReply.suggestions.map((suggestion) => suggestion.suggestedText)).toEqual(FIELD_TEXTS.map(([, fieldText]) => fieldText));
+    expect(draftReply.followUpPrompt).toBe('');
+  });
+
+  it('leaves a plan\'s own words alone', () => {
+    const replyText = 'IMPLEMENTATION_PLAN:\n1. Follow the Test Plan: run it\n2. Description of the run is saved\nBACKOUT_PLAN: 1. Redeploy';
+    expect(readAiDraftReply(replyText, buildDraft()).suggestions[0].suggestedText).toBe('1. Follow the Test Plan: run it\n2. Description of the run is saved');
   });
 });

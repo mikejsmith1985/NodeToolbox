@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   template or saved task. The user guide (`docs/SNow-Wizard-User-Guide.docx`) covers it.
 
 ### Fixed
+- **SNow Wizard: a shorter "Copilot writes it" prompt with no conflicting rules, and a more forgiving reply reader
+  (GH #544).** The prompt was about 27,000 characters, so it went to Copilot in two messages, and it told Copilot both to
+  write and not to write `[CONFIRM: ...]`, and both to skip and to include health checks. A usual single-story change now
+  fits one message: each Formula Card item is one line, release details shared by several tasks are given once, every
+  rule is stated once, and the reply form comes at the end. The change record wins when a Jira date disagrees with it.
+  The reader now finds a field whose label Copilot dressed up: bold, a heading, a bullet or number, spaces instead of
+  underscores, or escaped underscores. Toolbox's Create CHG reader gets the same fix; its prompt is unchanged.
 - **SNow Wizard: Copilot's Risk and Impact and three plans are read again, and the "separate environments" follow-up
   only shows for multi-environment changes.** Copilot often writes sub-headings inside a field ("Risk", "Impact" under
   Risk and Impact; "Testing" under Test Plan). The reply reader took any heading written twice for the start of a second

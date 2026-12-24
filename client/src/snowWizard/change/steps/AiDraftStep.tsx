@@ -8,7 +8,8 @@
 
 import { useMemo, useRef, useState } from 'react';
 
-import { EMPTY_AI_DRAFT_ROUND_MEMORY, buildAiDraftPrompt, readAiDraftRound, type AiDraftReply, type AiDraftRoundMemory } from '../aiDraft.ts';
+import { EMPTY_AI_DRAFT_ROUND_MEMORY, readAiDraftRound, type AiDraftReply, type AiDraftRoundMemory } from '../aiDraft.ts';
+import { buildAiDraftPrompt } from '../aiDraftPrompt.ts';
 import type { PromptRoundOutcome } from '../PromptRound.tsx';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';

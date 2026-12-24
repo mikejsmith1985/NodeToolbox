@@ -415,8 +415,9 @@ export function buildWritingRoundTimingSection(draft: CrgDraftState): string[] {
   return [
     '',
     `${WRITING_ROUND_TIMING_INTRO} (on the ${readLocalTimeZone()} clock).`,
-    'The tasks:',
-    ...describeTasksForPrompt(draft),
+    'The tasks (their instructions are under "Change task instructions" above):',
+    // Only each task's first line: its instructions are already in this prompt, and twice pushed it past one message.
+    ...draft.changeTasks.map((card, cardIndex) => describeTaskForPrompt(card, cardIndex, readEnabledPlanEnvironments(draft))[0]),
     '',
     ...TIMING_RULES,
     '',

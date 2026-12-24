@@ -52,6 +52,20 @@ function describeChangeTasks(draft: CrgDraftState): string[] {
   return [...timelineLines, ...peopleLines];
 }
 
+/**
+ * Each task's own instructions, stated once per distinct text: the release details pasted onto several tasks used to be
+ * repeated in full for every one of them, which only made the prompt longer (GH #544).
+ */
+function describeTaskInstructions(draft: CrgDraftState): string[] {
+  const taskNamesByInstruction = new Map<string, string[]>();
+  draft.changeTasks.forEach((card, cardIndex) => {
+    const instructionText = card.description.trim();
+    if (instructionText === '') return;
+    taskNamesByInstruction.set(instructionText, [...(taskNamesByInstruction.get(instructionText) ?? []), describeTaskCard(card, cardIndex)]);
+  });
+  return [...taskNamesByInstruction].map(([instructionText, taskNames]) => `${taskNames.join(' and ')}: ${instructionText}`);
+}
+
 /** The change's three durations, added up from its tasks' estimates — undefined while no task is timed. */
 function readChangeDurations(draft: CrgDraftState): ChgPromptContext['durationEstimates'] {
   const rolledUp = rollUpEstimates(draft.changeTasks.map((card) => card.durationEstimates));
@@ -75,7 +89,7 @@ export function buildWizardPromptContext(draft: CrgDraftState): ChgPromptContext
     environmentLines: enabledChanges.map(describeEnvironmentChange),
     assessmentLines: readAssessmentLines(draft),
     changeTaskLines: describeChangeTasks(draft),
-    changeTaskInstructionLines: draft.changeTasks.map((card, cardIndex) => (card.description.trim() === '' ? '' : `${describeTaskCard(card, cardIndex)}: ${card.description.trim()}`)),
+    changeTaskInstructionLines: describeTaskInstructions(draft),
     durationEstimates: readChangeDurations(draft),
     jiraSourceText: readSelectedIssues(draft).length > 0 ? buildIssueDetailText(readSelectedIssues(draft)) : undefined,
   };
