@@ -192,7 +192,6 @@ async function writeCheckAndSave(writeLog: WriteLog) {
     'IMPLEMENTATION_PLAN: 1. SCM deploys the release (CTASK0100002).', 'TEST_PLAN: 1. Business checkout (CTASK0100003).', 'BACKOUT_PLAN: 1. If checkout fails, SCM redeploys the prior build.',
   ].join('\n') } });
   fireEvent.click(screen.getByRole('button', { name: 'Read the reply' }));
-  fireEvent.click(await screen.findByRole('button', { name: /^Fill in \d+ fields?$/ }));
   await pressNext();
 
   await expectStep('Create in ServiceNow');

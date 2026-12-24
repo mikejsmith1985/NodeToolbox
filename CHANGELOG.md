@@ -15,11 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   template or saved task. The user guide (`docs/SNow-Wizard-User-Guide.docx`) covers it.
 
 ### Fixed
-- **SNow Wizard: a pasted answer no longer looks ignored (GH #544).** The Wizard read the pasted answer, but the "Fill in
-  7 fields" button sat under the full wording of all seven texts, two screens below the paste box, while Next still said
-  the three plans were needed. The button now comes first, the page moves to it, the wording is folded under each field,
-  and Next says the answer still has to be filled in, with "Show me" going to the button. Nothing is written until the
-  button is pressed, as before.
+- **SNow Wizard: pasting Copilot's answer fills in every box at once (GH #544).** The Wizard read the pasted answer, but
+  wrote nothing until "Fill in 7 fields" was pressed, and that button sat two screens below the paste box, so the answer
+  looked ignored. The button is gone: pasting fills in every text it holds. What each box held before is kept until the
+  user leaves the step, so one text or all of them can be put back, and a text edited by hand is not overwritten by a
+  follow-up's answer or by "Put everything back". The user guide (`docs/SNow-Wizard-User-Guide.docx`) says the same.
 - **SNow Wizard: a shorter "Copilot writes it" prompt with no conflicting rules, and a more forgiving reply reader
   (GH #544).** The prompt was about 27,000 characters, so it went to Copilot in two messages, and it told Copilot both to
   write and not to write `[CONFIRM: ...]`, and both to skip and to include health checks. A usual single-story change now

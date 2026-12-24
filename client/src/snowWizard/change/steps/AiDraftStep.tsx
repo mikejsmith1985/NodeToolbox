@@ -1,17 +1,18 @@
-// AiDraftStep.tsx — Step "Let AI write it" (optional, right after choosing the Jira work): copy one prompt, paste the
-// reply, and fill in every text and pick-from-a-list answer at once instead of typing them.
+// AiDraftStep.tsx — Step "Copilot writes it": copy one prompt, paste the reply, and every text and task timing in it goes
+// straight into the change.
 //
-// Visible to everyone (no AI unlock in the Wizard). Every suggestion starts ticked; the user can untick any, and only
-// the ticked ones are written, through the same setters the screens use. Filled values carry no AI mark (FR-008).
-// The same reply also times the tasks (owner, Dec 12): the timings go straight on the cards, like the old timing round
-// did, and "When does each task run?" below shows the schedule to adjust. This step, not the tasks step, now waits on them.
+// Visible to everyone (no AI unlock in the Wizard). Pasting is the user's yes: every text is filled in at once, with no
+// second button (owner, Dec 24 — the old "Fill in" button was missed, so a pasted answer looked ignored, GH #544). What
+// each box held before is kept, so one text or all of them can be put back. Filled values carry no AI mark (FR-008).
+// The same reply also times the tasks (owner, Dec 12): the timings go straight on the cards, and "When does each task
+// run?" below shows the schedule to adjust. This step, not the tasks step, waits on them.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
-import { NEXT_NEEDS_ATTRIBUTE } from '../../../components/GuidedFlow/missingField.ts';
-import { EMPTY_AI_DRAFT_ROUND_MEMORY, readAiDraftRound, type AiDraftReply, type AiDraftRoundMemory } from '../aiDraft.ts';
+import { EMPTY_AI_DRAFT_ROUND_MEMORY, readAiDraftRound, type AiDraftRoundMemory, type AiDraftSuggestion } from '../aiDraft.ts';
 import { buildAiDraftPrompt } from '../aiDraftPrompt.ts';
 import type { PromptRoundOutcome } from '../PromptRound.tsx';
+import { readChangeTextFields } from '../changeDraft.ts';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
 import styles from '../ChangeWizard.module.css';
 import type { JiraEvidenceAttachment } from '../jiraEvidence.ts';
@@ -20,9 +21,8 @@ import { applyTaskTimingReply } from '../taskTimeline.ts';
 import { TaskScheduleSection } from './TaskTimelineSection.tsx';
 
 /**
- * "write" fills empty fields from the Jira work (step 2 and the folded panels); "polish" improves what is already
- * written the way Release Management will read it (step 6). Same round either way: one prompt, one reply, every
- * proposed change shown as Now / AI suggests, applied in place with one button.
+ * "write" fills the change from the Jira work; "polish" improves what is already written the way Release Management will
+ * read it. Same round either way: one prompt, one reply, every text applied as it is pasted, with a way back.
  */
 export type AiDraftPurpose = 'write' | 'polish';
 
@@ -33,25 +33,21 @@ export interface AiDraftStepProps extends ChangeStepProps {
   buildPrompt?: (draft: ChangeStepProps['crg']['state'], jiraEvidence: readonly JiraEvidenceAttachment[]) => string;
   /** The files on the chosen Jira issues — the test evidence the Test Plan must name. */
   jiraEvidence?: readonly JiraEvidenceAttachment[];
-  /** Told how many of Copilot's texts were read but are not in the change yet, so the frame can say so beside Next. */
-  onWaitingToFillChange?: (waitingFieldCount: number) => void;
 }
 
 const NO_JIRA_EVIDENCE: readonly JiraEvidenceAttachment[] = [];
 
-const PURPOSE_WORDS: Readonly<Record<AiDraftPurpose, { intro: string; applyVerb: string; doneVerb: string }>> = {
+const PURPOSE_WORDS: Readonly<Record<AiDraftPurpose, { intro: string; doneVerb: string }>> = {
   write: {
     intro: 'The quickest way through. Copilot writes the title, description, justification, risk and the three '
       + 'plans from the Jira work you chose and every choice you made on the steps before, and times every task. Those '
-      + 'choices stay as they are. You see each text next to what is there now.',
-    applyVerb: 'Fill in',
+      + 'choices stay as they are. Paste its answer and every box below is filled in; you can put any of them back.',
     doneVerb: 'Filled in',
   },
   polish: {
     intro: 'Optional. Copilot reads everything you wrote the way Release Management will, and rewrites what '
-      + 'would not pass. You see each change next to what is there now, and one button applies them all right here.',
-    applyVerb: 'Apply',
-    doneVerb: 'Applied',
+      + 'would not pass. Paste its answer and every change is made right here; you can put any of them back.',
+    doneVerb: 'Changed',
   },
 };
 
@@ -60,109 +56,83 @@ function countFields(fieldCount: number): string {
   return `${fieldCount} ${fieldCount === 1 ? 'field' : 'fields'}`;
 }
 
-/** One proposed change: what is there now beside what the AI suggests (just the suggestion when the field is empty). */
-function SuggestionComparison({ suggestion }: { suggestion: AiDraftReply['suggestions'][number] }) {
-  if (!suggestion.currentText.trim()) return <p className={styles.compareText}>{suggestion.suggestedText}</p>;
-  return (
-    <div className={styles.compareGrid}>
-      <div><p className={styles.hint}>Now</p><p className={styles.compareText}>{suggestion.currentText}</p></div>
-      <div><p className={styles.hint}>Copilot suggests</p><p className={styles.compareText}>{suggestion.suggestedText}</p></div>
-    </div>
-  );
+interface FilledFieldsCardProps {
+  filledFields: readonly AiDraftSuggestion[];
+  doneVerb: string;
+  onPutBack: (suggestionIds: readonly string[]) => void;
 }
 
-/** Brings the "Fill in" card into view the moment a reply is read. */
-function useScrollIntoViewOnce() {
-  const cardRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { cardRef.current?.scrollIntoView?.({ block: 'center' }); }, []);
-  return cardRef;
+/** What the paste just filled in: a way to put one text, or all of them, back to what the box held before. */
+function FilledFieldsCard({ filledFields, doneVerb, onPutBack }: FilledFieldsCardProps) {
+  return (
+    <div className={styles.card}>
+      <p className={styles.successText} role="status">{`✓ ${doneVerb} ${countFields(filledFields.length)}. Read them in the boxes below and edit anything.`}</p>
+      <details>
+        <summary className={styles.hint}>See what was there before, or put it back</summary>
+        <ul className={styles.itemList} aria-label="What Copilot filled in">
+          {filledFields.map((filledField) => (
+            <li key={filledField.suggestionId}>
+              <strong>{filledField.fieldLabel}</strong>
+              <p className={styles.compareText}>{filledField.currentText.trim() || '(it was empty)'}</p>
+              <button type="button" className={styles.secondaryButton} onClick={() => onPutBack([filledField.suggestionId])}>{`Put back ${filledField.fieldLabel}`}</button>
+            </li>
+          ))}
+        </ul>
+        <div className={styles.buttonRow}>
+          <button type="button" className={styles.secondaryButton} onClick={() => onPutBack(filledFields.map((filledField) => filledField.suggestionId))}>Put everything back</button>
+        </div>
+      </details>
+    </div>
+  );
 }
 
 /**
- * The one button that fills in the ticked suggestions, with a tick for each under it. The button comes first and the
- * wording is folded: under seven full texts it sat two screens below the paste box, so the owner's reply was read but
- * never went into the boxes (GH #544).
+ * The texts a paste should fill in. While a follow-up is out, its answer is read together with the first reply, so a
+ * text that was already filled in is left alone: the user may have edited it since.
  */
-function SuggestionPicker({ draftReply, applyVerb, onFill }: { draftReply: AiDraftReply; applyVerb: string; onFill: (suggestionIds: string[]) => void }) {
-  const [untickedIds, setUntickedIds] = useState<ReadonlySet<string>>(new Set());
-  const cardRef = useScrollIntoViewOnce();
-  const tickedIds = draftReply.suggestions.map((suggestion) => suggestion.suggestionId).filter((suggestionId) => !untickedIds.has(suggestionId));
-
-  function toggle(suggestionId: string) {
-    setUntickedIds((previousIds) => {
-      const nextIds = new Set(previousIds);
-      if (nextIds.has(suggestionId)) nextIds.delete(suggestionId); else nextIds.add(suggestionId);
-      return nextIds;
-    });
-  }
-
-  return (
-    <div className={styles.card} ref={cardRef}>
-      <p className={styles.noticeText}>Copilot’s answer is read, but it is not in your change yet. Press the button to put it in the boxes below.</p>
-      <div className={styles.buttonRow}>
-        <button type="button" className={styles.actionButton} disabled={tickedIds.length === 0} onClick={() => onFill(tickedIds)} {...{ [NEXT_NEEDS_ATTRIBUTE]: true }}>
-          {`${applyVerb} ${countFields(tickedIds.length)}`}
-        </button>
-      </div>
-      <ul className={styles.itemList} aria-label="What Copilot will fill in">
-        {draftReply.suggestions.map((suggestion) => (
-          <li key={suggestion.suggestionId}>
-            <label className={styles.checkboxRow}>
-              <input type="checkbox" checked={!untickedIds.has(suggestion.suggestionId)} onChange={() => toggle(suggestion.suggestionId)} />
-              <span><strong>{suggestion.fieldLabel}</strong></span>
-            </label>
-            <details>
-              <summary className={styles.hint}>{`See the wording for ${suggestion.fieldLabel}`}</summary>
-              <SuggestionComparison suggestion={suggestion} />
-            </details>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+function chooseFieldsToFill(suggestions: readonly AiDraftSuggestion[], alreadyFilled: readonly AiDraftSuggestion[], isFollowUpAnswer: boolean): AiDraftSuggestion[] {
+  if (!isFollowUpAnswer) return [...suggestions];
+  return suggestions.filter((suggestion) => !alreadyFilled.some((filledField) => filledField.suggestionId === suggestion.suggestionId && filledField.suggestedText === suggestion.suggestedText));
 }
 
 /** Step: let the AI write the change from the chosen Jira work. */
-export default function AiDraftStep({ crg, purpose = 'write', buildPrompt = buildAiDraftPrompt, jiraEvidence = NO_JIRA_EVIDENCE, onWaitingToFillChange }: AiDraftStepProps) {
+export default function AiDraftStep({ crg, purpose = 'write', buildPrompt = buildAiDraftPrompt, jiraEvidence = NO_JIRA_EVIDENCE }: AiDraftStepProps) {
   const words = PURPOSE_WORDS[purpose];
-  const [draftReply, setDraftReply] = useState<AiDraftReply | null>(null);
-  const [filledCount, setFilledCount] = useState<number | null>(null);
+  const [filledFields, setFilledFields] = useState<readonly AiDraftSuggestion[]>([]);
   const promptText = useMemo(() => buildPrompt(crg.state, jiraEvidence), [buildPrompt, crg.state, jiraEvidence]);
   // While a follow-up is out, the replies so far: its answer completes them rather than starting over (GH #499).
   const roundMemoryRef = useRef<AiDraftRoundMemory>(EMPTY_AI_DRAFT_ROUND_MEMORY);
 
-  const waitingFieldCount = draftReply?.suggestions.length ?? 0;
-  useEffect(() => {
-    onWaitingToFillChange?.(waitingFieldCount);
-    return () => onWaitingToFillChange?.(0);
-  }, [waitingFieldCount, onWaitingToFillChange]);
-
   function handleReadReply(replyText: string): PromptRoundOutcome {
+    const isFollowUpAnswer = roundMemoryRef.current.pendingWritingReplies !== '';
     const roundRead = readAiDraftRound(replyText, crg.state, roundMemoryRef.current);
     roundMemoryRef.current = roundRead.memory;
     if (roundRead.timing?.isUsable) applyTaskTimingReply(crg.actions.updateChangeTask, crg.state.changeTasks, roundRead.timing);
-    // A paste carrying only timings leaves the writing suggestions already shown in place.
-    if (roundRead.writing !== null) {
-      setFilledCount(null);
-      setDraftReply(roundRead.writing.isUsable ? roundRead.writing : null);
+    if (roundRead.writing?.isUsable) {
+      const fieldsToFill = chooseFieldsToFill(roundRead.writing.suggestions, filledFields, isFollowUpAnswer);
+      fieldsToFill.forEach((suggestion) => suggestion.apply(crg.actions));
+      // A follow-up's texts join the ones already filled; a fresh answer starts a new list of what can be put back.
+      setFilledFields(isFollowUpAnswer ? [...filledFields, ...fieldsToFill] : fieldsToFill);
     }
     return { message: roundRead.message, followUpPrompt: roundRead.followUpPrompt };
   }
 
-  function fillTicked(suggestionIds: string[]) {
-    draftReply?.suggestions.filter((suggestion) => suggestionIds.includes(suggestion.suggestionId)).forEach((suggestion) => suggestion.apply(crg.actions));
-    setFilledCount(suggestionIds.length);
-    setDraftReply(null);
+  function putBack(suggestionIds: readonly string[]) {
+    const shownTexts = readChangeTextFields(crg.state);
+    const isPuttingAllBack = suggestionIds.length > 1;
+    filledFields.filter(({ suggestionId }) => suggestionIds.includes(suggestionId)).forEach((filledField) => {
+      // "Put everything back" never throws away a text the user has edited since; its own button still can.
+      if (isPuttingAllBack && shownTexts[filledField.suggestionId] !== filledField.suggestedText) return;
+      filledField.putBack(crg.actions);
+    });
+    setFilledFields(filledFields.filter(({ suggestionId }) => !suggestionIds.includes(suggestionId)));
   }
 
   return (
     <div>
       <p className={styles.stepIntro}>{words.intro}</p>
       <PromptRound promptText={promptText} readButtonLabel="Read the reply" onReadReply={handleReadReply} />
-      {draftReply && draftReply.suggestions.length > 0 ? <SuggestionPicker draftReply={draftReply} applyVerb={words.applyVerb} onFill={fillTicked} /> : null}
-      {filledCount !== null ? (
-        <p className={styles.successText} role="status">{`✓ ${words.doneVerb} ${countFields(filledCount)}.`}</p>
-      ) : null}
+      {filledFields.length > 0 ? <FilledFieldsCard filledFields={filledFields} doneVerb={words.doneVerb} onPutBack={putBack} /> : null}
       <TaskScheduleSection crg={crg} />
     </div>
   );

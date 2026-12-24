@@ -96,12 +96,7 @@ interface StepExtras {
   onStartOver: () => void;
   /** "2 hour(s) ago" when the job was reopened (it was already under way); null for a fresh job. */
   resumedAgeText: string | null;
-  /** How many of Copilot's texts were read on this step but not filled in yet. */
-  onWaitingToFillChange?: (waitingFieldCount: number) => void;
 }
-
-/** What Next says while Copilot's answer is read but not filled in — the empty plans are not the user's to write (GH #544). */
-const WAITING_TO_FILL_TEXT = 'Copilot’s answer is read but not in your change yet. Press the “Fill in” button above.';
 
 /** The screen for one step. */
 function renderStep(stepId: ChangeWizardStepId, stepProps: ChangeStepProps, extras: StepExtras): ReactElement {
@@ -110,7 +105,7 @@ function renderStep(stepId: ChangeWizardStepId, stepProps: ChangeStepProps, extr
     whichChange: () => <WhichChangeStep {...stepProps} onExit={extras.onExit} library={extras.library} />,
     scope: () => <ScopeStep {...stepProps} />,
     // The AI's text can always be edited by hand right here, before it goes into ServiceNow.
-    aiDraft: () => <><AiDraftStep {...withChoices} jiraEvidence={extras.jiraEvidence} onWaitingToFillChange={extras.onWaitingToFillChange} /><WritingEditor crg={stepProps.crg} /></>,
+    aiDraft: () => <><AiDraftStep {...withChoices} jiraEvidence={extras.jiraEvidence} /><WritingEditor crg={stepProps.crg} /></>,
     details: () => <DetailsStep {...withChoices} />,
     planning: () => <PlanningStep {...withChoices} />,
     environments: () => <EnvironmentsStep {...withChoices} />,
@@ -396,7 +391,6 @@ function useLeaveStepNoLongerInJob(stepIds: readonly ChangeWizardStepId[], curre
 /** The guided frame itself, around the current step. */
 function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, goToStep, startingPoint, extras }: ChangeJobShellProps) {
   const stepIds = listJobStepIds(progress);
-  const [waitingFieldCount, setWaitingFieldCount] = useState(0);
   useLeaveStepNoLongerInJob(stepIds, currentStepId, progress, goToStep);
   const currentIndex = stepIds.indexOf(currentStepId);
   const isFinishStep = currentStepId === 'finish';
@@ -452,7 +446,7 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
       shouldOfferShowMe
       currentStepId={currentStepId}
       canGoNext={finishGate ? finishGate.canGoNext : completion.canGoNext}
-      nextBlockedReason={finishGate ? finishGate.nextBlockedReason : waitingFieldCount > 0 ? WAITING_TO_FILL_TEXT : completion.blockedReason}
+      nextBlockedReason={finishGate ? finishGate.nextBlockedReason : completion.blockedReason}
       nextLabel={returnLabel ?? finishGate?.nextLabel}
       isSkippable={isSkippable}
       onNext={handleNext}
@@ -469,7 +463,7 @@ function ChangeJobFrame({ crg, session, updateSession, progress, currentStepId, 
         ? <p className={shellStyles.hint}>These changes are already in ServiceNow. Edits here are saved to them when you press Next, but a newly ticked environment or a new task is not added.</p>
         : null}
       {returnStepId ? <p className={shellStyles.hint}>{`Fix it here, then press “${returnLabel}” — no need to go through the other steps again.`}</p> : null}
-      {renderStep(currentStepId, { crg, session, updateSession, goToStep: moveToStep }, { ...extras, onWaitingToFillChange: setWaitingFieldCount })}
+      {renderStep(currentStepId, { crg, session, updateSession, goToStep: moveToStep }, extras)}
     </GuidedFlowShell>
   );
 }

@@ -1,9 +1,9 @@
-// aiDraft.ts — The "Let AI write it" round's reader (pure): turns the pasted reply into suggestions to accept. The
+// aiDraft.ts — The "Let AI write it" round's reader (pure): turns the pasted reply into the texts to fill in. The
 // prompt that asks for the reply is aiDraftPrompt.ts.
 //
 // Framework-first: Toolbox's own AI Assist reply parser (parseAiAssistChgResponse), so the Wizard and Toolbox read a
-// reply the same way. The AI writes TEXT only — every pick-from-a-list
-// value stays as the user (or their template) set it (owner's decision). Nothing is written until accepted.
+// reply the same way. The AI writes TEXT only — every pick-from-a-list value stays as the user (or their template) set
+// it (owner's decision). Pasting the reply fills the texts in at once; each can be put back (owner, Dec 24).
 // The same round also times the tasks (owner, Dec 12: a new change needs only two Copilot rounds, this one and the Risk
 // Check): the prompt ends with the timing round's own fill-in table, and one pasted reply is split into the writing
 // and the timings, each read by its own reader. A follow-up asks only for what is still missing, of either.
@@ -23,11 +23,13 @@ export type AiDraftWriters = Pick<CrgHook['actions'], 'updateGeneratedField' | '
 
 /** One proposed text for one field, shown beside what is there now. */
 export interface AiDraftSuggestion {
-  suggestionId: string;
+  suggestionId: ChgTextFieldKey;
   fieldLabel: string;
   currentText: string;
   suggestedText: string;
   apply: (writers: AiDraftWriters) => void;
+  /** Writes back what the box held when the reply was read. */
+  putBack: (writers: AiDraftWriters) => void;
 }
 
 /** A pasted reply, read. */
@@ -75,10 +77,11 @@ export function readAiDraftReply(replyText: string, draft: CrgDraftState): AiDra
       return {
         suggestionId: fieldKey, fieldLabel: CHG_TEXT_FIELD_LABELS[fieldKey], currentText: currentFields[fieldKey], suggestedText,
         apply: (writers) => applyChangeTextField(writers, fieldKey, suggestedText),
+        putBack: (writers) => applyChangeTextField(writers, fieldKey, currentFields[fieldKey]),
       };
     });
   const foundMessage = suggestions.length === 0 ? NOTHING_NEW_MESSAGE
-    : `Found ${suggestions.length} ${suggestions.length === 1 ? 'field' : 'fields'} to fill in. Untick any you don't want, then fill them in.`;
+    : `Found ${suggestions.length} ${suggestions.length === 1 ? 'field' : 'fields'} in Copilot’s answer.`;
   const followUpNote = isChgReplySplitIntoDrafts(replyText, readOptions) ? DRAFT_PER_ENVIRONMENT_NOTE : TEXTS_LEFT_OUT_NOTE;
   return { isUsable: true, message: followUpPrompt ? `${foundMessage}${followUpNote}` : foundMessage, suggestions, followUpPrompt };
 }

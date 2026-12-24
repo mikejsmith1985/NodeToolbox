@@ -8,8 +8,6 @@
 const HIGHLIGHT_MILLISECONDS = 2500;
 /** The attribute the highlight is drawn with (see GuidedFlowShell.module.css). */
 export const MISSING_FIELD_ATTRIBUTE = 'data-missing-field';
-/** Put on a button Next is waiting for (an answer read but not filled in), so "Show me" goes to it before any field. */
-export const NEXT_NEEDS_ATTRIBUTE = 'data-next-needs';
 const NEEDED_MARKER = /\bneeded\b/i;
 const FIELD_SELECTOR = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea';
 
@@ -36,10 +34,8 @@ function isEmptyDatePart(field: HTMLElement): boolean {
   return isFieldEmpty(field) && /\b(day|hour|minutes|start|end)\b/i.test(field.getAttribute('aria-label') ?? '');
 }
 
-/** The button Next is waiting for, else the first empty field marked "needed", else the first empty date part. */
+/** The first empty field marked "needed" (or, failing that, the first empty date part) inside the step. */
 export function findFirstMissingField(container: HTMLElement): HTMLElement | null {
-  const awaitedButton = container.querySelector<HTMLElement>(`[${NEXT_NEEDS_ATTRIBUTE}]`);
-  if (awaitedButton) return awaitedButton;
   const fields = Array.from(container.querySelectorAll<HTMLElement>(FIELD_SELECTOR));
   return fields.find((field) => isFieldEmpty(field) && NEEDED_MARKER.test(readFieldName(field)))
     ?? fields.find(isEmptyDatePart)

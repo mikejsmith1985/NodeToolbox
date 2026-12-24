@@ -104,17 +104,12 @@ describe('ChangeWizard — new change', () => {
     expect(screen.getByRole('heading', { name: 'Step 7 of 10 — Create in ServiceNow' })).toBeTruthy();
   });
 
-  it('says a pasted answer still has to be filled in, points to the button, and fills every box (GH #544)', () => {
+  it('fills the boxes and opens Next as soon as the answer is pasted (GH #544)', () => {
     openJobAt('aiDraft', '');
-    expect(screen.getByText(/Still needed: the backout plan/)).toBeTruthy();
+    expect(readNextButton().disabled).toBe(true);
     fireEvent.change(screen.getAllByLabelText(/Paste Copilot/)[0], { target: { value: 'IMPLEMENTATION_PLAN: 1. Deploy it\nBACKOUT_PLAN: 1. Put it back' } });
     fireEvent.click(screen.getByRole('button', { name: 'Read the reply' }));
-    expect(screen.queryByText(/Still needed/)).toBeNull();
-    expect(screen.getByText(/Press the “Fill in” button above/)).toBeTruthy();
-    const fillButton = screen.getByRole('button', { name: 'Fill in 2 fields' });
-    fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
-    expect(document.activeElement).toBe(fillButton);
-    fireEvent.click(fillButton);
+    expect((screen.getByLabelText('Implementation Plan') as HTMLTextAreaElement).value).toBe('1. Deploy it');
     expect((screen.getByLabelText('Backout Plan') as HTMLTextAreaElement).value).toBe('1. Put it back');
     expect(readNextButton().disabled).toBe(false);
   });
