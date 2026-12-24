@@ -31,12 +31,17 @@ const CHANGE_RECORD = {
 };
 const TASK_DESCRIPTION = 'Deploy.\n• Implementation: 1 hour\n• Post-deployment validation/monitoring: 30 minutes\n• Backout/recovery and restoration validation: 1 hour';
 
+const CI_RECORD = {
+  owned_by: { value: 'user-dir', display_value: 'Lee, Jordan' },
+  'owned_by.manager': { value: 'user-boss', display_value: 'Kim, Robin' },
+};
+
 /** A fake ServiceNow answering each read by its path; `failing` names reads that throw. */
-function installServiceNow(failing: string[] = []) {
+function installServiceNow(failing: string[] = [], ciRecord: Record<string, unknown> = CI_RECORD) {
   vi.mocked(snowFetch).mockImplementation(async (path: string) => {
     if (failing.some((part) => path.includes(part))) throw new Error('403');
     if (path.startsWith('/api/now/table/change_request/')) return { result: CHANGE_RECORD };
-    if (path.startsWith('/api/now/table/cmdb_ci/')) return { result: { owned_by: { value: 'user-dir', display_value: 'Lee, Jordan' } } };
+    if (path.startsWith('/api/now/table/cmdb_ci/')) return { result: ciRecord };
     if (path.startsWith('/api/now/attachment')) return { result: [{ file_name: 'Director approval.msg' }] };
     if (path.startsWith('/api/now/table/change_task')) {
       return { result: [{ number: { value: 'CTASK1', display_value: 'CTASK1' }, description: { value: TASK_DESCRIPTION, display_value: TASK_DESCRIPTION } }] };
@@ -64,6 +69,7 @@ describe('fetchRcpChangeFacts', () => {
       plannedEndUtc: '2026-10-10T08:00:00Z',
       requestedBy: { sysId: 'user-dir', displayName: 'Lee, Jordan' },
       ciOwner: { sysId: 'user-dir', displayName: 'Lee, Jordan' },
+      ciOwnerManager: { sysId: 'user-boss', displayName: 'Kim, Robin' },
       attachmentFileNames: ['Director approval.msg'],
       totalEstimateMinutes: 150,
       submittedAtUtc: '2026-10-02T15:00:00Z',
@@ -110,19 +116,35 @@ describe('evaluateRcpChecklist', () => {
 });
 
 describe('buildRcpApprovalEmailContext', () => {
-  it('words the email facts from the change, naming the CI owner as the Director', async () => {
+  it('words the email facts from the change, addressed to the CI owner\'s manager', async () => {
     installServiceNow();
     const facts = await fetchRcpChangeFacts('chg-1');
 
     expect(buildRcpApprovalEmailContext(facts)).toEqual(expect.objectContaining({
       changeNumber: 'CHG0012345',
-      directorName: 'Lee, Jordan',
+      directorName: 'Kim, Robin',
       windowText: 'Fri 2026-10-09 7:30 PM → Sat 2026-10-10 3:00 AM CT',
       configItemName: 'Recon Service',
       ciOwnerName: 'Lee, Jordan',
       plannedStartUtc: '2026-10-10T00:30:00Z',
       environmentLabel: 'PRD',
     }));
+  });
+});
+
+describe('who the approval email goes to when the CI is only partly filled in', () => {
+  it('leaves the name blank rather than falling back to the CI owner or the requester', async () => {
+    installServiceNow([], { owned_by: CI_RECORD.owned_by });
+
+    expect(buildRcpApprovalEmailContext(await fetchRcpChangeFacts('chg-1'))).toEqual(expect.objectContaining({ ciOwnerName: 'Lee, Jordan', directorName: '' }));
+  });
+
+  it('uses the managed-by person and their manager when the CI has no owner', async () => {
+    installServiceNow([], {
+      managed_by: { value: 'user-m', display_value: 'Park, Alex' }, 'managed_by.manager': { value: 'user-n', display_value: 'Diaz, Sam' },
+    });
+
+    expect(buildRcpApprovalEmailContext(await fetchRcpChangeFacts('chg-1'))).toEqual(expect.objectContaining({ ciOwnerName: 'Park, Alex', directorName: 'Diaz, Sam' }));
   });
 });
 

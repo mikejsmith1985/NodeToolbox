@@ -28,6 +28,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     never sent to Copilot to rewrite. "Check again" no longer asks Copilot about the outage record.
   - Saved prompt files are named by change and round, such as `copilot-prompt-CHG0053677-Fix-the-gaps-2026-12-24_1703.txt`.
   - Toolbox's risk check on an existing change gets the same reading and next-step fixes; its pop-up keeps its button.
+- **SNow Wizard and SNow Hub: the Production approval email goes to the CI owner's director or manager, not the CI owner.**
+  It was addressed to whoever was in Requested By (or, for an existing change, to the CI owner). Both now read the CI
+  owner's manager from ServiceNow. When ServiceNow gives no name, the email shows a `[CONFIRM: ...]` for it and Copilot
+  asks, instead of using the wrong person. The user guide (`docs/SNow-Wizard-User-Guide.docx`) says the same.
 - **SNow Wizard: pasting Copilot's answer fills in every box at once (GH #544).** The Wizard read the pasted answer, but
   wrote nothing until "Fill in 7 fields" was pressed, and that button sat two screens below the paste box, so the answer
   looked ignored. The button is gone: pasting fills in every text it holds. What each box held before is kept until the

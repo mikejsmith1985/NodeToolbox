@@ -37,7 +37,7 @@ const EMAIL_CONTEXT: RcpApprovalEmailContext = {
   plannedEndUtc: '2026-10-10T08:00:00Z',
   configItemName: 'Recon Service',
   ciOwnerName: 'Lee, Jordan',
-  directorName: 'Lee, Jordan',
+  directorName: 'Kim, Robin',
   riskLabel: 'Moderate',
   justification: 'Fixes premiums before the Nov 1 regulatory deadline.',
   backoutPlan: 'Redeploy v1.4 within 15 minutes.',
@@ -53,7 +53,7 @@ describe('buildRcpApprovalEmailTemplate', () => {
   it('fills the template\'s change summary from the change\'s own facts', () => {
     const template = buildRcpApprovalEmailTemplate(EMAIL_CONTEXT, '');
 
-    expect(template).toContain('Hello Lee, Jordan,');
+    expect(template).toContain('Hello Kim, Robin,');
     expect(template).toContain('Please review the attached PDF of change CHG0012345 and reply with your approval');
     expect(template).toContain('Change number and title: CHG0012345 — Recon | deploy v1.5 | PRD');
     expect(template).toContain('Affected service and CI(s): Recon Service');
@@ -71,7 +71,7 @@ describe('buildRcpApprovalEmailTemplate', () => {
       ...EMAIL_CONTEXT, ciOwnerName: '', riskLabel: '', windowText: '', plannedStartUtc: null, directorName: '',
     }, '');
 
-    expect(template).toContain('Hello [CONFIRM: Director name],');
+    expect(template).toContain('Hello [CONFIRM: name of the CI owner\'s director or manager],');
     expect(template).toContain('CI owner: [CONFIRM: CI owner]');
     expect(template).toContain('Proposed implementation window: [CONFIRM: date, start time and end time — Central Time]');
     expect(template).toContain('Risk and expected impact: [CONFIRM: risk level]');
@@ -102,6 +102,15 @@ describe('buildRcpApprovalEmailPrompt', () => {
     expect(prompt).toMatch(/word for word/i);
     expect(prompt).toMatch(/\[CONFIRM:/);
     expect(prompt).not.toMatch(/200 words/);
+  });
+
+  it('addresses the email to the CI owner\'s director or manager, never the CI owner or the requester', () => {
+    const prompt = buildRcpApprovalEmailPrompt({ ...EMAIL_CONTEXT, requestedByName: 'Park, Alex' }, '');
+
+    expect(prompt).toContain("CI owner's director or manager (the email is addressed to them): Kim, Robin");
+    expect(prompt).toContain('Hello Kim, Robin,');
+    expect(prompt).toMatch(/Address the email to the CI owner's director or manager, never to the CI owner/);
+    expect(prompt).not.toMatch(/Director is normally the Requested By/);
   });
 
   it('hands Copilot everything known about the change, and has it work each section out before asking', () => {
@@ -145,7 +154,7 @@ describe('the Change Process Owner setting', () => {
   });
 
   it('adds a named Process Owner to the greeting beside the Director', () => {
-    expect(buildRcpApprovalEmailTemplate(EMAIL_CONTEXT, 'Smith, Pat')).toContain('Hello Lee, Jordan and Smith, Pat,');
+    expect(buildRcpApprovalEmailTemplate(EMAIL_CONTEXT, 'Smith, Pat')).toContain('Hello Kim, Robin and Smith, Pat,');
   });
 });
 

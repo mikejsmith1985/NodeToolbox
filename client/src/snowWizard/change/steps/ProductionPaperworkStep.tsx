@@ -6,7 +6,7 @@
 // The ready-made template email comes first (owner, Dec 12): a new change needs only two Copilot rounds, so polishing
 // the email with Copilot is folded away as optional.
 
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 
 import { buildChangePlanDocumentHtml, openChangePlanForPrinting } from '../../../views/SnowHub/rcp/changePlanDocument.ts';
 import {
@@ -16,12 +16,13 @@ import {
   readRcpEmailReply,
   readRcpProcessOwnerName,
 } from '../../../views/SnowHub/rcp/rcpApprovalEmail.ts';
+import { fetchCiOwnership, type CiOwnership } from '../../../views/SnowHub/rcp/rcpChangeFacts.ts';
 import { readCentralTodayIso, type RcpCheckStatus } from '../../../views/SnowHub/rcp/rcpRules.ts';
 import CopyButton from '../../shell/CopyButton.tsx';
 import type { ChangeStepProps } from '../changeWizardSession.ts';
 import type { PaperworkNeed } from '../changeWizardSteps.ts';
 import styles from '../ChangeWizard.module.css';
-import { buildDraftChangePlan, evaluateDraftRcp } from '../draftChangePlan.ts';
+import { buildDraftChangePlan, evaluateDraftRcp, readProductionConfigItemSysId } from '../draftChangePlan.ts';
 import PromptRound from '../PromptRound.tsx';
 
 /** Paperwork also needs to know whether it applies. */
@@ -41,7 +42,7 @@ function FinishedEmail({ emailText, isPolished, onCopied }: { emailText: string;
   return (
     <div className={styles.card}>
       <label className={styles.fieldLabel} htmlFor={emailFieldId}>{isPolished ? 'Your approval email (polished by Copilot)' : 'Your approval email'}</label>
-      <p className={styles.hint}>Ready to send. Copy it into a new email to the Director.</p>
+      <p className={styles.hint}>Ready to send. Copy it into a new email to the CI owner&apos;s director or manager, not to the CI owner.</p>
       <textarea id={emailFieldId} className={styles.textArea} readOnly value={emailText} />
       <div className={styles.buttonRow}><CopyButton text={emailText} label="Copy the email" fallbackTargetId={emailFieldId} onCopied={onCopied} /></div>
     </div>
@@ -67,19 +68,37 @@ function ChangePlanButton({ crg, session, onOpened }: Pick<ChangeStepProps, 'crg
   );
 }
 
+/** The CI's owner and the owner's manager, read from ServiceNow; null until read, or when the read is for another CI. */
+function useCiOwnership(configItemSysId: string): CiOwnership | null {
+  const [readAnswer, setReadAnswer] = useState<{ configItemSysId: string; ownership: CiOwnership } | null>(null);
+  useEffect(() => {
+    if (configItemSysId === '') return undefined;
+    let isCurrent = true;
+    void fetchCiOwnership(configItemSysId).then((ownership) => { if (isCurrent) setReadAnswer({ configItemSysId, ownership }); });
+    return () => { isCurrent = false; };
+  }, [configItemSysId]);
+  return readAnswer?.configItemSysId === configItemSysId ? readAnswer.ownership : null;
+}
+
 /** The Production paperwork step: the approval email and change plan, or why they are not needed. */
 export default function ProductionPaperworkStep({ crg, session, updateSession, paperworkNeed }: ProductionPaperworkStepProps) {
   const [emailText, setEmailText] = useState('');
   const evaluation = useMemo(() => evaluateDraftRcp(crg.state, readCentralTodayIso()), [crg.state]);
+  const ciOwnership = useCiOwnership(paperworkNeed.isNeeded ? readProductionConfigItemSysId(crg.state) : '');
   if (!paperworkNeed.isNeeded || evaluation === null) {
     return <p className={styles.successText}>{`Nothing to do here. ${paperworkNeed.reason}`}</p>;
   }
-  const emailContext = { ...evaluation.emailContext, changeNumber: session.modify?.changeNumber ?? '' };
+  const emailContext = {
+    ...evaluation.emailContext,
+    changeNumber: session.modify?.changeNumber ?? '',
+    ciOwnerName: ciOwnership?.owner?.displayName ?? '',
+    directorName: ciOwnership?.ownerManager?.displayName ?? '',
+  };
   const processOwnerName = readRcpProcessOwnerName();
   const markDone = () => updateSession({ isPaperworkDone: true });
   return (
     <div>
-      <p className={styles.stepIntro}>{paperworkNeed.reason} Send the Director the approval email with the change plan attached.</p>
+      <p className={styles.stepIntro}>{paperworkNeed.reason} Send the approval email, with the change plan attached, to the CI owner&apos;s director or manager.</p>
       <ul className={styles.itemList} aria-label="Restricted change period rules">
         {evaluation.results.map((result) => <li key={result.ruleId} className={styles.hint}>{`${RULE_STATUS_WORDS[result.status]} — ${result.title}: ${result.detail}`}</li>)}
       </ul>

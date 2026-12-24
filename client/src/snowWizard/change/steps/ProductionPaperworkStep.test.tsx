@@ -1,8 +1,9 @@
 // ProductionPaperworkStep.test.tsx — Proves the paperwork step is skipped with its reason, and otherwise offers the email and the PDF.
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { snowFetch } from '../../../services/snowApi.ts';
 import { openChangePlanForPrinting } from '../../../views/SnowHub/rcp/changePlanDocument.ts';
 import { useCrgState } from '../../../views/SnowHub/hooks/useCrgState.ts';
 import { createChangeWizardSession } from '../changeWizardSession.ts';
@@ -21,7 +22,7 @@ const NOT_NEEDED: PaperworkNeed = { isNeeded: false, reason: 'No Production envi
 
 function Harness({ paperworkNeed, updateSession, isProduction }: { paperworkNeed: PaperworkNeed; updateSession: () => void; isProduction: boolean }) {
   const crg = useCrgState({ storageKey: `snowWizard:change:paperwork-${String(isProduction)}` });
-  const draft = isProduction ? { ...crg.state, prdEnvironment: { ...crg.state.prdEnvironment, isEnabled: true, plannedStartDate: '2026-11-07T19:00', plannedEndDate: '2026-11-07T21:00' } } : crg.state;
+  const draft = isProduction ? { ...crg.state, prdEnvironment: { ...crg.state.prdEnvironment, isEnabled: true, plannedStartDate: '2026-11-07T19:00', plannedEndDate: '2026-11-07T21:00', configItem: { sysId: 'ci-1', displayName: 'Payments API' } } } : crg.state;
   return <ProductionPaperworkStep crg={{ ...crg, state: draft }} session={createChangeWizardSession('create')} updateSession={updateSession} goToStep={vi.fn()} paperworkNeed={paperworkNeed} />;
 }
 
@@ -39,6 +40,22 @@ describe('ProductionPaperworkStep', () => {
 
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy the email' })); });
     expect(updateSession).toHaveBeenCalledWith({ isPaperworkDone: true });
+  });
+
+  it('addresses the email to the CI owner\'s manager, read from ServiceNow, never to the CI owner', async () => {
+    vi.mocked(snowFetch).mockResolvedValueOnce({ result: {
+      owned_by: { value: 'user-1', display_value: 'Lee, Jordan' }, 'owned_by.manager': { value: 'user-2', display_value: 'Kim, Robin' },
+    } });
+    render(<Harness paperworkNeed={NEEDED} updateSession={vi.fn()} isProduction />);
+
+    await waitFor(() => expect((screen.getByLabelText('Your approval email') as HTMLTextAreaElement).value).toContain('Hello Kim, Robin,'));
+    expect((screen.getByLabelText('Your approval email') as HTMLTextAreaElement).value).toContain('CI owner: Lee, Jordan');
+    expect(screen.getByText(/new email to the CI owner's director or manager/)).toBeTruthy();
+  });
+
+  it('asks for the name when ServiceNow does not give one', () => {
+    render(<Harness paperworkNeed={NEEDED} updateSession={vi.fn()} isProduction />);
+    expect((screen.getByLabelText('Your approval email') as HTMLTextAreaElement).value).toContain("Hello [CONFIRM: name of the CI owner's director or manager],");
   });
 
   it('folds the Copilot round away as optional polish, and shows the polished email in place of the template', () => {
