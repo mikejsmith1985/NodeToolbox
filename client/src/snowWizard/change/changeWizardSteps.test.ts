@@ -151,6 +151,7 @@ describe('readPaperworkNeed', () => {
       isNeeded: false, reason: 'No Production environment is in this change, so no approval email or change plan PDF is needed.',
     });
     expect(readPaperworkNeed({ hasProduction: true, isRcpActive: false }).reason).toMatch(/restricted change period/);
+    expect(readPaperworkNeed({ hasProduction: true, isRcpActive: true, isApprovalNeeded: false }).reason).toMatch(/switched off/);
   });
 });
 

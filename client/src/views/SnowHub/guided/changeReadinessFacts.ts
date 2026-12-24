@@ -212,7 +212,6 @@ export async function gatherChangeReadinessFacts(changeNumber: string, options: 
   }
   const { changeSysId, record, configItem, textFields } = changeRead.value;
   const issueKeys = findJiraKeysInChangeText(Object.values(textFields));
-  const isRcpActive = isRcpPeriodActive(options.isRcpRulesEnabled, options.todayIso);
   const [rcpRead, ctaskRead, outageRead, prbRead] = await Promise.all([
     settleRead('rcpChecks', () => fetchRcpChangeFacts(changeSysId)),
     settleRead('ctasks', async () => (await fetchChangeTaskRecords(changeSysId)).map((taskRecord) => readReadinessCtask(taskRecord, configItem))),
@@ -220,6 +219,7 @@ export async function gatherChangeReadinessFacts(changeNumber: string, options: 
     settleRead('prbs', async (): Promise<ReadinessPrb[]> => (issueKeys.length === 0 ? [] : (await scanIssuesForProblems(issueKeys))
       .map((row) => ({ prbNumber: row.prbNumber, linkStatus: readPrbLinkStatus(row, changeSysId) })))),
   ]);
+  const isRcpActive = isRcpPeriodActive(options.isRcpRulesEnabled, options.todayIso, rcpRead.isRead ? rcpRead.value.plannedStartUtc : null);
   const rcpDerivedFacts = readRcpDerivedFacts(rcpRead, isRcpActive, options.todayIso);
   const failureReasons = collectFailureReasons([
     [['rcpChecks', 'environment', 'plannedWindow', 'attachments'], rcpRead],

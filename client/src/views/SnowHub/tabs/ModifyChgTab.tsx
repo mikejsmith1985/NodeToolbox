@@ -16,7 +16,7 @@ import { ExistingChgRiskCheck } from './ExistingChgRiskCheck.tsx';
 import { ExistingChgRcpCheck, type RcpFormUpdate } from '../rcp/ExistingChgRcpCheck.tsx';
 import { RcpInFlightSweep } from '../rcp/RcpInFlightSweep.tsx';
 import { readRcpRulesEnabled } from '../rcp/rcpApprovalEmail.ts';
-import { isRcpPeriodActive, readCentralTodayIso } from '../rcp/rcpRules.ts';
+import { isRcpPeriodOpen, readCentralTodayIso } from '../rcp/rcpRules.ts';
 import CreateChgTab from './CreateChgTab.tsx';
 import type {
   ChgBasicInfo,
@@ -2085,7 +2085,7 @@ export default function ModifyChgTab(): React.ReactElement {
         <>
           {/* RCP (GH #415): opt-in like the risk check, because it reads the change and its CTASKs from ServiceNow.
               Offered only while the RCP rules are switched on and the period has not ended. */}
-          {loadedChange?.sysId && isRcpPeriodActive(readRcpRulesEnabled(), readCentralTodayIso()) ? (
+          {loadedChange?.sysId && isRcpPeriodOpen(readRcpRulesEnabled(), readCentralTodayIso()) ? (
             isRcpCheckOpen ? (
               <ExistingChgRcpCheck changeSysId={loadedChange.sysId} key={`rcp-${loadedChange.sysId}`} onFixSaved={handleRcpFixSaved} />
             ) : (

@@ -27,7 +27,7 @@ import { buildRcpApprovalEmailContext, evaluateRcpChecklist, fetchRcpChangeFacts
 import { ChangePlanPdfActions } from './ChangePlanPdfActions.tsx';
 import { buildServiceNowChangePdfUrl, enrichRcpEmailContextWithPlan, fetchChangePlan } from './changePlanDocument.ts';
 import { RcpChecklist, type RcpFixAction } from './RcpChecklist.tsx';
-import { describeCentralWindow, isRcpPeriodActive, readCentralTodayIso, type RcpCheckResult } from './rcpRules.ts';
+import { describeCentralWindow, describeRcpPeriod, isRcpPeriodActive, isRcpPeriodOpen, readCentralTodayIso, type RcpCheckResult } from './rcpRules.ts';
 
 /** What a saved fix changed, for the Modify form to mirror. */
 export interface RcpFormUpdate {
@@ -89,7 +89,7 @@ export function ExistingChgRcpCheck({
   nowUtc = new Date().toISOString(),
   onFixSaved,
 }: ExistingChgRcpCheckProps) {
-  const isActive = isRcpPeriodActive(readRcpRulesEnabled(), todayIso);
+  const isActive = isRcpPeriodOpen(readRcpRulesEnabled(), todayIso);
   const isAiAssistUnlocked = useAiAssistStore((storeState) => storeState.isAiAssistUnlocked);
   const snowBaseUrl = useConnectionStore((storeState) => storeState.proxyStatus?.snow?.baseUrl ?? null);
   const [facts, setFacts] = useState<RcpChangeFacts | null>(null);
@@ -167,6 +167,8 @@ export function ExistingChgRcpCheck({
     });
   };
 
+  // Before the period begins, only a change planned inside it has to meet the rules.
+  const isCoveredByPeriod = facts !== null && isRcpPeriodActive(isActive, todayIso, facts.plannedStartUtc);
   const results = facts !== null && facts.isProduction ? evaluateRcpChecklist(facts, todayIso) : [];
   return (
     <section className={styles.section}>
@@ -182,7 +184,10 @@ export function ExistingChgRcpCheck({
         {facts !== null && !facts.isProduction ? (
           <p className={styles.panelHint}>{`The RCP rules apply to Production changes only — this change is ${facts.environmentLabel || 'not marked Production'}.`}</p>
         ) : null}
-        {facts !== null && facts.isProduction ? (
+        {facts !== null && facts.isProduction && !isCoveredByPeriod ? (
+          <p className={styles.panelHint}>{`The RCP rules apply ${describeRcpPeriod()} — this change is planned before that.`}</p>
+        ) : null}
+        {facts !== null && facts.isProduction && isCoveredByPeriod ? (
           <RcpChecklist
             changeRecordPdfUrl={buildServiceNowChangePdfUrl(snowBaseUrl, facts.changeSysId)}
             emailContext={buildRcpApprovalEmailContext(facts)}

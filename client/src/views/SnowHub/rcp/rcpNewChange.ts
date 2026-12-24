@@ -13,6 +13,7 @@ import {
   checkJustification,
   checkLeadTime,
   checkRequestedByIsDirector,
+  completeRcpChecklist,
   describeCentralWindow,
   type RcpCheckResult,
 } from './rcpRules.ts';
@@ -62,7 +63,7 @@ export function evaluateNewChangeRcp(input: NewChangeRcpInput): NewChangeRcpEval
   if (environment === null) {
     return null;
   }
-  const results: RcpCheckResult[] = [
+  const results = completeRcpChecklist([
     checkImplementationWindow({ ...environment, totalEstimateMinutes: input.totalEstimateMinutes }),
     checkRequestedByIsDirector(input.requestedBy, null),
     {
@@ -73,7 +74,7 @@ export function evaluateNewChangeRcp(input: NewChangeRcpInput): NewChangeRcpEval
     },
     checkJustification(input.justification),
     checkLeadTime({ riskLabel: '', todayIso: input.todayIso, plannedStartUtc: environment.plannedStartUtc }),
-  ];
+  ], input);
   return {
     results,
     emailContext: {

@@ -10,6 +10,7 @@ import { isReady, type ReadinessItem } from '../../views/SnowHub/guided/changeRe
 import { useCrgState } from '../../views/SnowHub/hooks/useCrgState.ts';
 import { useSnowChoiceOptions } from '../../views/SnowHub/hooks/useSnowChoiceOptions.ts';
 import { readRcpRulesEnabled } from '../../views/SnowHub/rcp/rcpApprovalEmail.ts';
+import { readRcpPolicy } from '../../views/SnowHub/rcp/rcpPolicy.ts';
 import { isRcpPeriodActive, readCentralTodayIso } from '../../views/SnowHub/rcp/rcpRules.ts';
 import type { ChangeEntry, WizardJobProps } from '../shell/wizardJobProps.ts';
 import { useWizardJobStore, type WizardJob, type WizardJobKind } from '../shell/wizardJobStore.ts';
@@ -31,6 +32,7 @@ import { readPlanningAnswerGaps } from './checkPicksSummary.ts';
 import { buildCtaskEnvironmentPlan, listTaskLabelsByEnvironment, type CtaskEnvironmentPlan, type PlanEnvironmentKey } from './ctaskEnvironmentPlan.ts';
 import type { JiraEvidenceAttachment } from './jiraEvidence.ts';
 import { useDefaultJiraEvidenceTicks, useJiraEvidenceChoiceStore, useTickedJiraEvidence } from './jiraEvidenceChoiceStore.ts';
+import { readDraftWindow } from './draftReadinessFacts.ts';
 import { listEditedSteps, readStepValues } from './modifyDiff.ts';
 import StartingPointNotice from './StartingPointNotice.tsx';
 import StartOverControl from './StartOverControl.tsx';
@@ -279,7 +281,11 @@ function ChangeJob({ job, resumedAgeText, startingPoint, onExit, onStartOver }: 
   const library = useTemplateLibrary();
   const ctaskEnvironmentPlan = useMemo(() => buildTaskPlan(crg.state), [crg.state]);
   const editedStepIds = session.modify ? listEditedSteps(session.modify.loadedStepValues, readStepValues(crg.state)) : [];
-  const paperworkNeed = readPaperworkNeed({ hasProduction: hasProductionEnvironment(crg.state), isRcpActive: isRcpPeriodActive(readRcpRulesEnabled(), readCentralTodayIso()) });
+  const paperworkNeed = readPaperworkNeed({
+    hasProduction: hasProductionEnvironment(crg.state),
+    isRcpActive: isRcpPeriodActive(readRcpRulesEnabled(), readCentralTodayIso(), readDraftWindow(crg.state)?.plannedStartUtc),
+    isApprovalNeeded: readRcpPolicy().approval.isOn,
+  });
   // A resumed job is judged as it will be once its environment ticks are back.
   const restoredCrg = { ...crg, state: applySavedEnvironments(crg.state, session.enabledEnvironments) };
   const navigationProgress = buildProgress(restoredCrg, session, null, paperworkNeed);

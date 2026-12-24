@@ -9,7 +9,7 @@ import { useState } from 'react';
 import styles from '../tabs/CreateChgTab.module.css';
 import { readRcpRulesEnabled } from './rcpApprovalEmail.ts';
 import { evaluateRcpChecklist, fetchMyInFlightProductionChanges, fetchRcpChangeFacts, type InFlightChange } from './rcpChangeFacts.ts';
-import { isRcpPeriodActive, readCentralTodayIso, type RcpCheckResult } from './rcpRules.ts';
+import { isRcpPeriodOpen, readCentralTodayIso, type RcpCheckResult } from './rcpRules.ts';
 
 interface RcpInFlightSweepProps {
   /** Opens a change in Modify, by its number. */
@@ -58,7 +58,7 @@ export function RcpInFlightSweep({ onOpenChange, todayIso = readCentralTodayIso(
   const [isSweeping, setIsSweeping] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  if (!isRcpPeriodActive(readRcpRulesEnabled(), todayIso)) {
+  if (!isRcpPeriodOpen(readRcpRulesEnabled(), todayIso)) {
     return null;
   }
 

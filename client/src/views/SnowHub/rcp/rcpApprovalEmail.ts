@@ -9,10 +9,14 @@
 // back in a form Toolbox can read, so a corrected window is written to the change before its Change Record PDF
 // (ServiceNow's own export, the attachment the template names) is downloaded.
 //
-// The switch lives here too: the RCP rules are temporary, so the whole checklist can be turned off.
+// The email's wording is a setting (rcpEmailTemplate.ts), because Change Management may change its template. The switch
+// is read here too: the RCP rules are temporary, so the whole checklist can be turned off.
 
 import { CONVERSATIONAL_REPLY_INSTRUCTION, stripCodeFences } from '../chgFormula/assistantReplyText.ts';
-import { RCP_LAST_DAY_ISO, readCentralDateTimeAsUtc, readWindowStartWeekday } from './rcpRules.ts';
+import { fillRcpEmailTemplate, type RcpEmailValue } from './rcpEmailTemplate.ts';
+import { describeLastDay, readRcpPolicy, saveRcpPolicy } from './rcpPolicy.ts';
+import type { RcpPolicy, RcpWeekday } from './rcpPolicyTypes.ts';
+import { readCentralDateTimeAsUtc, readWindowStartWeekday } from './rcpRules.ts';
 
 /** The change facts the approval email is written from. */
 export interface RcpApprovalEmailContext {
@@ -48,42 +52,30 @@ export interface RcpApprovalEmailContext {
   senderContact?: string;
 }
 
-const RCP_RULES_ENABLED_STORAGE_KEY = 'tbxRcpRulesEnabled';
-const RCP_PROCESS_OWNER_STORAGE_KEY = 'tbxRcpProcessOwnerName';
 const NOT_SET_TEXT = '(not set)';
-// Monday–Thursday nights are outside the normal Friday–Sunday RCP nights, so the template's weekday
-// questions apply to them. A Friday-night window is a normal RCP night and does not need them.
-const WEEKDAY_REQUEST_NIGHTS = new Set(['Mon', 'Tue', 'Wed', 'Thu']);
 
-/** True unless the RCP checklist has been switched off on this machine. */
+/** True unless the RCP checklist has been switched off in this browser. */
 export function readRcpRulesEnabled(storage: Storage = window.localStorage): boolean {
-  try {
-    return storage.getItem(RCP_RULES_ENABLED_STORAGE_KEY) !== 'false';
-  } catch {
-    return true;
-  }
+  return readRcpPolicy(storage).isEnabled;
 }
 
 /** Switches the RCP checklist on or off. */
 export function writeRcpRulesEnabled(isEnabled: boolean, storage: Storage = window.localStorage): void {
-  storage.setItem(RCP_RULES_ENABLED_STORAGE_KEY, String(isEnabled));
+  saveRcpPolicy({ ...readRcpPolicy(storage), isEnabled }, storage);
 }
 
 /**
- * The Change Process Owner the email is also addressed to; blank unless named in Admin Hub. The template says
+ * The Change Process Owner the email is also addressed to; blank unless named in the settings. The template says
  * "Director and/or Change Process Owner", so the Process Owner is optional and never added on its own.
  */
 export function readRcpProcessOwnerName(storage: Storage = window.localStorage): string {
-  try {
-    return storage.getItem(RCP_PROCESS_OWNER_STORAGE_KEY)?.trim() ?? '';
-  } catch {
-    return '';
-  }
+  return readRcpPolicy(storage).email.processOwnerName;
 }
 
 /** Names the Change Process Owner; a blank name addresses the email to the Director alone. */
 export function writeRcpProcessOwnerName(processOwnerName: string, storage: Storage = window.localStorage): void {
-  storage.setItem(RCP_PROCESS_OWNER_STORAGE_KEY, processOwnerName.trim());
+  const policy = readRcpPolicy(storage);
+  saveRcpPolicy({ ...policy, email: { ...policy.email, processOwnerName: processOwnerName.trim() } }, storage);
 }
 
 // ── The sender ──
@@ -143,84 +135,43 @@ export function readRcpSenderFromEmail(emailText: string): RcpSenderDetails | nu
 
 // ── The template ──
 
-/** A fact as the template shows it, or a [CONFIRM: …] for AI Assist to work out or ask the sender about. */
-function fillOrConfirm(value: string | undefined, missingDescription: string): string {
-  return value?.trim() || `[CONFIRM: ${missingDescription}]`;
+/** Whether the template's "why not an allowed night" questions belong in this email; kept when the start is unknown. */
+function needsOtherNightQuestions(plannedStartUtc: string | null, policy: RcpPolicy): boolean {
+  const startWeekday = readWindowStartWeekday(plannedStartUtc, policy);
+  return startWeekday === null || !policy.window.nights.includes(startWeekday as RcpWeekday);
 }
 
-/** Whether the template's "why Monday - Friday" questions belong in this email; kept when the start is unknown. */
-function isWeekdayRequest(plannedStartUtc: string | null): boolean {
-  const startWeekday = readWindowStartWeekday(plannedStartUtc);
-  return startWeekday === null || WEEKDAY_REQUEST_NIGHTS.has(startWeekday);
-}
-
-/** The template's change summary block, filled from the change. */
-function buildChangeSummaryLines(context: RcpApprovalEmailContext, changeNumber: string, windowText: string): string[] {
-  return [
-    'Change summary',
-    `Change number and title: ${changeNumber} — ${fillOrConfirm(context.shortDescription, 'change title')}`,
-    `Affected service and CI(s): ${fillOrConfirm(context.configItemName, 'service and configuration items')}`,
-    `CI owner: ${fillOrConfirm(context.ciOwnerName, 'CI owner')}`,
-    `Proposed implementation window: ${windowText}`,
-    `Risk and expected impact: ${fillOrConfirm(context.riskLabel, 'risk level')} — `
-      + '[WRITE: affected users or services, and any expected outage or degradation]',
-  ];
-}
-
-/** The template's two weekday questions, for a window that starts Monday to Thursday night. */
-function buildWeekdayRequestLines(): string[] {
-  return [
-    '',
-    'Why must this occur during Monday - Friday?',
-    '[WRITE: why this cannot run on a Friday, Saturday or Sunday night]',
-    '',
-    'What is the impact of deploying on a weekend?',
-    '[WRITE: the impact of moving this to a weekend night]',
-  ];
+/** What goes in each of the template's placeholders, and what to ask for when the app does not hold it. */
+function buildEmailValues(context: RcpApprovalEmailContext, processOwnerName: string, policy: RcpPolicy): Record<string, RcpEmailValue> {
+  const lastDay = describeLastDay(policy);
+  const processOwner = processOwnerName.trim();
+  return {
+    'change number': { value: context.changeNumber, missingDescription: 'change number' },
+    'director or manager': { value: context.directorName, missingDescription: 'name of the CI owner\'s director or manager' },
+    'and process owner': { value: processOwner ? ` and ${processOwner}` : '', missingDescription: null },
+    title: { value: context.shortDescription, missingDescription: 'change title' },
+    'configuration item': { value: context.configItemName, missingDescription: 'service and configuration items' },
+    'CI owner': { value: context.ciOwnerName, missingDescription: 'CI owner' },
+    window: { value: context.windowText, missingDescription: 'date, start time and end time — Central Time' },
+    risk: { value: context.riskLabel, missingDescription: 'risk level' },
+    'last day': { value: lastDay.long, missingDescription: null },
+    'period end': { value: lastDay.withTime, missingDescription: null },
+    'sender name': { value: context.senderName ?? '', missingDescription: 'your name' },
+    'sender contact': { value: context.senderContact ?? '', missingDescription: 'team / contact information' },
+  };
 }
 
 /**
- * Change Management's RCP approval request email (GH #441), with every fact Toolbox holds filled in.
+ * The RCP approval request email (GH #441) in the wording the settings hold, with every fact Toolbox has filled in.
  * Sections AI Assist writes are [WRITE: …]; a fact Toolbox does not hold is [CONFIRM: …], which AI Assist
  * works out from the change or asks the sender about — never leaves in the finished email.
  */
-export function buildRcpApprovalEmailTemplate(context: RcpApprovalEmailContext, processOwnerName: string): string {
-  const changeNumber = fillOrConfirm(context.changeNumber, 'change number');
-  const windowText = fillOrConfirm(context.windowText, 'date, start time and end time — Central Time');
-  return [
-    `Subject: RCP approval request — ${changeNumber}`,
-    '',
-    `Hello ${fillOrConfirm(context.directorName, 'name of the CI owner\'s director or manager')}${processOwnerName.trim() ? ` and ${processOwnerName.trim()}` : ''},`,
-    '',
-    `Please review the attached PDF of change ${changeNumber} and reply with your approval before I submit it for Change Management review.`,
-    '',
-    'You are the director-level approver identified through the affected configuration item (CI) owner’s leadership chain.',
-    '',
-    ...buildChangeSummaryLines(context, changeNumber, windowText),
-    '',
-    'Why this must occur during RCP',
-    '[WRITE: the business or operational need and any time-sensitive deadline or obligation]',
-    '',
-    'Impact of deferring until after RCP',
-    '[WRITE: the consequence of waiting until after January 19, 2027, at 7:00 p.m. Central Time, with supporting dates or evidence]',
-    ...(isWeekdayRequest(context.plannedStartUtc) ? buildWeekdayRequestLines() : []),
-    '',
-    'The attached PDF contains the implementation plan, risk and impact analysis, backout plan, and pre-production and post-implementation testing details. The proposed window includes live work, testing and backout within permitted hours on one calendar day.',
-    '',
-    'If you approve, please reply with:',
-    '',
-    `“I approve the RCP request for change ${changeNumber}, as described in the attached PDF, for the proposed window of ${windowText}.”`,
-    '',
-    'If you need additional information or require changes before approving, please identify them in your reply.',
-    '',
-    'I will attach your approval email to the change record before submission. Implementation remains subject to the remaining required reviews and authorization.',
-    '',
-    'Thank you,',
-    fillOrConfirm(context.senderName, 'your name'),
-    fillOrConfirm(context.senderContact, 'team / contact information'),
-    '',
-    `Attachment: ${changeNumber} — Change Record.pdf`,
-  ].join('\n');
+export function buildRcpApprovalEmailTemplate(context: RcpApprovalEmailContext, processOwnerName: string, policy: RcpPolicy = readRcpPolicy()): string {
+  return fillRcpEmailTemplate(
+    policy.email.template,
+    buildEmailValues(context, processOwnerName, policy),
+    needsOtherNightQuestions(context.plannedStartUtc, policy) ? policy.email.otherNightQuestions : '',
+  );
 }
 
 // ── The prompt ──
@@ -353,10 +304,10 @@ export function doesRcpWindowMatchChange(confirmedWindow: RcpConfirmedWindow, pl
 }
 
 /** The prompt that has AI Assist complete the RCP approval request email, asking the sender only what it must. */
-export function buildRcpApprovalEmailPrompt(context: RcpApprovalEmailContext, processOwnerName: string): string {
+export function buildRcpApprovalEmailPrompt(context: RcpApprovalEmailContext, processOwnerName: string, policy: RcpPolicy = readRcpPolicy()): string {
   return [
     `Complete this RCP approval request email for a ${context.environmentLabel || 'Production'} change during the `
-      + 'Restricted Change Period (RCP, through January 19, 2027). It goes to the CI owner\'s director or manager '
+      + `Restricted Change Period (RCP, through ${describeLastDay(policy).long}). It goes to the CI owner's director or manager `
       + 'and/or the Change Process Owner, so it must be complete and correct — no gaps.',
     '',
     ...renderChangeFacts(context),
@@ -364,7 +315,7 @@ export function buildRcpApprovalEmailPrompt(context: RcpApprovalEmailContext, pr
     ...EMAIL_RULES,
     '',
     'Template:',
-    buildRcpApprovalEmailTemplate(context, processOwnerName),
+    buildRcpApprovalEmailTemplate(context, processOwnerName, policy),
     '',
     ...buildWindowRules(context),
     '',
@@ -519,6 +470,3 @@ export function readApprovalEmailReply(replyText: string): { emailText: string; 
   const emailText = dropClosingOffer(readUnmarkedEmail(replyBody));
   return { emailText, wordCount: emailText === '' ? 0 : emailText.split(/\s+/).length };
 }
-
-/** The RCP's last day, for the switch's explanation. */
-export const RCP_RULES_LAST_DAY = RCP_LAST_DAY_ISO;
