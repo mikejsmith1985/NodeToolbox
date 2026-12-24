@@ -15,6 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   template or saved task. The user guide (`docs/SNow-Wizard-User-Guide.docx`) covers it.
 
 ### Fixed
+- **SNow Wizard: a Risk Check that always shows one next step (GH #544).** Check, fix and check again looked alike, and an
+  answer pasted into the wrong one was refused with "No fixes were recognised". Now:
+  - A check answer pasted while fixing is used as a check, and fixes pasted into "Check again" are put in.
+  - A pasted answer is used at once. The "Apply the fixes" button only shows for text typed by hand, and a second paste
+    replaces a refused one. Chat copied from around the answer's code block no longer ends up in the last field.
+  - After fixes go in, the old gaps fold away and "Check again" is the only next step. "Fix these gaps" comes back only
+    when the re-check finds gaps. While a round is open, no other round is offered.
+  - Production dates the restricted change period does not allow are flagged under "Where and when?", with a button for the
+    next allowed night, and again above the Risk Check and beside its verdict. They used to show only at the very end.
+  - Prompts say that times are US Central. A gap in a record field, such as Planned Start, is listed as a form field and
+    never sent to Copilot to rewrite. "Check again" no longer asks Copilot about the outage record.
+  - Saved prompt files are named by change and round, such as `copilot-prompt-CHG0053677-Fix-the-gaps-2026-12-24_1703.txt`.
+  - Toolbox's risk check on an existing change gets the same reading and next-step fixes; its pop-up keeps its button.
 - **SNow Wizard and SNow Hub: the Production approval email goes to the CI owner's director or manager, not the CI owner.**
   It was addressed to whoever was in Requested By (or, for an existing change, to the CI owner). Both now read the CI
   owner's manager from ServiceNow. When ServiceNow gives no name, the email shows a `[CONFIRM: ...]` for it and Copilot

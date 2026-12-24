@@ -35,11 +35,11 @@ describe('PromptRound', () => {
     render(<PromptRound promptText="Review this change" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
 
     expect(screen.getByRole('button', { name: 'Copy part 1 of 1' })).toBeTruthy();
-    const readButton = screen.getByRole('button', { name: 'Read the reply' }) as HTMLButtonElement;
-    expect(readButton.disabled).toBe(true);
+    // Nothing to press until text is typed by hand: a pasted reply is read by itself.
+    expect(screen.queryByRole('button', { name: 'Read the reply' })).toBeNull();
 
     fireEvent.change(screen.getByLabelText(/Paste Copilot/), { target: { value: 'VERDICT: READY' } });
-    fireEvent.click(readButton);
+    fireEvent.click(screen.getByRole('button', { name: 'Read the reply' }));
     expect(onReadReply).toHaveBeenCalledWith('VERDICT: READY');
     expect(screen.getByRole('status').textContent).toBe('Read 2 suggestions.');
   });
@@ -92,5 +92,16 @@ describe('PromptRound', () => {
     fireEvent.paste(screen.getByLabelText(/Paste Copilot/), { clipboardData: { getData: () => 'SUMMARY: x' } });
     expect(onReadReply).toHaveBeenCalledWith('SUMMARY: x');
     expect(screen.getByRole('status').textContent).toBe('Read 1 field.');
+  });
+
+  it('leaves no button to press after a paste, and a second paste replaces a reply that was refused (GH #544)', () => {
+    const onReadReply = vi.fn(() => 'Nothing could be read.');
+    render(<PromptRound promptText="Prompt" readButtonLabel="Read the reply" onReadReply={onReadReply} />);
+    const replyBox = screen.getByLabelText(/Paste Copilot/) as HTMLTextAreaElement;
+    fireEvent.paste(replyBox, { clipboardData: { getData: () => 'wrong reply' } });
+    expect(screen.queryByRole('button', { name: 'Read the reply' })).toBeNull();
+    fireEvent.paste(replyBox, { clipboardData: { getData: () => 'right reply' } });
+    expect(onReadReply).toHaveBeenLastCalledWith('right reply');
+    expect(replyBox.value).toBe('right reply');
   });
 });

@@ -7,8 +7,9 @@
 // reply said. A rule cannot be argued out of; a prompt instruction can.
 
 import type { DurationEstimates } from '../ctaskDurations.ts';
+import { RECORD_LEVEL_FORMULA_FIELDS } from './formulaCard.ts';
 import { isSameName, renderReviewText } from './gapFocus.ts';
-import { parseRiskCheckReview, type RiskCheckFinding } from './riskCheckReview.ts';
+import { normaliseFindingName, parseRiskCheckReview, type RiskCheckFinding } from './riskCheckReview.ts';
 import { readTeamStandards, type TeamStandard } from './teamStandardsStore.ts';
 
 /**
@@ -41,6 +42,17 @@ function readDurationAnswers(estimates: DurationEstimates): ReadonlyArray<{ fiel
     .map((answer) => ({ fieldName: answer.fieldName, detail: `${answer.minutes} min (the CTASK estimates).` }));
 }
 
+const RECORD_FIELD_KEYS = new Set(RECORD_LEVEL_FORMULA_FIELDS.map((fieldName) => normaliseFindingName(fieldName)));
+
+/**
+ * A gap in a record field (a planned date, the assignment group) as what it is: a field to set in the change form. Left
+ * as a gap, it was sent to the fix round, which cannot change a record field, so it never closed (GH #544).
+ */
+function moveRecordGapToForm(finding: RiskCheckFinding): RiskCheckFinding {
+  const isRecordGap = finding.status === 'GAP' && RECORD_FIELD_KEYS.has(normaliseFindingName(finding.field));
+  return isRecordGap ? { ...finding, status: 'RECORD' } : finding;
+}
+
 /** The standing answer for one finding, or the finding as it was. */
 function settleFinding(
   finding: RiskCheckFinding,
@@ -50,7 +62,7 @@ function settleFinding(
     return finding;
   }
   const standingAnswer = standingAnswers.find((answer) => isSameName(finding.field, answer.fieldName));
-  return standingAnswer ? { status: 'PASS', field: standingAnswer.fieldName, detail: standingAnswer.detail, fix: '' } : finding;
+  return standingAnswer ? { status: 'PASS', field: standingAnswer.fieldName, detail: standingAnswer.detail, fix: '' } : moveRecordGapToForm(finding);
 }
 
 /**

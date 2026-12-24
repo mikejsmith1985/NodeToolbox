@@ -20,6 +20,8 @@ interface PromptPartsSenderProps {
    * where nothing is pasted back (the answer is used in Copilot itself).
    */
   answerDestinationText?: string;
+  /** What this prompt is for ("CHG0012345 fix the gaps"), put in the saved file's name. */
+  fileLabel?: string;
   /** How a part reaches the clipboard; resolves when copied, rejects when the browser refuses. */
   writeText?: (copiedText: string) => Promise<void>;
   /** How the whole-prompt file reaches the user; defaults to a browser download. */
@@ -57,7 +59,7 @@ function describeNextMove(lastCopiedPartIndex: number | null, partCount: number,
 
 /** The prompt as numbered parts, one copy button that steps through them, and the whole prompt as a file. */
 export default function PromptPartsSender({
-  promptText, answerDestinationText = '', writeText = writeToClipboard, saveFile = downloadPromptFile,
+  promptText, answerDestinationText = '', fileLabel = '', writeText = writeToClipboard, saveFile = downloadPromptFile,
 }: PromptPartsSenderProps) {
   const manualCopyFieldId = useId();
   const [progress, setProgress] = useState<PartProgress>({ forPromptText: promptText, nextPartIndex: 0, lastCopiedPartIndex: null });
@@ -129,7 +131,7 @@ export default function PromptPartsSender({
             <button type="button" className={styles.linkButton} disabled={shownPartIndex === 0} onClick={() => showPart(0)}>Start over</button>
           </>
         ) : null}
-        <button type="button" className={styles.secondaryButton} onClick={() => saveFile(buildAssistantPromptFile(promptText))}>Save prompt to file</button>
+        <button type="button" className={styles.secondaryButton} onClick={() => saveFile(buildAssistantPromptFile(promptText, new Date(), fileLabel))}>Save prompt to file</button>
       </div>
       {manualCopyText !== null ? (
         <>

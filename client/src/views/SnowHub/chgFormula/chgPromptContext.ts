@@ -165,6 +165,12 @@ export const CONFIRM_PLACEHOLDER_RULE =
 // Shown in place of a record fact nobody has filled in yet — stated plainly so the gap is visible.
 const NOT_SET_LABEL = '(not set)';
 
+/**
+ * Every planned time is typed in Central time. Left unsaid, the review failed Planned Start for having no time zone — a
+ * gap no rewrite could close, because the date is a record field (GH #544).
+ */
+const CENTRAL_TIME_RULE = 'Every date and time in this change record is US Central time.';
+
 /** A labelled record fact, or the plain "not set" marker when the field is empty. */
 function renderFactLine(label: string, value: string): string {
   const trimmedValue = value.trim();
@@ -199,6 +205,7 @@ export function buildChgFactsText(context: ChgPromptContext): string {
     renderFactLine('Change owner (Assigned to)', context.changeOwnerLabel),
     ...(context.riskLabel !== undefined ? [renderFactLine('Risk', context.riskLabel)] : []),
     renderFactList('Environments', context.environmentLines, '(none enabled)'),
+    ...(context.environmentLines.length > 0 ? [CENTRAL_TIME_RULE] : []),
     renderFactList('Planning assessment', context.assessmentLines, '(not answered)'),
     renderFactList('Change tasks', context.changeTaskLines, '(none)'),
     ...renderTaskInstructions(context.changeTaskInstructionLines),
